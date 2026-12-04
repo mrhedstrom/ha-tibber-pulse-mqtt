@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.1] - future release
+<!-- Add sections for new features, fixes, and improvements -->
+
+### Fixed
+- Repairs no longer cause a deprecation warning in the Home Assistant log and keep working in Home Assistant 2027.12 and later. Reported in issue #61
+
 ## [0.5.0]
 <!-- Add sections for new features, fixes, and improvements -->
 
