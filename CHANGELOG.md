@@ -4,10 +4,10 @@
 <!-- Add sections for new features, fixes, and improvements -->
 
 ### Fixed
+- Readings from meters connected to the electricity meter over M-Bus, such as a gas meter on a Dutch P1 meter, now show the meter reading instead of the timestamp of the reading. Reported in issue #51
 - Repairs no longer cause a deprecation warning in the Home Assistant log and keep working in Home Assistant 2027.12 and later. Reported in issue #61
 
 ## [0.5.0]
-<!-- Add sections for new features, fixes, and improvements -->
 
 ### ⚠️ Important if you use a Mosquitto (or other broker) bridge to Tibber Cloud
 > [!IMPORTANT]
