@@ -98,6 +98,14 @@ def stored_subentry(tmp_path, **data):
     )
 
 
+def apply_manager_context(flow, issue_id):
+    """Give a flow what Home Assistant's flow manager provides: the issue id."""
+    flow.context = {"issue_id": issue_id}
+    if not hasattr(type(flow), "issue_id"):
+        # Older Home Assistant has no context-based issue_id; its flow manager assigns the attribute.
+        flow.issue_id = issue_id
+
+
 def make_flow(flow_class, tmp_path, env, hub, subentries=(), data=None, issue_id=CERT_ISSUE, with_entry=True):
     subentries = list(subentries)
     entry = SimpleNamespace(
@@ -113,13 +121,12 @@ def make_flow(flow_class, tmp_path, env, hub, subentries=(), data=None, issue_id
         async_add_subentry=lambda entry_, subentry: added.append(subentry),
     )
     flow = flow_class(
-        issue_id,
         data if data is not None else {"entry_id": ENTRY_ID, "subentry_id": "sub1", "pulse_id": PULSE_ID},
     )
     flow.hass = hass
     flow.flow_id = "flow1"
     flow.handler = DOMAIN
-    flow.context = {}
+    apply_manager_context(flow, issue_id)
     flow.added_subentries = added
     return flow
 
@@ -156,6 +163,27 @@ def pems(**kwargs):
 def test_every_cloud_issue_has_a_repair_flow(issue_id, expected):
     flow = run(async_create_fix_flow(None, issue_id, {"entry_id": ENTRY_ID}))
     assert type(flow) is expected
+
+
+@pytest.mark.parametrize(
+    "issue_id",
+    [
+        "old_raw_captures",
+        "unsupported_meter_x",
+        "raw_capture_saved_x",
+        "cloud_certificate_expiring_x",
+        "cloud_auth_rejected_x",
+        "cloud_connection_unstable_x",
+        "cloud_pulse_discovered_x",
+    ],
+)
+def test_every_repair_flow_takes_its_issue_id_from_the_flow_manager(issue_id):
+    """Setting issue_id in a flow is deprecated in Home Assistant (breaks in 2027.12.0)."""
+    flow = run(async_create_fix_flow(None, issue_id, {"entry_id": ENTRY_ID}))
+
+    apply_manager_context(flow, issue_id)
+
+    assert flow.issue_id == issue_id
 
 
 def test_existing_repair_flows_still_route_and_unknown_issues_are_refused():

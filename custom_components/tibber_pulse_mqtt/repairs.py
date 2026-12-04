@@ -40,10 +40,8 @@ class OldCaptureCleanupRepairFlow(RepairsFlow):
 
     def __init__(
         self,
-        issue_id: str,
         data: dict | None,
     ) -> None:
-        self.issue_id = issue_id
         self.data = data or {}
 
     async def async_step_init(
@@ -112,10 +110,8 @@ class CapturedMeterRepairFlow(RepairsFlow):
 
     def __init__(
         self,
-        issue_id: str,
         data: dict | None,
     ) -> None:
-        self.issue_id = issue_id
         self.data = data or {}
 
     async def async_step_init(
@@ -182,8 +178,7 @@ def _credentials_schema() -> vol.Schema:
 class _CloudRepairFlow(RepairsFlow):
     """Shared plumbing of the Tibber Cloud forwarding repair flows."""
 
-    def __init__(self, issue_id: str, data: dict | None) -> None:
-        self.issue_id = issue_id
+    def __init__(self, data: dict | None) -> None:
         self.data = data or {}
 
     def _hub(self):
@@ -358,7 +353,7 @@ async def async_create_fix_flow(
 
     for pattern, flow_cls in REPAIR_FLOWS.items():
         if fnmatch(issue_id, pattern):
-            return flow_cls(issue_id, data)
+            return flow_cls(data)
 
     raise HomeAssistantError(
         f"Unsupported repair issue: {issue_id}"
