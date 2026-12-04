@@ -1,7 +1,31 @@
 import re
-from typing import Dict, Any
+from typing import Dict, Any, List
 
-_OBIS_LINE = re.compile(r"(\d+-\d+:\d+\.\d+\.\d+)\(([^)]+)\)")
+# An OBIS code followed by one or more parenthesised groups, e.g.
+# 0-1:24.2.1(261108192009W)(02045.886*m3)
+_OBIS_LINE = re.compile(r"(\d+-\d+:\d+\.\d+\.\d+)((?:\([^)]*\))+)")
+_GROUP = re.compile(r"\(([^)]*)\)")
+# DSMR timestamp: YYMMDDhhmmss followed by W (winter time) or S (summer time).
+_TIMESTAMP = re.compile(r"\d{12}[WS]")
+
+
+def _select_value_group(groups: List[str]) -> str:
+    """
+    Return the group that holds the value.
+
+    A leading timestamp group qualifies the value that follows it (e.g. the capture
+    time of an M-Bus reading), so it is skipped when a non-empty group comes after it.
+    A timestamp that is the only group is the value itself.
+    """
+    index = 0
+    while (
+        index + 1 < len(groups)
+        and _TIMESTAMP.fullmatch(groups[index].strip())
+        and groups[index + 1].strip()
+    ):
+        index += 1
+    return groups[index]
+
 
 def parse_obis_text(text: str) -> Dict[str, Any]:
     """
@@ -15,7 +39,12 @@ def parse_obis_text(text: str) -> Dict[str, Any]:
         if not m:
             continue
 
-        code, raw = m.groups()
+        code, groups_text = m.groups()
+        groups = _GROUP.findall(groups_text)
+        if not groups[0]:
+            continue
+
+        raw = _select_value_group(groups)
 
         if "*" in raw:
             val, unit = raw.split("*", 1)

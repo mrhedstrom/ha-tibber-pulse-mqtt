@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.1] - future release
+<!-- Add sections for new features, fixes, and improvements -->
+
+### Fixed
+- Readings from meters connected to the electricity meter over M-Bus, such as a gas meter on a Dutch P1 meter, now show the meter reading instead of the timestamp of the reading. Reported in issue #51
+
 ## [0.5.0]
 <!-- Add sections for new features, fixes, and improvements -->
 
