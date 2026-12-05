@@ -3,14 +3,20 @@
 ## [0.5.1] - future release
 <!-- Add sections for new features, fixes, and improvements -->
 
+### Breaking Changes
+
+- The DSMR version (`1-3:0.2.8`) that P1 meters report is now exposed as the `dsmr_version` attribute instead of a sensor entity. An existing DSMR version sensor will become unavailable after upgrading and can be deleted. Users with dashboards, automations or templates that use it must read the attribute instead.
+
 ### Added
 - Sub-meters connected to the electricity meter over M-Bus, such as a gas, water or heat meter on a Dutch P1 meter, are now supported. The sensor is named after the kind of meter (for example **Total gas** or **Total water**), gets the matching device class and uses the unit the meter reports (m³, GJ or kWh), so it works in the Home Assistant Energy dashboard. Supported types are oil, electricity, gas, heat, steam, hot water, water, heat cost allocator, compressed air, cooling, combined heat/cooling, cold water and dual water meters. A sub-meter of any other or unknown type gets a sensor named **Meter reading (channel n)**.
 - The identifier of an M-Bus sub-meter is shown as an attribute named after its type, for example `gas_meter_serial`.
 - Power failure data from meters that report it (DSMR, for example Dutch P1 meters) now gets its own diagnostic sensors: the number of long and short power failures and the number of voltage sags and swells per phase. The new "Power failure log" sensor shows how many long power failures the meter has logged, and its `events` attribute lists when each one ended and how long it lasted in seconds. The sensors for L2 and L3 are based on the DSMR definition and have not yet been verified with a real meter.
 - The DSMR version that a P1 meter reports is now shown as the `dsmr_version` attribute, for example `50` for DSMR 5.0.
+- The tariff that a P1 meter currently uses (`0-0:96.14.0`) is now shown as the **Current tariff** sensor, for example `1` or `2`, so it can be used in automations.
 
 ### Changed
 - The identifier of an M-Bus sub-meter no longer replaces the `meter_serial` attribute of the electricity meter. It is shown as `<type>_meter_serial` instead, or as `mbus_meter_serial` if the type is unknown.
+- The tariff sensor of P1 meters that report the current tariff now has the name **Current tariff** and shows `1` instead of `1.0`.
 
 ### Fixed
 - Long numeric identifiers, such as the identifier of an M-Bus sub-meter, are no longer rounded.

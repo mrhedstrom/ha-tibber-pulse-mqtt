@@ -75,6 +75,10 @@ obis_meta = {
     # the entries are exposed in the "events" attribute of this sensor only.
     "1-0:99.97.0": {"as_integer": True, "entity_category": EntityCategory.DIAGNOSTIC, "buffer_attribute": "events"},
 
+    # Tariff in use (1 = tariff 1, ...). The number of tariffs depends on the meter and the
+    # contract, so there is no device class (ENUM needs a fixed list); shown as a whole number.
+    "0-0:96.14.0": {"as_integer": True},
+
     # Messages
     "0-0:96.13.0": {},  # Message text
     "0-0:96.13.1": {},  # Message code

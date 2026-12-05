@@ -314,6 +314,9 @@
       "1-0_99_97_0": {
         "name": "Power failure log"
       },
+      "0-0_96_14_0": {
+        "name": "Current tariff"
+      },
       "0-0_96_13_0": {
         "name": "Message"
       },
