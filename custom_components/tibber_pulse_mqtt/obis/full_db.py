@@ -57,6 +57,7 @@ obis_meta = {
     "0-0:96.1.1": {"attribute_only": True, "attribute_name": "meter_id",},
     "0-0:96.1.7": {"attribute_only": True, "attribute_name": "meter_type",},
     "0-0:42.0.0": {"attribute_only": True, "attribute_name": "alt_id",},
+    "1-3:0.2.8": {"attribute_only": True, "attribute_name": "dsmr_version", "as_integer": True},  # raw value, 50 = DSMR 5.0
 
     # Power quality (DSMR). Counters since installation, kept by the meter.
     # The L2/L3 codes follow the DSMR definition of the L1 codes; no capture contains them yet.
