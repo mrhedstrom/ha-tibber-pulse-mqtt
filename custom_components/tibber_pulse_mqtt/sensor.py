@@ -8,6 +8,7 @@ from typing import Any, Dict
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.components.sensor import (
+    DEVICE_CLASS_UNITS,
     SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
@@ -18,7 +19,13 @@ from homeassistant.helpers import entity_registry as er
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
 from .const import CLOUD_STATES, DOMAIN, SUBENTRY_TYPE_CLOUD_FORWARDING
-from .obis.full_db import obis_meta
+from .obis.full_db import (
+    MBUS_FALLBACK_ATTRIBUTE_KEY,
+    mbus_channel,
+    mbus_device_types,
+    obis_meta,
+    unit_aliases,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +47,27 @@ def _force_channel_zero(obis_code: str) -> str:
     medium_channel, rest = obis_code.split(":", 1)
     medium, _channel = medium_channel.split("-", 1)
     return f"{medium}-0:{rest}"
+
+
+def _mbus_type_key(device_type: int | None) -> str | None:
+    """Translation and attribute key of an M-Bus device type, None if unknown."""
+    info = mbus_device_types.get(device_type) if device_type is not None else None
+    return info["key"] if info else None
+
+
+def _mbus_reading_meta(obis_code: str, raw_unit: str | None, device_type: int | None) -> dict:
+    """Metadata of a sub-meter reading: the unit comes from the telegram, the class from its type."""
+    meta = dict(obis_meta.get(_force_channel_zero(obis_code), {}))
+    meta.pop("unit_from_payload", None)
+    if not raw_unit:
+        return meta
+    unit = unit_aliases.get(raw_unit, raw_unit)
+    meta["unit"] = unit
+    info = mbus_device_types.get(device_type) if device_type is not None else None
+    device_class = info.get("device_class") if info else None
+    if device_class is not None and unit in DEVICE_CLASS_UNITS.get(device_class, ()):
+        meta["device_class"] = device_class
+    return meta
 
 
 def _unique_id_for_obis(dev_id: str, obis_code: str) -> str:
@@ -70,10 +98,20 @@ ALLOWED_STATUS_ATTRIBUTES = (
     "heap",
 )
 
-_UNRECORDED_ATTRIBUTES: frozenset[str] = frozenset(ALLOWED_STATUS_ATTRIBUTES).union(
-    _attribute_name_for_obis(obis_code, meta)
-    for obis_code, meta in obis_meta.items()
-    if meta.get("attribute_only")
+def _mbus_attribute_name(device_type_key: str | None) -> str:
+    """Attribute that holds the identifier of a sub-meter, named by its type."""
+    return f"{device_type_key or MBUS_FALLBACK_ATTRIBUTE_KEY}_meter_serial"
+
+
+_UNRECORDED_ATTRIBUTES: frozenset[str] = (
+    frozenset(ALLOWED_STATUS_ATTRIBUTES)
+    .union(
+        _attribute_name_for_obis(obis_code, meta)
+        for obis_code, meta in obis_meta.items()
+        if meta.get("attribute_only")
+    )
+    .union(_mbus_attribute_name(info["key"]) for info in mbus_device_types.values())
+    .union({_mbus_attribute_name(None)})
 )
 
 
@@ -148,6 +186,9 @@ class SensorManager:
 
         self._device_attributes: Dict[str, Dict[str, Any]] = {}
 
+        # M-Bus device type (decimal, 0-n:24.1.0) per device (pulse_id) and channel n
+        self._mbus_types: Dict[str, Dict[int, int]] = {}
+
         # Creation guard (prevents duplicate creation in races)
         self._creating: set[str] = set()
         self._create_lock = asyncio.Lock()
@@ -157,6 +198,11 @@ class SensorManager:
         """Set last-seen raw unit mapping per OBIS code (used for conversion)."""
         if units_map:
             self._obis_units.update(units_map)
+
+    def set_mbus_device_types(self, dev_id: str, types: dict[int, int] | None):
+        """Remember the M-Bus device type of each channel (from 0-n:24.1.0)."""
+        if types:
+            self._mbus_types.setdefault(dev_id, {}).update(types)
 
     async def add_or_update(
         self,
@@ -173,6 +219,29 @@ class SensorManager:
         raw_unit = self._obis_units.get(obis_code) if hasattr(self, "_obis_units") else None
 
         meta = _metadata_for_obis(obis_code)
+        translation_key: str | None = None
+        translation_placeholders: dict[str, str] | None = None
+
+        device_types = self._mbus_types.get(dev_id, {})
+        identifier_channel = mbus_channel(obis_code, "identifier")
+        reading_channel = mbus_channel(obis_code, "reading")
+        if identifier_channel is not None:
+            # The identifier of a sub-meter, not of the meter itself
+            self.update_device_attribute(
+                dev_id,
+                _mbus_attribute_name(_mbus_type_key(device_types.get(identifier_channel))),
+                value,
+            )
+            return
+        if reading_channel is not None:
+            device_type = device_types.get(reading_channel)
+            meta = _mbus_reading_meta(obis_code, raw_unit, device_type)
+            type_key = _mbus_type_key(device_type)
+            translation_key = _translation_key_for_obis(obis_code)
+            if type_key:
+                translation_key = f"{translation_key}_{type_key}"
+            else:
+                translation_placeholders = {"channel": str(reading_channel)}
 
         if meta.get("attribute_only"):
             attr_name = _attribute_name_for_obis(obis_code, meta)
@@ -220,6 +289,8 @@ class SensorManager:
                         status=status or {},
                         meter_id=self._meter_ids.get(dev_id),
                         device_attributes=self._device_attributes.get(dev_id),
+                        translation_key=translation_key,
+                        translation_placeholders=translation_placeholders,
                     )
                     ent.set_state(scaled_value)
 
@@ -286,10 +357,14 @@ class TibberSensor(SensorEntity):
         status: Dict[str, Any],
         meter_id: str | None = None,
         device_attributes: Dict[str, Any] | None = None,
+        translation_key: str | None = None,
+        translation_placeholders: Dict[str, str] | None = None,
     ):
         self._attr_unique_id = unique_id
         self.has_entity_name = True
-        self._attr_translation_key = _translation_key_for_obis(obis_code)
+        self._attr_translation_key = translation_key or _translation_key_for_obis(obis_code)
+        if translation_placeholders:
+            self._attr_translation_placeholders = translation_placeholders
 
         self._dev_id = dev_id          # Canonical device key = pulse_id
         self._obis = obis_code

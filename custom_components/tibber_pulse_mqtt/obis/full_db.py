@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
@@ -60,6 +61,60 @@ obis_meta = {
     # Messages
     "0-0:96.13.0": {},  # Message text
     "0-0:96.13.1": {},  # Message code
+
+    # Last reading of an M-Bus sub-meter (0-n:24.2.1). Unit and device class depend on the
+    # connected meter, so the unit is taken from the telegram and the class from mbus_device_types.
+    "0-0:24.2.1": {"state_class": SensorStateClass.TOTAL_INCREASING, "unit_from_payload": True},
+}
+
+# M-Bus sub-meters in DSMR telegrams: channel B of 0-B:24.1.0 (device type), 0-B:24.2.1 (reading)
+# and 0-B:96.1.0 (equipment identifier). B is 1 or higher; B = 0 is the meter itself.
+MBUS_CHANNEL_OBIS = {
+    "device_type": "24.1.0",
+    "reading": "24.2.1",
+    "identifier": "96.1.0",
+}
+
+_MBUS_OBIS = re.compile(r"^0-([1-9]\d*):(\d+\.\d+\.\d+)$")
+
+
+def mbus_channel(obis_code: str, measurement: str) -> int | None:
+    """Return the M-Bus channel (1 or higher) if the code is `measurement` of a sub-meter."""
+    match = _MBUS_OBIS.match(obis_code)
+    if match and match.group(2) == MBUS_CHANNEL_OBIS[measurement]:
+        return int(match.group(1))
+    return None
+
+
+# Attribute that holds the identifier of a sub-meter whose type is unknown.
+MBUS_FALLBACK_ATTRIBUTE_KEY = "mbus"
+
+# Format-specific: M-Bus device types (EN 13757-3), keyed by the decimal value that a DSMR
+# telegram sends in 0-B:24.1.0 (format F3(0,0), so hex 0C is sent as 012). Only types that
+# are cumulative consumption meters are listed; others get a generic sensor name.
+# "key" names the translation and the identifier attribute; "device_class" is only applied
+# when the unit of the telegram is valid for it.
+mbus_device_types = {
+    1: {"key": "oil"},
+    2: {"key": "electricity", "device_class": SensorDeviceClass.ENERGY},
+    3: {"key": "gas", "device_class": SensorDeviceClass.GAS},
+    4: {"key": "heat", "device_class": SensorDeviceClass.ENERGY},            # 0x04 outlet
+    5: {"key": "steam"},
+    6: {"key": "hot_water", "device_class": SensorDeviceClass.WATER},
+    7: {"key": "water", "device_class": SensorDeviceClass.WATER},
+    8: {"key": "heat_cost_allocator"},
+    9: {"key": "compressed_air"},
+    10: {"key": "cooling", "device_class": SensorDeviceClass.ENERGY},        # 0x0A outlet
+    11: {"key": "cooling", "device_class": SensorDeviceClass.ENERGY},        # 0x0B inlet
+    12: {"key": "heat", "device_class": SensorDeviceClass.ENERGY},           # 0x0C inlet
+    13: {"key": "heat_cooling", "device_class": SensorDeviceClass.ENERGY},   # 0x0D load
+    22: {"key": "cold_water", "device_class": SensorDeviceClass.WATER},      # 0x16
+    23: {"key": "dual_water", "device_class": SensorDeviceClass.WATER},      # 0x17
+}
+
+# Spellings in telegrams mapped to the unit symbol Home Assistant uses.
+unit_aliases = {
+    "m3": "m³",
 }
 
 # DLMS format-specific value scales, keyed by OBIS measurement code.

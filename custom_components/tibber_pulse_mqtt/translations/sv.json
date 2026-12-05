@@ -293,6 +293,48 @@
       "0-0_96_13_1": {
         "name": "Meddelande-kod"
       },
+      "0-0_24_2_1": {
+        "name": "Mätarvärde (kanal {channel})"
+      },
+      "0-0_24_2_1_oil": {
+        "name": "Total olja"
+      },
+      "0-0_24_2_1_electricity": {
+        "name": "Total el"
+      },
+      "0-0_24_2_1_gas": {
+        "name": "Total gas"
+      },
+      "0-0_24_2_1_heat": {
+        "name": "Total värme"
+      },
+      "0-0_24_2_1_steam": {
+        "name": "Total ånga"
+      },
+      "0-0_24_2_1_hot_water": {
+        "name": "Total varmvatten"
+      },
+      "0-0_24_2_1_water": {
+        "name": "Total vatten"
+      },
+      "0-0_24_2_1_heat_cost_allocator": {
+        "name": "Total värmekostnadsfördelare"
+      },
+      "0-0_24_2_1_compressed_air": {
+        "name": "Total tryckluft"
+      },
+      "0-0_24_2_1_cooling": {
+        "name": "Total kyla"
+      },
+      "0-0_24_2_1_heat_cooling": {
+        "name": "Total värme/kyla"
+      },
+      "0-0_24_2_1_cold_water": {
+        "name": "Total kallvatten"
+      },
+      "0-0_24_2_1_dual_water": {
+        "name": "Total vatten (dubbel)"
+      },
       "cloud_connection": {
         "name": "Tibber Cloud-anslutning",
         "state": {
