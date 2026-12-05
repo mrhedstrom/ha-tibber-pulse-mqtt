@@ -287,6 +287,33 @@
       "1-0_64_7_0": {
         "name": "Blindleistung L3 (aus)"
       },
+      "0-0_96_7_9": {
+        "name": "Lange Stromausfälle"
+      },
+      "0-0_96_7_21": {
+        "name": "Kurze Stromausfälle"
+      },
+      "1-0_32_32_0": {
+        "name": "Spannungseinbrüche L1"
+      },
+      "1-0_52_32_0": {
+        "name": "Spannungseinbrüche L2"
+      },
+      "1-0_72_32_0": {
+        "name": "Spannungseinbrüche L3"
+      },
+      "1-0_32_36_0": {
+        "name": "Spannungsspitzen L1"
+      },
+      "1-0_52_36_0": {
+        "name": "Spannungsspitzen L2"
+      },
+      "1-0_72_36_0": {
+        "name": "Spannungsspitzen L3"
+      },
+      "1-0_99_97_0": {
+        "name": "Stromausfall-Protokoll"
+      },
       "0-0_96_13_0": {
         "name": "Nachricht"
       },

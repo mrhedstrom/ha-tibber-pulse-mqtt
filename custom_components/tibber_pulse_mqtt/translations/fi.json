@@ -287,6 +287,33 @@
       "1-0_64_7_0": {
         "name": "Loisteho L3 (ulos)"
       },
+      "0-0_96_7_9": {
+        "name": "Pitkät sähkökatkot"
+      },
+      "0-0_96_7_21": {
+        "name": "Lyhyet sähkökatkot"
+      },
+      "1-0_32_32_0": {
+        "name": "Jännitekuopat L1"
+      },
+      "1-0_52_32_0": {
+        "name": "Jännitekuopat L2"
+      },
+      "1-0_72_32_0": {
+        "name": "Jännitekuopat L3"
+      },
+      "1-0_32_36_0": {
+        "name": "Ylijännitepiikit L1"
+      },
+      "1-0_52_36_0": {
+        "name": "Ylijännitepiikit L2"
+      },
+      "1-0_72_36_0": {
+        "name": "Ylijännitepiikit L3"
+      },
+      "1-0_99_97_0": {
+        "name": "Sähkökatkoloki"
+      },
       "0-0_96_13_0": {
         "name": "Viesti"
       },

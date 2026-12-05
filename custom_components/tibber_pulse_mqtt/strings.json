@@ -287,6 +287,33 @@
       "1-0_64_7_0": {
         "name": "Reactive power L3 (out)"
       },
+      "0-0_96_7_9": {
+        "name": "Long power failures"
+      },
+      "0-0_96_7_21": {
+        "name": "Short power failures"
+      },
+      "1-0_32_32_0": {
+        "name": "Voltage sags L1"
+      },
+      "1-0_52_32_0": {
+        "name": "Voltage sags L2"
+      },
+      "1-0_72_32_0": {
+        "name": "Voltage sags L3"
+      },
+      "1-0_32_36_0": {
+        "name": "Voltage swells L1"
+      },
+      "1-0_52_36_0": {
+        "name": "Voltage swells L2"
+      },
+      "1-0_72_36_0": {
+        "name": "Voltage swells L3"
+      },
+      "1-0_99_97_0": {
+        "name": "Power failure log"
+      },
       "0-0_96_13_0": {
         "name": "Message"
       },

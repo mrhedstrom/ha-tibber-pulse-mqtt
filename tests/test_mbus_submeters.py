@@ -87,8 +87,9 @@ async def _apply(manager: SensorManager, telegram: str, with_types: bool = True)
         }
         manager.set_mbus_device_types(DEV, types)
     manager.set_obis_units(obis.get("_units", {}))
+    manager.set_obis_buffers(DEV, obis.get("_buffers"))
     for code, value in obis.items():
-        if code != "_units":
+        if code not in ("_units", "_buffers"):
             await manager.add_or_update(DEV, code, value, {})
 
 

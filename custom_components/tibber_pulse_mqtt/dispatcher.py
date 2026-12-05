@@ -459,6 +459,10 @@ class TibberDispatcher:
         if not self._sensor_manager_ready():
             return
 
+        # Event buffers before the readings, so the sensor has its entries when it is created
+        if sm and hasattr(sm, "set_obis_buffers") and obis.get("_buffers"):
+            call_sm_threadsafe(self.hass, sm.set_obis_buffers, pulse_id, obis["_buffers"])
+
         # Device types first, so a reading is named by its type whatever the line order is
         if sm and hasattr(sm, "set_mbus_device_types"):
             device_types = {
@@ -471,7 +475,7 @@ class TibberDispatcher:
                 call_sm_threadsafe(self.hass, sm.set_mbus_device_types, pulse_id, device_types)
 
         for code, value in obis.items():
-            if code == "_units":
+            if code in ("_units", "_buffers"):
                 continue
             if sm and hasattr(sm, "add_or_update"):
                 call_sm_threadsafe(self.hass, sm.add_or_update, pulse_id, code, value, status)

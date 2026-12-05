@@ -360,8 +360,15 @@ class TestRecorderStateDeduplication:
         mbus_attrs = {f"{info['key']}_meter_serial" for info in mbus_device_types.values()} | {
             "mbus_meter_serial"
         }
-        assert TibberSensor._unrecorded_attributes == expected | mbus_attrs
-        assert TibberSensor._attr_unrecorded_attributes == expected | mbus_attrs
+        # Attributes of single sensors (event buffers) are excluded from the recorder too
+        buffer_attrs = {
+            meta["buffer_attribute"]
+            for meta in obis_meta.values()
+            if meta.get("buffer_attribute")
+        }
+        expected_unrecorded = expected | mbus_attrs | buffer_attrs
+        assert TibberSensor._unrecorded_attributes == expected_unrecorded
+        assert TibberSensor._attr_unrecorded_attributes == expected_unrecorded
 
         async def _run():
             manager = _manager()
@@ -481,3 +488,110 @@ class TestRecorderStateDeduplication:
             assert attrs.get("hwmodel") == "TLC01"
 
         asyncio.run(_run())
+
+
+# ---------------------------------------------------------------------------
+# 4. Event buffer (power failure log, 1-0:99.97.0)
+# ---------------------------------------------------------------------------
+
+LOG_UID = f"tibber_{DEV}_1-0_99_97_0"
+LONG_FAILURE_BUFFER = {
+    "1-0:99.97.0": {
+        "obis": "0-0:96.7.19",
+        "entries": [
+            {"timestamp": "2026-06-25T10:51:22", "summer_time": True, "value": 29644.0, "unit": "s"},
+            {"timestamp": "2025-11-11T06:28:35", "summer_time": False, "value": 496.0, "unit": "s"},
+        ],
+    }
+}
+LONG_FAILURE_EVENTS = [
+    {"ended": "2026-06-25T10:51:22", "duration_s": 29644.0, "summer_time": True},
+    {"ended": "2025-11-11T06:28:35", "duration_s": 496.0, "summer_time": False},
+]
+
+
+class TestEventBuffer:
+    @pytest.fixture(autouse=True)
+    def _mock_entity_registry(self, monkeypatch):
+        registry = SimpleNamespace(async_get_entity_id=lambda *args: None)
+        monkeypatch.setattr(sensor_module.er, "async_get", lambda hass: registry)
+        monkeypatch.setattr(
+            sensor_module,
+            "async_generate_entity_id",
+            lambda entity_id_format, name, hass: entity_id_format.format(name),
+        )
+
+    def test_entries_are_exposed_on_the_log_sensor_only(self):
+        async def _run():
+            manager = _manager()
+            manager.set_obis_units({"1-0:1.8.0": "kWh"})
+            manager.set_obis_buffers(DEV, LONG_FAILURE_BUFFER)
+            await manager.add_or_update(DEV, "1-0:99.97.0", 2.0, {})
+            await manager.add_or_update(DEV, "1-0:1.8.0", 100.0, {})
+
+            log = manager._entities[LOG_UID]
+            assert log.extra_state_attributes["events"] == LONG_FAILURE_EVENTS
+            assert log.native_value == 2
+            assert type(log.native_value) is int
+            assert "events" not in (manager._entities[IMPORT_UID].extra_state_attributes or {})
+
+        asyncio.run(_run())
+
+    def test_entries_that_arrive_after_the_entity_update_it(self):
+        async def _run():
+            manager = _manager()
+            await manager.add_or_update(DEV, "1-0:99.97.0", 2.0, {})
+            log = manager._entities[LOG_UID]
+            assert "events" not in (log.extra_state_attributes or {})
+
+            manager.set_obis_buffers(DEV, LONG_FAILURE_BUFFER)
+
+            assert log.extra_state_attributes["events"] == LONG_FAILURE_EVENTS
+
+        asyncio.run(_run())
+
+    def test_changed_entries_write_state_but_identical_entries_do_not(self):
+        writes = []
+        sensor = TibberSensor(LOG_UID, DEV, "1-0:99.97.0", None, {})
+        sensor._added_to_hass = True
+        sensor._schedule_state_write = lambda: writes.append(1)
+
+        sensor.set_events(LONG_FAILURE_EVENTS)
+        sensor.set_events(list(LONG_FAILURE_EVENTS))
+
+        assert writes == [1]
+
+    def test_empty_log_exposes_an_empty_list(self):
+        async def _run():
+            manager = _manager()
+            manager.set_obis_buffers(DEV, {"1-0:99.97.0": {"obis": "0-0:96.7.19", "entries": []}})
+            await manager.add_or_update(DEV, "1-0:99.97.0", 0.0, {})
+
+            log = manager._entities[LOG_UID]
+            assert log.extra_state_attributes["events"] == []
+            assert log.native_value == 0
+
+        asyncio.run(_run())
+
+    def test_unknown_value_code_or_unit_keeps_generic_field_names(self):
+        events = sensor_module._buffer_events(
+            {
+                "obis": "0-0:96.7.19",
+                "entries": [{"timestamp": "2026-06-25T10:51:22", "value": 5.0, "unit": "min"}],
+            }
+        )
+        assert events == [{"timestamp": "2026-06-25T10:51:22", "value": 5.0, "unit": "min"}]
+
+        events = sensor_module._buffer_events(
+            {
+                "obis": "0-0:96.7.99",
+                "entries": [{"timestamp": "2026-06-25T10:51:22", "value": 5.0, "unit": "s"}],
+            }
+        )
+        assert events == [{"timestamp": "2026-06-25T10:51:22", "value": 5.0, "unit": "s"}]
+
+    def test_counters_are_cumulative_diagnostic_integers(self):
+        for code in ("0-0:96.7.9", "0-0:96.7.21", "1-0:32.32.0", "1-0:72.36.0"):
+            sensor = _sensor(code, obis_meta[code])
+            assert sensor.is_cumulative
+            assert sensor.entity_category is EntityCategory.DIAGNOSTIC
