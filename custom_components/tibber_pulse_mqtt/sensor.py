@@ -21,6 +21,7 @@ from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
 from .const import CLOUD_STATES, DOMAIN, SUBENTRY_TYPE_CLOUD_FORWARDING
 from .obis.full_db import (
     MBUS_FALLBACK_ATTRIBUTE_KEY,
+    buffer_entry_fields,
     mbus_channel,
     mbus_device_types,
     obis_meta,
@@ -83,6 +84,28 @@ def _attribute_name_for_obis(obis_code: str, meta: dict[str, Any]) -> str:
     )
 
 
+def _buffer_events(buffer: Dict[str, Any]) -> list[Dict[str, Any]]:
+    """Turn the decoded entries of an event buffer into attribute entries.
+
+    Entries are named by buffer_entry_fields when the buffer names a known value code and the
+    unit matches; otherwise they keep the generic names timestamp, value and unit.
+    """
+    fields = buffer_entry_fields.get(buffer.get("obis"))
+    events: list[Dict[str, Any]] = []
+    for entry in buffer.get("entries", []):
+        known = fields is not None and entry.get("unit") == fields["unit"]
+        event: Dict[str, Any] = {
+            (fields["timestamp"] if known else "timestamp"): entry.get("timestamp"),
+            (fields["value"] if known else "value"): entry.get("value"),
+        }
+        if "summer_time" in entry:
+            event["summer_time"] = entry["summer_time"]
+        if not known and "unit" in entry:
+            event["unit"] = entry["unit"]
+        events.append(event)
+    return events
+
+
 ALLOWED_STATUS_ATTRIBUTES = (
     "hwmodel",
     "rssi",
@@ -112,6 +135,11 @@ _UNRECORDED_ATTRIBUTES: frozenset[str] = (
     )
     .union(_mbus_attribute_name(info["key"]) for info in mbus_device_types.values())
     .union({_mbus_attribute_name(None)})
+    .union(
+        meta["buffer_attribute"]
+        for meta in obis_meta.values()
+        if meta.get("buffer_attribute")
+    )
 )
 
 
@@ -188,6 +216,8 @@ class SensorManager:
 
         # M-Bus device type (decimal, 0-n:24.1.0) per device (pulse_id) and channel n
         self._mbus_types: Dict[str, Dict[int, int]] = {}
+        # Event buffers (e.g. 1-0:99.97.0) per device (pulse_id) and OBIS code, as attribute entries
+        self._obis_buffers: Dict[str, Dict[str, list[Dict[str, Any]]]] = {}
 
         # Creation guard (prevents duplicate creation in races)
         self._creating: set[str] = set()
@@ -203,6 +233,17 @@ class SensorManager:
         """Remember the M-Bus device type of each channel (from 0-n:24.1.0)."""
         if types:
             self._mbus_types.setdefault(dev_id, {}).update(types)
+    def set_obis_buffers(self, dev_id: str, buffers: dict[str, dict[str, Any]] | None):
+        """Remember the entries of each event buffer and pass them to the sensor of the buffer."""
+        for obis_code, buffer in (buffers or {}).items():
+            events = _buffer_events(buffer)
+            known = self._obis_buffers.setdefault(dev_id, {})
+            if known.get(obis_code) == events:
+                continue
+            known[obis_code] = events
+            ent = self._entities.get(_unique_id_for_obis(dev_id, obis_code))
+            if ent is not None:
+                ent.set_events(events)
 
     async def add_or_update(
         self,
@@ -291,6 +332,7 @@ class SensorManager:
                         device_attributes=self._device_attributes.get(dev_id),
                         translation_key=translation_key,
                         translation_placeholders=translation_placeholders,
+                        events=self._obis_buffers.get(dev_id, {}).get(obis_code),
                     )
                     ent.set_state(scaled_value)
 
@@ -359,6 +401,7 @@ class TibberSensor(SensorEntity):
         device_attributes: Dict[str, Any] | None = None,
         translation_key: str | None = None,
         translation_placeholders: Dict[str, str] | None = None,
+        events: list[Dict[str, Any]] | None = None,
     ):
         self._attr_unique_id = unique_id
         self.has_entity_name = True
@@ -375,6 +418,7 @@ class TibberSensor(SensorEntity):
         self._state = None
         self._meter_id = meter_id
         self._device_attributes = dict(device_attributes) if device_attributes else {}
+        self._events = events
         self._added_to_hass = False
 
         # Target unit from OBIS metadata
@@ -435,6 +479,10 @@ class TibberSensor(SensorEntity):
 
         attrs.update(self._device_attributes)
 
+        buffer_attribute = self.meta.get("buffer_attribute")
+        if buffer_attribute and self._events is not None:
+            attrs[buffer_attribute] = self._events
+
         return attrs or None
 
     def _schedule_state_write(self):
@@ -468,6 +516,14 @@ class TibberSensor(SensorEntity):
         if self.meta.get("state_class") == SensorStateClass.TOTAL_INCREASING:
             return True
         return False
+
+    def set_events(self, events: list[Dict[str, Any]]):
+        """Set the entries of the event buffer exposed as an attribute; write if they changed."""
+        if self._events == events:
+            return
+        self._events = events
+        if getattr(self, "_added_to_hass", False):
+            self._schedule_state_write()
 
     def set_device_attributes(self, attrs: Dict[str, Any]):
         """Set shared device-level attributes."""
@@ -514,6 +570,13 @@ class TibberSensor(SensorEntity):
                 return
 
             value = numeric_val
+
+        if (
+            self.meta.get("as_integer")
+            and isinstance(value, float)
+            and value.is_integer()
+        ):
+            value = int(value)
 
         if self._state == value and type(self._state) is type(value):
             return

@@ -287,6 +287,33 @@
       "1-0_64_7_0": {
         "name": "Reactief vermogen L3 (uit)"
       },
+      "0-0_96_7_9": {
+        "name": "Lange stroomonderbrekingen"
+      },
+      "0-0_96_7_21": {
+        "name": "Korte stroomonderbrekingen"
+      },
+      "1-0_32_32_0": {
+        "name": "Spanningsdalingen L1"
+      },
+      "1-0_52_32_0": {
+        "name": "Spanningsdalingen L2"
+      },
+      "1-0_72_32_0": {
+        "name": "Spanningsdalingen L3"
+      },
+      "1-0_32_36_0": {
+        "name": "Spanningspieken L1"
+      },
+      "1-0_52_36_0": {
+        "name": "Spanningspieken L2"
+      },
+      "1-0_72_36_0": {
+        "name": "Spanningspieken L3"
+      },
+      "1-0_99_97_0": {
+        "name": "Logboek stroomonderbrekingen"
+      },
       "0-0_96_13_0": {
         "name": "Bericht"
       },

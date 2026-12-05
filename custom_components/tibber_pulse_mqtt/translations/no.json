@@ -287,6 +287,33 @@
       "1-0_64_7_0": {
         "name": "Reaktiv effekt L3 (ut)"
       },
+      "0-0_96_7_9": {
+        "name": "Lange strømbrudd"
+      },
+      "0-0_96_7_21": {
+        "name": "Korte strømbrudd"
+      },
+      "1-0_32_32_0": {
+        "name": "Spenningsdipper L1"
+      },
+      "1-0_52_32_0": {
+        "name": "Spenningsdipper L2"
+      },
+      "1-0_72_32_0": {
+        "name": "Spenningsdipper L3"
+      },
+      "1-0_32_36_0": {
+        "name": "Overspenninger L1"
+      },
+      "1-0_52_36_0": {
+        "name": "Overspenninger L2"
+      },
+      "1-0_72_36_0": {
+        "name": "Overspenninger L3"
+      },
+      "1-0_99_97_0": {
+        "name": "Logg over strømbrudd"
+      },
       "0-0_96_13_0": {
         "name": "Melding"
       },

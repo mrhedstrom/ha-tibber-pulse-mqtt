@@ -38,6 +38,7 @@ class RecordingSensorManager:
         self.readings = {}
         self.reading_updates = []
         self.units = {}
+        self.buffers = {}
         self.meter_ids = {}
         self.mbus_types = {}
 
@@ -52,6 +53,9 @@ class RecordingSensorManager:
 
     def set_obis_units(self, units):
         self.units.update(units)
+
+    def set_obis_buffers(self, device_id, buffers):
+        self.buffers.setdefault(device_id, {}).update(buffers)
 
     def add_or_update(self, device_id, code, value, status):
         self.reading_updates.append((device_id, code, value))

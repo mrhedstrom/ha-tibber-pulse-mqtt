@@ -58,6 +58,22 @@ obis_meta = {
     "0-0:96.1.7": {"attribute_only": True, "attribute_name": "meter_type",},
     "0-0:42.0.0": {"attribute_only": True, "attribute_name": "alt_id",},
 
+    # Power quality (DSMR). Counters since installation, kept by the meter.
+    # The L2/L3 codes follow the DSMR definition of the L1 codes; no capture contains them yet.
+    "0-0:96.7.21": {"state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_category": EntityCategory.DIAGNOSTIC},  # short power failures
+    "0-0:96.7.9": {"state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_category": EntityCategory.DIAGNOSTIC},   # long power failures
+    "1-0:32.32.0": {"state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_category": EntityCategory.DIAGNOSTIC},  # voltage sags L1
+    "1-0:52.32.0": {"state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_category": EntityCategory.DIAGNOSTIC},  # voltage sags L2
+    "1-0:72.32.0": {"state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_category": EntityCategory.DIAGNOSTIC},  # voltage sags L3
+    "1-0:32.36.0": {"state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_category": EntityCategory.DIAGNOSTIC},  # voltage swells L1
+    "1-0:52.36.0": {"state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_category": EntityCategory.DIAGNOSTIC},  # voltage swells L2
+    "1-0:72.36.0": {"state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_category": EntityCategory.DIAGNOSTIC},  # voltage swells L3
+
+    # Log of the latest long power failures. The state is the number of entries in the log
+    # (the meter keeps a limited number, so it can be lower than the counter 0-0:96.7.9);
+    # the entries are exposed in the "events" attribute of this sensor only.
+    "1-0:99.97.0": {"as_integer": True, "entity_category": EntityCategory.DIAGNOSTIC, "buffer_attribute": "events"},
+
     # Messages
     "0-0:96.13.0": {},  # Message text
     "0-0:96.13.1": {},  # Message code
@@ -115,6 +131,14 @@ mbus_device_types = {
 # Spellings in telegrams mapped to the unit symbol Home Assistant uses.
 unit_aliases = {
     "m3": "m³",
+}
+
+# Format-specific: field names of the entries in an event buffer, keyed by the OBIS code that
+# the buffer names as the value of its entries (the second group of 1-0:99.97.0). "unit" is the
+# unit the field name stands for; entries in another unit, and buffers of an unknown value code,
+# keep the generic names timestamp, value and unit.
+buffer_entry_fields = {
+    "0-0:96.7.19": {"unit": "s", "timestamp": "ended", "value": "duration_s"},  # long power failure
 }
 
 # DLMS format-specific value scales, keyed by OBIS measurement code.

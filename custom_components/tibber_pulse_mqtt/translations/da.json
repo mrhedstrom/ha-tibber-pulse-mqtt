@@ -287,6 +287,33 @@
       "1-0_64_7_0": {
         "name": "Reaktiv effekt L3 (ud)"
       },
+      "0-0_96_7_9": {
+        "name": "Lange strømafbrydelser"
+      },
+      "0-0_96_7_21": {
+        "name": "Korte strømafbrydelser"
+      },
+      "1-0_32_32_0": {
+        "name": "Spændingsdyk L1"
+      },
+      "1-0_52_32_0": {
+        "name": "Spændingsdyk L2"
+      },
+      "1-0_72_32_0": {
+        "name": "Spændingsdyk L3"
+      },
+      "1-0_32_36_0": {
+        "name": "Overspændinger L1"
+      },
+      "1-0_52_36_0": {
+        "name": "Overspændinger L2"
+      },
+      "1-0_72_36_0": {
+        "name": "Overspændinger L3"
+      },
+      "1-0_99_97_0": {
+        "name": "Log over strømafbrydelser"
+      },
       "0-0_96_13_0": {
         "name": "Besked"
       },
