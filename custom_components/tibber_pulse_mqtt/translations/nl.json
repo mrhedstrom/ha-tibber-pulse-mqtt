@@ -293,6 +293,48 @@
       "0-0_96_13_1": {
         "name": "Berichtcode"
       },
+      "0-0_24_2_1": {
+        "name": "Meterstand (kanaal {channel})"
+      },
+      "0-0_24_2_1_oil": {
+        "name": "Totaal olie"
+      },
+      "0-0_24_2_1_electricity": {
+        "name": "Totaal elektriciteit"
+      },
+      "0-0_24_2_1_gas": {
+        "name": "Totaal gas"
+      },
+      "0-0_24_2_1_heat": {
+        "name": "Totaal warmte"
+      },
+      "0-0_24_2_1_steam": {
+        "name": "Totaal stoom"
+      },
+      "0-0_24_2_1_hot_water": {
+        "name": "Totaal warm water"
+      },
+      "0-0_24_2_1_water": {
+        "name": "Totaal water"
+      },
+      "0-0_24_2_1_heat_cost_allocator": {
+        "name": "Totaal warmtekostenverdeler"
+      },
+      "0-0_24_2_1_compressed_air": {
+        "name": "Totaal perslucht"
+      },
+      "0-0_24_2_1_cooling": {
+        "name": "Totaal koeling"
+      },
+      "0-0_24_2_1_heat_cooling": {
+        "name": "Totaal warmte/koeling"
+      },
+      "0-0_24_2_1_cold_water": {
+        "name": "Totaal koud water"
+      },
+      "0-0_24_2_1_dual_water": {
+        "name": "Totaal water (dubbel)"
+      },
       "cloud_connection": {
         "name": "Tibber Cloud-verbinding",
         "state": {

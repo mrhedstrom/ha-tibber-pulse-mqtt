@@ -39,6 +39,10 @@ class RecordingSensorManager:
         self.reading_updates = []
         self.units = {}
         self.meter_ids = {}
+        self.mbus_types = {}
+
+    def set_mbus_device_types(self, device_id, types):
+        self.mbus_types.setdefault(device_id, {}).update(types)
 
     def update_status_for_device(self, device_id, status):
         self.status[device_id] = status

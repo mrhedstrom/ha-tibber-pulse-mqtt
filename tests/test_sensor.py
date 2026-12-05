@@ -26,7 +26,7 @@ from homeassistant.components.sensor import SensorStateClass
 from homeassistant.helpers.entity import EntityCategory
 
 from custom_components.tibber_pulse_mqtt import sensor as sensor_module
-from custom_components.tibber_pulse_mqtt.obis.full_db import obis_meta
+from custom_components.tibber_pulse_mqtt.obis.full_db import mbus_device_types, obis_meta
 from custom_components.tibber_pulse_mqtt.sensor import (
     ALLOWED_STATUS_ATTRIBUTES,
     SensorManager,
@@ -356,8 +356,12 @@ class TestRecorderStateDeduplication:
             if meta.get("attribute_only")
         }
         expected = frozenset({*ALLOWED_STATUS_ATTRIBUTES, *expected_obis_attrs})
-        assert TibberSensor._unrecorded_attributes == expected
-        assert TibberSensor._attr_unrecorded_attributes == expected
+        # Identifiers of M-Bus sub-meters are unrecorded too, but only exposed once a sub-meter reports
+        mbus_attrs = {f"{info['key']}_meter_serial" for info in mbus_device_types.values()} | {
+            "mbus_meter_serial"
+        }
+        assert TibberSensor._unrecorded_attributes == expected | mbus_attrs
+        assert TibberSensor._attr_unrecorded_attributes == expected | mbus_attrs
 
         async def _run():
             manager = _manager()

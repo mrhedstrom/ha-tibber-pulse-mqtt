@@ -28,6 +28,7 @@ from .parsers.pulse_envelope import pick_best_candidate_from_blob, decode_multi_
 from .parsers.obis_text import parse_obis_text
 from .parsers.dlms_cosem import parse_dlms, iter_dlms_frames_in_blob
 
+from .obis.full_db import mbus_channel
 from .obis.streaming import ObisStreamManager
 from .util.diagnostics import DiagnosticsRegistry
 from .ha.invoke import call_sm_threadsafe, call_sm_on_loop
@@ -457,6 +458,17 @@ class TibberDispatcher:
 
         if not self._sensor_manager_ready():
             return
+
+        # Device types first, so a reading is named by its type whatever the line order is
+        if sm and hasattr(sm, "set_mbus_device_types"):
+            device_types = {
+                channel: int(value)
+                for code, value in obis.items()
+                if (channel := mbus_channel(code, "device_type")) is not None
+                and isinstance(value, (int, float))
+            }
+            if device_types:
+                call_sm_threadsafe(self.hass, sm.set_mbus_device_types, pulse_id, device_types)
 
         for code, value in obis.items():
             if code == "_units":

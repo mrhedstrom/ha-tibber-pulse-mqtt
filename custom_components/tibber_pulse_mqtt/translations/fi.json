@@ -293,6 +293,48 @@
       "0-0_96_13_1": {
         "name": "Viestikoodi"
       },
+      "0-0_24_2_1": {
+        "name": "Mittarilukema (kanava {channel})"
+      },
+      "0-0_24_2_1_oil": {
+        "name": "Öljy yhteensä"
+      },
+      "0-0_24_2_1_electricity": {
+        "name": "Sähkö yhteensä"
+      },
+      "0-0_24_2_1_gas": {
+        "name": "Kaasu yhteensä"
+      },
+      "0-0_24_2_1_heat": {
+        "name": "Lämpö yhteensä"
+      },
+      "0-0_24_2_1_steam": {
+        "name": "Höyry yhteensä"
+      },
+      "0-0_24_2_1_hot_water": {
+        "name": "Lämmin vesi yhteensä"
+      },
+      "0-0_24_2_1_water": {
+        "name": "Vesi yhteensä"
+      },
+      "0-0_24_2_1_heat_cost_allocator": {
+        "name": "Lämmönjakokustannusmittari yhteensä"
+      },
+      "0-0_24_2_1_compressed_air": {
+        "name": "Paineilma yhteensä"
+      },
+      "0-0_24_2_1_cooling": {
+        "name": "Jäähdytys yhteensä"
+      },
+      "0-0_24_2_1_heat_cooling": {
+        "name": "Lämpö/jäähdytys yhteensä"
+      },
+      "0-0_24_2_1_cold_water": {
+        "name": "Kylmä vesi yhteensä"
+      },
+      "0-0_24_2_1_dual_water": {
+        "name": "Vesi (kaksois) yhteensä"
+      },
       "cloud_connection": {
         "name": "Tibber Cloud -yhteys",
         "state": {
