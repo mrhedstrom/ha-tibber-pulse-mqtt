@@ -595,3 +595,54 @@ class TestEventBuffer:
             sensor = _sensor(code, obis_meta[code])
             assert sensor.is_cumulative
             assert sensor.entity_category is EntityCategory.DIAGNOSTIC
+
+
+# ---------------------------------------------------------------------------
+# 5. DSMR version (1-3:0.2.8) is an attribute of the meter
+# ---------------------------------------------------------------------------
+
+
+class TestDsmrVersion:
+    @pytest.fixture(autouse=True)
+    def _mock_entity_registry(self, monkeypatch):
+        registry = SimpleNamespace(async_get_entity_id=lambda *args: None)
+        monkeypatch.setattr(sensor_module.er, "async_get", lambda hass: registry)
+        monkeypatch.setattr(
+            sensor_module,
+            "async_generate_entity_id",
+            lambda entity_id_format, name, hass: entity_id_format.format(name),
+        )
+
+    def test_version_is_a_raw_integer_attribute_and_creates_no_entity(self):
+        async def _run():
+            manager = _manager()
+            await manager.add_or_update(DEV, "1-3:0.2.8", 50.0, {})
+
+            assert manager._entities == {}
+            value = manager._device_attributes[DEV]["dsmr_version"]
+            assert value == 50
+            assert type(value) is int
+
+        asyncio.run(_run())
+
+    def test_version_is_exposed_on_other_sensors_and_not_recorded(self):
+        async def _run():
+            manager = _manager()
+            manager.set_obis_units({"1-0:1.8.0": "kWh"})
+            await manager.add_or_update(DEV, "1-0:1.8.0", 100.0, {})
+            await manager.add_or_update(DEV, "1-3:0.2.8", 50.0, {})
+
+            sensor = manager._entities[IMPORT_UID]
+            assert sensor.extra_state_attributes["dsmr_version"] == 50
+            assert "dsmr_version" in sensor._unrecorded_attributes
+
+        asyncio.run(_run())
+
+    def test_version_that_is_not_a_whole_number_is_kept(self):
+        async def _run():
+            manager = _manager()
+            await manager.add_or_update(DEV, "1-3:0.2.8", "4.2", {})
+
+            assert manager._device_attributes[DEV]["dsmr_version"] == "4.2"
+
+        asyncio.run(_run())

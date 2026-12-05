@@ -233,3 +233,22 @@ def test_dutch_p1_capture_power_failure_log_through_dispatcher(status_first, tmp
     assert readings["0-0:96.7.9"] == 6.0
     assert readings["0-0:96.7.21"] == 9.0
     assert "_buffers" not in readings
+
+
+# ---------------------------------------------------------------------------
+# DSMR version: 1-3:0.2.8
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("status_first", [True, False], ids=["status-first", "data-first"])
+def test_dsmr_version_through_dispatcher_for_both_meters(gas_telegram, status_first, tmp_path):
+    from tests.test_raw_fixtures import _load_fixture_records
+
+    kaifa = _order_fixture_records(_telegram_records(gas_telegram), status_first=status_first)
+    manager, _records, _updates = _replay_fixture(KAIFA_GAS_TELEGRAM, tmp_path / "kaifa", records=kaifa)
+    assert manager.readings[PULSE_ID]["1-3:0.2.8"] == 50.0
+
+    dutch = _order_fixture_records(_load_fixture_records(DUTCH_RAW_FIXTURE), status_first=status_first)
+    manager, _records, _updates = _replay_fixture(DUTCH_RAW_FIXTURE, tmp_path / "dutch", records=dutch)
+    (device_id,) = manager.readings
+    assert manager.readings[device_id]["1-3:0.2.8"] == 50.0

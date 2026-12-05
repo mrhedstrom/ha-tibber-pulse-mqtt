@@ -84,6 +84,13 @@ def _attribute_name_for_obis(obis_code: str, meta: dict[str, Any]) -> str:
     )
 
 
+def _whole_number(value: Any) -> Any:
+    """Return a float without a fractional part as an int, anything else unchanged."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return value
+
+
 def _buffer_events(buffer: Dict[str, Any]) -> list[Dict[str, Any]]:
     """Turn the decoded entries of an event buffer into attribute entries.
 
@@ -286,6 +293,8 @@ class SensorManager:
 
         if meta.get("attribute_only"):
             attr_name = _attribute_name_for_obis(obis_code, meta)
+            if meta.get("as_integer"):
+                value = _whole_number(value)
 
             self.update_device_attribute(
                 dev_id,
@@ -571,12 +580,8 @@ class TibberSensor(SensorEntity):
 
             value = numeric_val
 
-        if (
-            self.meta.get("as_integer")
-            and isinstance(value, float)
-            and value.is_integer()
-        ):
-            value = int(value)
+        if self.meta.get("as_integer"):
+            value = _whole_number(value)
 
         if self._state == value and type(self._state) is type(value):
             return
