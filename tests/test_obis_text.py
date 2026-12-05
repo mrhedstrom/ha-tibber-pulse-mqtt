@@ -109,3 +109,16 @@ def test_gas_telegram_through_dispatcher_in_both_message_orders(gas_telegram, st
     assert sensor_manager.units["0-1:24.2.1"] == "m3"
     assert "0-0:96.13.0" not in readings
     assert per_record_updates and all(count > 0 for count in per_record_updates)
+
+
+@pytest.mark.parametrize(
+    "identifier",
+    [
+        "3232323241424344313233343536373839",  # digits only: a float would lose digits
+        "12345678901234567890",
+    ],
+)
+def test_long_digit_identifiers_stay_text(identifier):
+    values = parse_obis_text(f"/ABC5\r\n\r\n0-1:96.1.0({identifier})\r\n!0000\r\n")
+
+    assert values["0-1:96.1.0"] == identifier

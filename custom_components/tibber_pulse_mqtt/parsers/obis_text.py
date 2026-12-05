@@ -7,6 +7,8 @@ _OBIS_LINE = re.compile(r"(\d+-\d+:\d+\.\d+\.\d+)((?:\([^)]*\))+)")
 _GROUP = re.compile(r"\(([^)]*)\)")
 # DSMR timestamp: YYMMDDhhmmss followed by W (winter time) or S (summer time).
 _TIMESTAMP = re.compile(r"\d{12}[WS]")
+# Longest run of digits that a float holds exactly
+_MAX_EXACT_DIGITS = 15
 
 
 def _select_value_group(groups: List[str]) -> str:
@@ -59,6 +61,11 @@ def parse_obis_text(text: str) -> Dict[str, Any]:
         # fix number format
         if "," in val and "." not in val:
             val = val.replace(",", ".")
+
+        if val.isdigit() and len(val) > _MAX_EXACT_DIGITS:
+            # An identifier, not a number: a float would drop digits
+            values[code] = val
+            continue
 
         try:
             f = float(val)

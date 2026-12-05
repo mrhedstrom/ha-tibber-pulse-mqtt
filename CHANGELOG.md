@@ -3,7 +3,15 @@
 ## [0.5.1] - future release
 <!-- Add sections for new features, fixes, and improvements -->
 
+### Added
+- Sub-meters connected to the electricity meter over M-Bus, such as a gas, water or heat meter on a Dutch P1 meter, are now supported. The sensor is named after the kind of meter (for example **Total gas** or **Total water**), gets the matching device class and uses the unit the meter reports (m³, GJ or kWh), so it works in the Home Assistant Energy dashboard. Supported types are oil, electricity, gas, heat, steam, hot water, water, heat cost allocator, compressed air, cooling, combined heat/cooling, cold water and dual water meters. A sub-meter of any other or unknown type gets a sensor named **Meter reading (channel n)**.
+- The identifier of an M-Bus sub-meter is shown as an attribute named after its type, for example `gas_meter_serial`.
+
+### Changed
+- The identifier of an M-Bus sub-meter no longer replaces the `meter_serial` attribute of the electricity meter. It is shown as `<type>_meter_serial` instead, or as `mbus_meter_serial` if the type is unknown.
+
 ### Fixed
+- Long numeric identifiers, such as the identifier of an M-Bus sub-meter, are no longer rounded.
 - Readings from meters connected to the electricity meter over M-Bus, such as a gas meter on a Dutch P1 meter, now show the meter reading instead of the timestamp of the reading. Reported in issue #51
 - Repairs no longer cause a deprecation warning in the Home Assistant log and keep working in Home Assistant 2027.12 and later. Reported in issue #61
 
