@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.6.0] - future release
+## [0.6.0]
 <!-- Add sections for new features, fixes, and improvements -->
 
 ### Breaking Changes
