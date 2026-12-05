@@ -646,3 +646,48 @@ class TestDsmrVersion:
             assert manager._device_attributes[DEV]["dsmr_version"] == "4.2"
 
         asyncio.run(_run())
+
+
+# ---------------------------------------------------------------------------
+# 6. Current tariff (0-0:96.14.0) is a sensor with a whole number
+# ---------------------------------------------------------------------------
+
+TARIFF_UID = f"tibber_{DEV}_0-0_96_14_0"
+
+
+class TestCurrentTariff:
+    @pytest.fixture(autouse=True)
+    def _mock_entity_registry(self, monkeypatch):
+        registry = SimpleNamespace(async_get_entity_id=lambda *args: None)
+        monkeypatch.setattr(sensor_module.er, "async_get", lambda hass: registry)
+        monkeypatch.setattr(
+            sensor_module,
+            "async_generate_entity_id",
+            lambda entity_id_format, name, hass: entity_id_format.format(name),
+        )
+
+    def test_tariff_is_a_whole_number_without_unit_or_classes(self):
+        async def _run():
+            manager = _manager()
+            await manager.add_or_update(DEV, "0-0:96.14.0", 1.0, {})
+
+            tariff = manager._entities[TARIFF_UID]
+            assert tariff.native_value == 1
+            assert type(tariff.native_value) is int
+            assert tariff.native_unit_of_measurement is None
+            assert tariff.device_class is None
+            assert tariff.state_class is None
+            assert tariff.entity_category is None
+            assert tariff.translation_key == "0-0_96_14_0"
+
+        asyncio.run(_run())
+
+    def test_tariff_change_updates_the_state(self):
+        async def _run():
+            manager = _manager()
+            await manager.add_or_update(DEV, "0-0:96.14.0", 1.0, {})
+            await manager.add_or_update(DEV, "0-0:96.14.0", 2.0, {})
+
+            assert manager._entities[TARIFF_UID].native_value == 2
+
+        asyncio.run(_run())
