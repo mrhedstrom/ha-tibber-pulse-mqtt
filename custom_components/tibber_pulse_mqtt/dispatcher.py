@@ -27,6 +27,7 @@ except Exception:
 from .parsers.pulse_envelope import pick_best_candidate_from_blob, decode_multi_chunk_stream, split_obis_frames
 from .parsers.obis_text import parse_obis_text
 from .parsers.dlms_cosem import parse_dlms, iter_dlms_frames_in_blob
+from .parsers.pulse_debug import parse_pulse_debug_text
 
 from .obis.full_db import mbus_channel
 from .obis.streaming import ObisStreamManager
@@ -284,6 +285,17 @@ class TibberDispatcher:
                 return
         except Exception:
             pass
+
+        # 1.5) PULSE DEBUG TEXT ("Debug: ...", "Hello"): not meter data and not a decode
+        # failure, so it is neither counted as OK nor as MISS.
+        pulse_text = parse_pulse_debug_text(payload)
+        if pulse_text is not None:
+            if self.debug:
+                _LOGGER.debug(
+                    "Message from the Tibber Pulse device itself (not the integration) dev=%s: %r",
+                    dev_id, pulse_text,
+                )
+            return
 
         # 2) PROTOBUF ENVELOPE
         blob = None
