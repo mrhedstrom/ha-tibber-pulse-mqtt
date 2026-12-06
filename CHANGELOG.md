@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.6.1] - future release
+## [0.6.1]
 
 ### Fixed
 - A working meter is no longer reported as "not yet supported" because the Pulse itself publishes plain-text messages such as `Debug: No HAN data`, `Debug: Reboot reason 7` or `Hello`. These messages are now ignored for the decode statistics and, when debug logging is enabled, written to the log with a note that they come from the Pulse and not from the integration. If you already got the repair, you can dismiss it. Reported in issue #69
