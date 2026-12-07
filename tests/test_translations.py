@@ -213,3 +213,16 @@ def test_the_unstable_and_discovered_repairs_warn_about_the_old_bridge(translati
     for key, step in (("cloud_connection_unstable", "confirm"), ("cloud_pulse_discovered", "credentials")):
         description = translations["issues"][key]["fix_flow"]["step"][step]["description"]
         assert "Mosquitto" in description
+
+
+def test_ignorable_repairs_offer_a_menu_and_can_abort(translations):
+    expected = {
+        "old_raw_captures": {"confirm", "ignore"},
+        "cloud_certificate_expiring": {"credentials", "ignore"},
+    }
+    for key, options in expected.items():
+        fix_flow = translations["issues"][key]["fix_flow"]
+        init = fix_flow["step"]["init"]
+        assert init["title"] and init["description"]
+        assert set(init["menu_options"]) == options
+        assert "issue_ignored" in fix_flow["abort"]

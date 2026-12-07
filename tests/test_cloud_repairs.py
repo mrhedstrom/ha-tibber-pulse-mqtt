@@ -1,6 +1,7 @@
 """Tests for the Tibber Cloud forwarding repair flows."""
 from __future__ import annotations
 
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -198,7 +199,7 @@ def test_existing_repair_flows_still_route_and_unknown_issues_are_refused():
 def test_certificate_form_shows_the_issue_placeholders(tmp_path, env):
     raise_issue(env)
     flow = make_flow(CloudCertificateRepairFlow, tmp_path, env, RepairHub(), [stored_subentry(tmp_path)])
-    result = run(flow.async_step_init())
+    result = run(flow.async_step_credentials())
     assert result["type"] == FlowResultType.FORM and result["step_id"] == "credentials"
     assert result["description_placeholders"] == {"device": PULSE_ID, "days": "20", "date": "2026-12-12"}
     assert {str(key) for key in result["data_schema"].schema} == {"certificate", "private_key"}
@@ -318,7 +319,7 @@ def test_certificate_flow_aborts_when_the_forwarding_is_gone(tmp_path, env, case
         [] if case == "no-subentry" else [stored_subentry(tmp_path)],
         with_entry=case != "no-entry",
     )
-    result = run(flow.async_step_init())
+    result = run(flow.async_step_credentials())
     assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "entry_not_loaded")
 
 
@@ -510,7 +511,7 @@ def test_discovered_pulse_flow_shows_its_menu_when_home_assistant_starts_it(tmp_
 @pytest.mark.parametrize(
     "issue_id",
     [
-        f"cloud_certificate_expiring_{PULSE_ID}",
+        f"cloud_certificate_expiring_soon_{PULSE_ID}",
         f"cloud_certificate_expired_{PULSE_ID}",
         f"cloud_certificate_invalid_{PULSE_ID}",
         f"cloud_auth_rejected_{PULSE_ID}",
@@ -529,3 +530,80 @@ def test_certificate_flow_shows_its_form_when_home_assistant_starts_it(tmp_path,
     assert result["type"] == FlowResultType.FORM and result["step_id"] == "credentials"
     assert hub.removed == [] and hub.added == [] and env.tested == []
     assert env.issues.ids == [issue_id]
+
+
+# ------------------------- ignoring warnings that can wait -----------------------
+
+
+def test_early_expiry_warning_offers_replace_or_ignore_when_home_assistant_starts_it(tmp_path, env):
+    raise_issue(env, CERT_ISSUE)
+    flow = make_flow(CloudCertificateRepairFlow, tmp_path, env, RepairHub(), [stored_subentry(tmp_path)])
+    issue_data = {"entry_id": ENTRY_ID, "subentry_id": "sub1", "pulse_id": PULSE_ID}
+
+    result = run(flow.async_step_init(issue_data))
+
+    assert result["type"] == FlowResultType.MENU and result["step_id"] == "init"
+    assert list(result["menu_options"]) == ["credentials", "ignore"]
+    assert result["description_placeholders"] == {"device": PULSE_ID, "days": "20", "date": "2026-12-12"}
+    assert env.tested == []
+
+
+def test_ignoring_the_early_expiry_warning_keeps_it_dismissed(tmp_path, env):
+    raise_issue(env, CERT_ISSUE)
+    flow = make_flow(CloudCertificateRepairFlow, tmp_path, env, RepairHub(), [stored_subentry(tmp_path)])
+
+    result = run(flow.async_step_ignore())
+
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "issue_ignored")
+    assert (DOMAIN, CERT_ISSUE) in env.issues.ignored
+    assert env.issues.ids == [CERT_ISSUE], "must stay in the registry so the daily check keeps it ignored"
+    raise_issue(env, CERT_ISSUE)
+    assert (DOMAIN, CERT_ISSUE) in env.issues.ignored
+
+
+OLD_CAPTURES_ISSUE = "old_raw_captures"
+
+
+def old_captures_flow(tmp_path, env):
+    env.issues.async_create_issue(
+        None, DOMAIN, OLD_CAPTURES_ISSUE, translation_placeholders={"count": "12", "size": "30.0", "days": "7"}
+    )
+    flow = repairs.OldCaptureCleanupRepairFlow(None)
+    flow.hass = FakeHass(tmp_path)
+    flow.flow_id = "flow1"
+    flow.handler = DOMAIN
+    apply_manager_context(flow, OLD_CAPTURES_ISSUE)
+    return flow
+
+
+def test_old_captures_flow_offers_delete_or_ignore_when_home_assistant_starts_it(tmp_path, env):
+    flow = old_captures_flow(tmp_path, env)
+
+    result = run(flow.async_step_init({"unrelated": "issue data"}))
+
+    assert result["type"] == FlowResultType.MENU and result["step_id"] == "init"
+    assert list(result["menu_options"]) == ["confirm", "ignore"]
+    assert result["description_placeholders"] == {"count": "12", "size": "30.0", "days": "7"}
+    assert env.issues.ids == [OLD_CAPTURES_ISSUE]
+
+
+def test_ignoring_old_captures_keeps_the_files_and_the_dismissal(tmp_path, env):
+    capture_dir = tmp_path / repairs.RAW_CAPTURE_DIR
+    capture_dir.mkdir(parents=True)
+    old_file = capture_dir / "old.jsonl"
+    old_file.write_text("{}")
+    os.utime(old_file, (0, 0))
+    flow = old_captures_flow(tmp_path, env)
+
+    result = run(flow.async_step_ignore())
+
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "issue_ignored")
+    assert old_file.exists()
+    assert (DOMAIN, OLD_CAPTURES_ISSUE) in env.issues.ignored
+    assert env.issues.ids == [OLD_CAPTURES_ISSUE]
+
+
+def test_confirming_the_old_captures_menu_choice_still_asks_before_deleting(tmp_path, env):
+    flow = old_captures_flow(tmp_path, env)
+    result = run(flow.async_step_confirm())
+    assert result["type"] == FlowResultType.FORM and result["step_id"] == "confirm"

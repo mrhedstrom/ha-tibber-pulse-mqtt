@@ -388,10 +388,21 @@
       "title": "Gamle raw capture-filer funnet",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Slett gamle raw capture-filer",
+            "description": "{count} raw capture-filer er eldre enn {days} dager og bruker omtrent {size} MB diskplass.\n\nDu kan slette dem eller ignorere denne meldingen.",
+            "menu_options": {
+              "confirm": "Slett gamle raw capture-filer",
+              "ignore": "Ignorer"
+            }
+          },
           "confirm": {
             "title": "Slett gamle raw capture-filer",
-            "description": "{count} raw capture-filer er eldre enn {days} dager og bruker omtrent {size} MB diskplass.\n\nHvis du fortsetter, vil disse filene bli permanent slettet."
+            "description": "Hvis du fortsetter, vil disse filene bli permanent slettet."
           }
+        },
+        "abort": {
+          "issue_ignored": "Denne meldingen er ignorert og kommer ikke tilbake."
         }
       }
     },
@@ -421,6 +432,14 @@
       "title": "Tibber Cloud-sertifikatet for Pulse {device} utløper om {days} dager",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Bytt sertifikat",
+            "description": "Sertifikatet som brukes til å videresende Pulse {device} til Tibber Cloud, utløper {date} (om {days} dager). Du kan bytte det nå eller ignorere denne tidlige advarselen. Du får en ny melding når utløpet nærmer seg.",
+            "menu_options": {
+              "credentials": "Bytt sertifikat",
+              "ignore": "Ignorer"
+            }
+          },
           "credentials": {
             "title": "Bytt sertifikat",
             "description": "Sertifikatet som brukes til å videresende Pulse {device} til Tibber Cloud, utløper {date} (om {days} dager). Hent ut et nytt sertifikat og en ny privat nøkkel fra Pulsen (se dokumentasjonen), og lim dem inn nedenfor. De testes før de erstatter de nåværende.",
@@ -447,7 +466,8 @@
           "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen."
         },
         "abort": {
-          "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen."
+          "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen.",
+          "issue_ignored": "Denne meldingen er ignorert og kommer ikke tilbake."
         }
       }
     },

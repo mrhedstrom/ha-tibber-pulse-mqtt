@@ -388,10 +388,21 @@
       "title": "Gamle raw capture-filer fundet",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Slet gamle raw capture-filer",
+            "description": "{count} raw capture-filer er ældre end {days} dage og bruger cirka {size} MB diskplads.\n\nDu kan slette dem eller ignorere denne meddelelse.",
+            "menu_options": {
+              "confirm": "Slet gamle raw capture-filer",
+              "ignore": "Ignorer"
+            }
+          },
           "confirm": {
             "title": "Slet gamle raw capture-filer",
-            "description": "{count} raw capture-filer er ældre end {days} dage og bruger cirka {size} MB diskplads.\n\nHvis du fortsætter, vil disse filer blive slettet permanent."
+            "description": "Hvis du fortsætter, vil disse filer blive slettet permanent."
           }
+        },
+        "abort": {
+          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage."
         }
       }
     },
@@ -421,6 +432,14 @@
       "title": "Tibber Cloud-certifikatet for Pulse {device} udløber om {days} dage",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Udskift certifikat",
+            "description": "Certifikatet, der bruges til at videresende Pulse {device} til Tibber Cloud, udløber den {date} (om {days} dage). Du kan udskifte det nu eller ignorere denne tidlige advarsel. Du får en ny meddelelse, når udløbet er tættere på.",
+            "menu_options": {
+              "credentials": "Udskift certifikat",
+              "ignore": "Ignorer"
+            }
+          },
           "credentials": {
             "title": "Udskift certifikat",
             "description": "Certifikatet, der bruges til at videresende Pulse {device} til Tibber Cloud, udløber den {date} (om {days} dage). Udtræk et nyt certifikat og en ny privat nøgle fra Pulsen (se dokumentationen), og indsæt dem nedenfor. De testes, før de erstatter de nuværende.",
@@ -447,7 +466,8 @@
           "auth_failed": "Tibber Cloud afviste certifikatet. Kontrollér, at det hører til denne Pulse."
         },
         "abort": {
-          "entry_not_loaded": "Integrationen kører ikke. Vent, til den er startet, og prøv igen."
+          "entry_not_loaded": "Integrationen kører ikke. Vent, til den er startet, og prøv igen.",
+          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage."
         }
       }
     },

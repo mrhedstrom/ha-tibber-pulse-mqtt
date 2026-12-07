@@ -388,10 +388,21 @@
       "title": "Alte Raw-Capture-Dateien gefunden",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Alte Raw-Captures löschen",
+            "description": "{count} Raw-Capture-Dateien sind älter als {days} Tage und belegen etwa {size} MB Speicherplatz.\n\nDu kannst sie löschen oder diesen Hinweis ignorieren.",
+            "menu_options": {
+              "confirm": "Alte Raw-Captures löschen",
+              "ignore": "Ignorieren"
+            }
+          },
           "confirm": {
             "title": "Alte Raw-Captures löschen",
-            "description": "{count} Raw-Capture-Dateien sind älter als {days} Tage und belegen etwa {size} MB Speicherplatz.\n\nWenn Sie fortfahren, werden diese Dateien dauerhaft gelöscht."
+            "description": "Wenn du fortfährst, werden diese Dateien dauerhaft gelöscht."
           }
+        },
+        "abort": {
+          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder."
         }
       }
     },
@@ -421,6 +432,14 @@
       "title": "Das Tibber-Cloud-Zertifikat für Pulse {device} läuft in {days} Tagen ab",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Zertifikat ersetzen",
+            "description": "Das Zertifikat, mit dem Pulse {device} an die Tibber Cloud weitergeleitet wird, läuft am {date} ab (in {days} Tagen). Du kannst es jetzt ersetzen oder diese frühe Warnung ignorieren. Näher am Ablaufdatum erhältst du einen neuen Hinweis.",
+            "menu_options": {
+              "credentials": "Zertifikat ersetzen",
+              "ignore": "Ignorieren"
+            }
+          },
           "credentials": {
             "title": "Zertifikat ersetzen",
             "description": "Das Zertifikat, mit dem Pulse {device} an die Tibber Cloud weitergeleitet wird, läuft am {date} ab (in {days} Tagen). Hole ein neues Zertifikat und einen neuen privaten Schlüssel vom Pulse (siehe Dokumentation) und füge sie unten ein. Sie werden getestet, bevor sie die aktuellen ersetzen.",
@@ -447,7 +466,8 @@
           "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört."
         },
         "abort": {
-          "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut."
+          "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
+          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder."
         }
       }
     },

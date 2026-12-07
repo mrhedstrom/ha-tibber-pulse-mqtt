@@ -388,10 +388,21 @@
       "title": "Vanhoja raw capture -tiedostoja löytyi",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Poista vanhat raw capture -tiedostot",
+            "description": "{count} raw capture -tiedostoa on yli {days} päivää vanhoja ja ne käyttävät noin {size} Mt levytilaa.\n\nVoit poistaa ne tai ohittaa tämän ilmoituksen.",
+            "menu_options": {
+              "confirm": "Poista vanhat raw capture -tiedostot",
+              "ignore": "Ohita"
+            }
+          },
           "confirm": {
             "title": "Poista vanhat raw capture -tiedostot",
-            "description": "{count} raw capture -tiedostoa on yli {days} päivää vanhoja ja ne käyttävät noin {size} Mt levytilaa.\n\nJos jatkat, nämä tiedostot poistetaan pysyvästi."
+            "description": "Jos jatkat, nämä tiedostot poistetaan pysyvästi."
           }
+        },
+        "abort": {
+          "issue_ignored": "Tämä ilmoitus on ohitettu eikä se palaa."
         }
       }
     },
@@ -421,6 +432,14 @@
       "title": "Pulsen {device} Tibber Cloud -varmenne vanhenee {days} päivän kuluttua",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Vaihda varmenne",
+            "description": "Varmenne, jolla Pulse {device} välitetään Tibber Cloudiin, vanhenee {date} ({days} päivän kuluttua). Voit vaihtaa sen nyt tai ohittaa tämän varhaisen varoituksen. Saat uuden ilmoituksen, kun vanheneminen lähestyy.",
+            "menu_options": {
+              "credentials": "Vaihda varmenne",
+              "ignore": "Ohita"
+            }
+          },
           "credentials": {
             "title": "Vaihda varmenne",
             "description": "Varmenne, jolla Pulse {device} välitetään Tibber Cloudiin, vanhenee {date} ({days} päivän kuluttua). Hae Pulselta uusi varmenne ja yksityinen avain (katso dokumentaatio) ja liitä ne alle. Ne testataan ennen kuin ne korvaavat nykyiset.",
@@ -447,7 +466,8 @@
           "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle."
         },
         "abort": {
-          "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen."
+          "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
+          "issue_ignored": "Tämä ilmoitus on ohitettu eikä se palaa."
         }
       }
     },
