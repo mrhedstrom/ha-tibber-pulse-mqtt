@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.2] - future release
+
+### Fixed
+- The Repairs notice offering Tibber Cloud forwarding for a discovered Pulse now includes an **Ignore** choice inside the repair dialog. Previously, Home Assistant hid its built-in Ignore button because the repair has a fix flow, leaving no way to dismiss the notice without pasting a certificate and private key.
+
 ## [0.6.1]
 
 ### Fixed

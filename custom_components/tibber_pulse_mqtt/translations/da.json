@@ -605,9 +605,17 @@
       "title": "Pulse {device} kan videresendes til Tibber Cloud",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Opsæt Tibber Cloud-videresendelse",
+            "description": "Pulse {device} er fundet. Du kan videresende dens data til Tibber Cloud, så Tibber-appen, firmwareopdateringer og Tibbers cloudfunktioner fortsat virker.\n\nVil du ikke videresende, så vælg Ignorer, og denne meddelelse kommer ikke tilbage.",
+            "menu_options": {
+              "credentials": "Opsæt Tibber Cloud-videresendelse",
+              "ignore": "Ignorer"
+            }
+          },
           "credentials": {
             "title": "Opsæt Tibber Cloud-videresendelse",
-            "description": "Pulse {device} er fundet. Du kan videresende dens data til Tibber Cloud, så Tibber-appen, firmwareopdateringer og Tibbers cloudfunktioner fortsat virker. Indsæt certifikatet og den private nøgle fra Pulsens opsætningsside. De testes, før noget gemmes.\n\n**Vigtigt:** Hvis en Mosquitto-bridge (eller anden broker-bridge) til Tibber Cloud allerede er sat op for denne Pulse, skal du fjerne den først. Vil du ikke videresende, så vælg Ignorer, og denne meddelelse kommer ikke tilbage.",
+            "description": "Indsæt certifikatet og den private nøgle for Pulse {device} fra Pulsens opsætningsside. De testes, før noget gemmes.\n\n**Vigtigt:** Hvis en Mosquitto-bridge (eller anden broker-bridge) til Tibber Cloud allerede er sat op for denne Pulse, skal du fjerne den først.",
             "data": {
               "certificate": "Klientcertifikat (certificate)",
               "private_key": "Privat nøgle (private_key)"
@@ -632,7 +640,8 @@
         },
         "abort": {
           "entry_not_loaded": "Integrationen kører ikke. Vent, til den er startet, og prøv igen.",
-          "already_configured": "Tibber Cloud-videresendelse er allerede sat op for denne Pulse."
+          "already_configured": "Tibber Cloud-videresendelse er allerede sat op for denne Pulse.",
+          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage. Du kan stadig opsætte Tibber Cloud-videresendelse senere fra integrationssiden."
         }
       }
     }

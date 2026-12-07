@@ -265,21 +265,46 @@ class CloudConnectionRepairFlow(_CloudRepairFlow):
 class CloudSetupRepairFlow(_CloudRepairFlow):
     """Set up Tibber Cloud forwarding for a newly discovered Pulse."""
 
-    async def async_step_init(self, user_input=None) -> FlowResult:
-        # See CloudCertificateRepairFlow: the input of the first call is the issue data.
-        return await self.async_step_credentials()
-
-    async def async_step_credentials(self, user_input=None) -> FlowResult:
+    def _check_ready(self) -> tuple[object | None, str | None, str | None, FlowResult | None]:
+        """Verify the integration is loaded and the Pulse is not already forwarded."""
         entry, hub = self._entry(), self._hub()
         if entry is None or hub is None:
-            return self.async_abort(reason="entry_not_loaded")
+            return None, None, None, self.async_abort(reason="entry_not_loaded")
         pulse_id, topic = self.data["pulse_id"], self.data["topic"]
         if any(
             subentry.unique_id == pulse_id
             for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_CLOUD_FORWARDING)
         ):
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
-            return self.async_abort(reason="already_configured")
+            return None, None, None, self.async_abort(reason="already_configured")
+        return entry, pulse_id, topic, None
+
+    async def async_step_init(self, user_input=None) -> FlowResult:
+        # See CloudCertificateRepairFlow: the input of the first call is the issue data.
+        _, _, _, abort = self._check_ready()
+        if abort is not None:
+            return abort
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["credentials", "ignore"],
+            description_placeholders=self._placeholders(),
+        )
+
+    async def async_step_ignore(self, user_input=None) -> FlowResult:
+        """Ignore the discovered Pulse notice so it does not come back."""
+        placeholders = self._placeholders()
+        registry = ir.async_get(self.hass)
+        if registry.async_get_issue(DOMAIN, self.issue_id) is not None:
+            registry.async_ignore(DOMAIN, self.issue_id, True)
+        return self.async_abort(
+            reason="issue_ignored",
+            description_placeholders=placeholders,
+        )
+
+    async def async_step_credentials(self, user_input=None) -> FlowResult:
+        entry, pulse_id, topic, abort = self._check_ready()
+        if abort is not None:
+            return abort
 
         errors: dict[str, str] = {}
         if user_input is not None:

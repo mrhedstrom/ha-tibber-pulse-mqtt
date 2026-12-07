@@ -182,8 +182,12 @@ def test_unstable_connection_repair_has_its_texts(translations):
     assert "entry_not_loaded" in fix_flow["abort"]
 
 
-def test_discovered_pulse_repair_can_report_an_already_configured_pulse(translations):
-    assert "already_configured" in translations["issues"]["cloud_pulse_discovered"]["fix_flow"]["abort"]
+def test_discovered_pulse_repair_offers_setup_or_ignore_and_can_abort(translations):
+    fix_flow = translations["issues"]["cloud_pulse_discovered"]["fix_flow"]
+    init = fix_flow["step"]["init"]
+    assert init["title"] and init["description"]
+    assert set(init["menu_options"]) == {"credentials", "ignore"}
+    assert {"already_configured", "issue_ignored"} <= set(fix_flow["abort"])
 
 
 @pytest.mark.parametrize("key", ALL_REPAIR_ISSUES)
