@@ -605,9 +605,17 @@
       "title": "Pulse {device} voidaan välittää Tibber Cloudiin",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Määritä Tibber Cloud -välitys",
+            "description": "Pulse {device} löytyi. Voit välittää sen tiedot Tibber Cloudiin, jotta Tibber-sovellus, laiteohjelmistopäivitykset ja Tibberin pilvitoiminnot jatkavat toimintaansa.\n\nJos et halua välitystä, valitse Ohita, niin tämä ilmoitus ei palaa.",
+            "menu_options": {
+              "credentials": "Määritä Tibber Cloud -välitys",
+              "ignore": "Ohita"
+            }
+          },
           "credentials": {
             "title": "Määritä Tibber Cloud -välitys",
-            "description": "Pulse {device} löytyi. Voit välittää sen tiedot Tibber Cloudiin, jotta Tibber-sovellus, laiteohjelmistopäivitykset ja Tibberin pilvitoiminnot jatkavat toimintaansa. Liitä varmenne ja yksityinen avain Pulsen asetussivulta. Ne testataan ennen kuin mitään tallennetaan.\n\n**Tärkeää:** Jos tälle Pulselle on jo määritetty Mosquitto-silta (tai muu brokerisilta) Tibber Cloudiin, poista se ensin. Jos et halua välitystä, valitse Ohita, niin tämä ilmoitus ei palaa.",
+            "description": "Liitä Pulsen {device} varmenne ja yksityinen avain Pulsen asetussivulta. Ne testataan ennen kuin mitään tallennetaan.\n\n**Tärkeää:** Jos tälle Pulselle on jo määritetty Mosquitto-silta (tai muu brokerisilta) Tibber Cloudiin, poista se ensin.",
             "data": {
               "certificate": "Asiakasvarmenne (certificate)",
               "private_key": "Yksityinen avain (private_key)"
@@ -632,7 +640,8 @@
         },
         "abort": {
           "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
-          "already_configured": "Tibber Cloud -välitys on jo määritetty tälle Pulselle."
+          "already_configured": "Tibber Cloud -välitys on jo määritetty tälle Pulselle.",
+          "issue_ignored": "Tämä ilmoitus on ohitettu eikä se palaa. Voit silti määrittää Tibber Cloud -välityksen myöhemmin integraatiosivulta."
         }
       }
     }

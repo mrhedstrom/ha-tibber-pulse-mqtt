@@ -605,9 +605,17 @@
       "title": "Pulse {device} kann an die Tibber Cloud weitergeleitet werden",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Tibber-Cloud-Weiterleitung einrichten",
+            "description": "Pulse {device} wurde gefunden. Du kannst seine Daten an die Tibber Cloud weiterleiten, damit die Tibber-App, Firmware-Updates und Cloud-Funktionen von Tibber weiter funktionieren.\n\nMöchtest du keine Weiterleitung, wähle Ignorieren, dann kommt dieser Hinweis nicht wieder.",
+            "menu_options": {
+              "credentials": "Tibber-Cloud-Weiterleitung einrichten",
+              "ignore": "Ignorieren"
+            }
+          },
           "credentials": {
             "title": "Tibber-Cloud-Weiterleitung einrichten",
-            "description": "Pulse {device} wurde gefunden. Du kannst seine Daten an die Tibber Cloud weiterleiten, damit die Tibber-App, Firmware-Updates und Cloud-Funktionen von Tibber weiter funktionieren. Füge Zertifikat und privaten Schlüssel von der Einrichtungsseite des Pulse ein. Sie werden getestet, bevor etwas gespeichert wird.\n\n**Wichtig:** Ist für diesen Pulse bereits eine Mosquitto-Bridge (oder eine andere Broker-Bridge) zur Tibber Cloud eingerichtet, entferne sie zuerst. Möchtest du keine Weiterleitung, wähle Ignorieren, dann kommt dieser Hinweis nicht wieder.",
+            "description": "Füge Zertifikat und privaten Schlüssel für Pulse {device} von der Einrichtungsseite des Pulse ein. Sie werden getestet, bevor etwas gespeichert wird.\n\n**Wichtig:** Ist für diesen Pulse bereits eine Mosquitto-Bridge (oder eine andere Broker-Bridge) zur Tibber Cloud eingerichtet, entferne sie zuerst.",
             "data": {
               "certificate": "Client-Zertifikat (certificate)",
               "private_key": "Privater Schlüssel (private_key)"
@@ -632,7 +640,8 @@
         },
         "abort": {
           "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
-          "already_configured": "Die Tibber-Cloud-Weiterleitung ist für diesen Pulse bereits eingerichtet."
+          "already_configured": "Die Tibber-Cloud-Weiterleitung ist für diesen Pulse bereits eingerichtet.",
+          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder. Du kannst die Tibber-Cloud-Weiterleitung später jederzeit über die Integrationsseite einrichten."
         }
       }
     }

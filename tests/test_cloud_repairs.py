@@ -380,11 +380,42 @@ def setup_flow(tmp_path, env, hub=None, subentries=(), data=None, **kwargs):
     )
 
 
-def test_discovered_pulse_flow_asks_for_the_certificate_and_key(tmp_path, env):
+def test_discovered_pulse_flow_offers_setup_or_ignore(tmp_path, env):
     raise_issue(env, DISCOVERED_ISSUE)
     result = run(setup_flow(tmp_path, env).async_step_init())
+    assert result["type"] == FlowResultType.MENU and result["step_id"] == "init"
+    assert list(result["menu_options"]) == ["credentials", "ignore"]
+    assert result["description_placeholders"] == {"device": PULSE_ID, "days": "20", "date": "2026-12-12"}
+
+
+def test_discovered_pulse_flow_asks_for_the_certificate_and_key(tmp_path, env):
+    raise_issue(env, DISCOVERED_ISSUE)
+    result = run(setup_flow(tmp_path, env).async_step_credentials())
     assert result["type"] == FlowResultType.FORM and result["step_id"] == "credentials"
     assert {str(key) for key in result["data_schema"].schema} == {"certificate", "private_key"}
+
+
+def test_ignoring_discovered_pulse_keeps_the_issue_dismissed(tmp_path, env):
+    raise_issue(env, DISCOVERED_ISSUE)
+    flow = setup_flow(tmp_path, env)
+
+    result = run(flow.async_step_ignore())
+
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "issue_ignored")
+    assert (DOMAIN, DISCOVERED_ISSUE) in env.issues.ignored
+    assert env.issues.ids == [DISCOVERED_ISSUE], "must stay in the registry so re-discovery keeps it ignored"
+    assert flow.added_subentries == [] and env.tested == []
+
+    # Re-creating the issue on a later restart or message must preserve the ignored state.
+    raise_issue(env, DISCOVERED_ISSUE)
+    assert (DOMAIN, DISCOVERED_ISSUE) in env.issues.ignored
+
+
+def test_ignoring_an_already_removed_discovered_pulse_aborts_cleanly(tmp_path, env):
+    flow = setup_flow(tmp_path, env)
+    result = run(flow.async_step_ignore())
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "issue_ignored")
+    assert env.issues.ids == []
 
 
 def test_forwarding_is_created_from_the_pasted_credentials(tmp_path, env):
@@ -464,14 +495,15 @@ def test_discovered_pulse_flow_aborts_without_the_integration(tmp_path, env, cas
 # ------------------ regression: Home Assistant starts a fix flow with the issue data ------------------
 
 
-def test_discovered_pulse_flow_shows_its_form_when_home_assistant_starts_it(tmp_path, env):
-    """HA calls async_step_credentials(issue data), not async_step_credentials(None). It must not be read as input."""
+def test_discovered_pulse_flow_shows_its_menu_when_home_assistant_starts_it(tmp_path, env):
+    """HA calls async_step_init(issue data), not async_step_init(None). It must not be read as form input."""
     raise_issue(env, DISCOVERED_ISSUE)
     flow = setup_flow(tmp_path, env)
 
     result = run(flow.async_step_init(DISCOVERED_DATA))
 
-    assert result["type"] == FlowResultType.FORM and result["step_id"] == "credentials"
+    assert result["type"] == FlowResultType.MENU and result["step_id"] == "init"
+    assert list(result["menu_options"]) == ["credentials", "ignore"]
     assert flow.added_subentries == [] and env.tested == []
 
 

@@ -605,9 +605,17 @@
       "title": "Pulse {device} kan vidarebefordras till Tibber Cloud",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Ställ in Tibber Cloud-vidarebefordran",
+            "description": "Pulse {device} har hittats. Du kan vidarebefordra dess data till Tibber Cloud så att Tibber-appen, firmwareuppdateringar och Tibbers molnfunktioner fortsätter fungera.\n\nVill du inte vidarebefordra väljer du Ignorera, så kommer den här notisen inte tillbaka.",
+            "menu_options": {
+              "credentials": "Ställ in Tibber Cloud-vidarebefordran",
+              "ignore": "Ignorera"
+            }
+          },
           "credentials": {
             "title": "Ställ in Tibber Cloud-vidarebefordran",
-            "description": "Pulse {device} har hittats. Du kan vidarebefordra dess data till Tibber Cloud så att Tibber-appen, firmwareuppdateringar och Tibbers molnfunktioner fortsätter fungera. Klistra in certifikatet och den privata nyckeln från Pulsens inställningssida. De testas innan något sparas.\n\n**Viktigt:** Om en Mosquitto-brygga (eller annan brokerbrygga) till Tibber Cloud redan är inställd för den här Pulsen måste du ta bort den först. Vill du inte vidarebefordra väljer du Ignorera, så kommer den här notisen inte tillbaka.",
+            "description": "Klistra in certifikatet och den privata nyckeln för Pulse {device} från Pulsens inställningssida. De testas innan något sparas.\n\n**Viktigt:** Om en Mosquitto-brygga (eller annan brokerbrygga) till Tibber Cloud redan är inställd för den här Pulsen måste du ta bort den först.",
             "data": {
               "certificate": "Klientcertifikat (certificate)",
               "private_key": "Privat nyckel (private_key)"
@@ -632,7 +640,8 @@
         },
         "abort": {
           "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen.",
-          "already_configured": "Tibber Cloud-vidarebefordran är redan inställd för den här Pulsen."
+          "already_configured": "Tibber Cloud-vidarebefordran är redan inställd för den här Pulsen.",
+          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka. Du kan fortfarande ställa in Tibber Cloud-vidarebefordran senare från integrationssidan."
         }
       }
     }

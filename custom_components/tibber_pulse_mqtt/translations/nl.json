@@ -605,9 +605,17 @@
       "title": "Pulse {device} kan worden doorgestuurd naar Tibber Cloud",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Tibber Cloud-doorsturen instellen",
+            "description": "Pulse {device} is gevonden. Je kunt de gegevens doorsturen naar Tibber Cloud, zodat de Tibber-app, firmware-updates en cloudfuncties van Tibber blijven werken.\n\nWil je niet doorsturen, kies dan Negeren en deze melding komt niet terug.",
+            "menu_options": {
+              "credentials": "Tibber Cloud-doorsturen instellen",
+              "ignore": "Negeren"
+            }
+          },
           "credentials": {
             "title": "Tibber Cloud-doorsturen instellen",
-            "description": "Pulse {device} is gevonden. Je kunt de gegevens doorsturen naar Tibber Cloud, zodat de Tibber-app, firmware-updates en cloudfuncties van Tibber blijven werken. Plak het certificaat en de privésleutel van de instellingenpagina van de Pulse. Ze worden getest voordat er iets wordt opgeslagen.\n\n**Belangrijk:** Als er al een Mosquitto-bridge (of andere broker-bridge) naar Tibber Cloud is ingesteld voor deze Pulse, verwijder die dan eerst. Wil je niet doorsturen, kies dan Negeren en deze melding komt niet terug.",
+            "description": "Plak het certificaat en de privésleutel voor Pulse {device} van de instellingenpagina van de Pulse. Ze worden getest voordat er iets wordt opgeslagen.\n\n**Belangrijk:** Als er al een Mosquitto-bridge (of andere broker-bridge) naar Tibber Cloud is ingesteld voor deze Pulse, verwijder die dan eerst.",
             "data": {
               "certificate": "Clientcertificaat (certificate)",
               "private_key": "Privésleutel (private_key)"
@@ -632,7 +640,8 @@
         },
         "abort": {
           "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
-          "already_configured": "Tibber Cloud-doorsturen is al ingesteld voor deze Pulse."
+          "already_configured": "Tibber Cloud-doorsturen is al ingesteld voor deze Pulse.",
+          "issue_ignored": "Deze melding is genegeerd en komt niet terug. Je kunt Tibber Cloud-doorsturen later nog instellen via de integratiepagina."
         }
       }
     }

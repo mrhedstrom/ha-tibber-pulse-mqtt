@@ -213,12 +213,14 @@ class FakeIssues:
 
     def __init__(self):
         self.issues: dict[tuple[str, str], dict] = {}
+        self.ignored: set[tuple[str, str]] = set()
 
     def async_create_issue(self, hass, domain, issue_id, **kwargs):
         self.issues[(domain, issue_id)] = kwargs
 
     def async_delete_issue(self, hass, domain, issue_id):
         self.issues.pop((domain, issue_id), None)
+        self.ignored.discard((domain, issue_id))
 
     def async_get(self, hass):
         def async_get_issue(domain, issue_id):
@@ -228,11 +230,21 @@ class FakeIssues:
             return SimpleNamespace(
                 data=kwargs.get("data"),
                 translation_placeholders=kwargs.get("translation_placeholders"),
+                dismissed_version="test" if (domain, issue_id) in self.ignored else None,
             )
+
+        def async_ignore(domain, issue_id, ignore):
+            if (domain, issue_id) not in self.issues:
+                raise KeyError((domain, issue_id))
+            if ignore:
+                self.ignored.add((domain, issue_id))
+            else:
+                self.ignored.discard((domain, issue_id))
 
         return SimpleNamespace(
             issues={key: SimpleNamespace(data=value.get("data")) for key, value in self.issues.items()},
             async_get_issue=async_get_issue,
+            async_ignore=async_ignore,
         )
 
     @property
