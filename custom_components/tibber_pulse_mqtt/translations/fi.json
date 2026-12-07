@@ -388,10 +388,23 @@
       "title": "Vanhoja raw capture -tiedostoja löytyi",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Poista vanhat raw capture -tiedostot",
+            "description": "{count} raw capture -tiedostoa on yli {days} päivää vanhoja ja ne käyttävät noin {size} Mt levytilaa.\n\nVoit poistaa ne tai ohittaa tämän ilmoituksen.",
+            "menu_options": {
+              "confirm": "Poista vanhat raw capture -tiedostot",
+              "ignore": "Ohita",
+              "unignore": "Lopeta ohittaminen"
+            }
+          },
           "confirm": {
             "title": "Poista vanhat raw capture -tiedostot",
-            "description": "{count} raw capture -tiedostoa on yli {days} päivää vanhoja ja ne käyttävät noin {size} Mt levytilaa.\n\nJos jatkat, nämä tiedostot poistetaan pysyvästi."
+            "description": "Jos jatkat, nämä tiedostot poistetaan pysyvästi."
           }
+        },
+        "abort": {
+          "issue_ignored": "Tämä ilmoitus on ohitettu eikä se palaa.",
+          "issue_unignored": "Tätä ilmoitusta ei enää ohiteta. Se näytetään taas korjauksena."
         }
       }
     },
@@ -421,6 +434,15 @@
       "title": "Pulsen {device} Tibber Cloud -varmenne vanhenee {days} päivän kuluttua",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Vaihda varmenne",
+            "description": "Varmenne, jolla Pulse {device} välitetään Tibber Cloudiin, vanhenee {date} ({days} päivän kuluttua). Voit vaihtaa sen nyt tai ohittaa tämän varhaisen varoituksen. Saat uuden ilmoituksen, kun vanheneminen lähestyy.",
+            "menu_options": {
+              "credentials": "Vaihda varmenne",
+              "ignore": "Ohita",
+              "unignore": "Lopeta ohittaminen"
+            }
+          },
           "credentials": {
             "title": "Vaihda varmenne",
             "description": "Varmenne, jolla Pulse {device} välitetään Tibber Cloudiin, vanhenee {date} ({days} päivän kuluttua). Hae Pulselta uusi varmenne ja yksityinen avain (katso dokumentaatio) ja liitä ne alle. Ne testataan ennen kuin ne korvaavat nykyiset.",
@@ -447,7 +469,9 @@
           "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle."
         },
         "abort": {
-          "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen."
+          "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
+          "issue_ignored": "Tämä ilmoitus on ohitettu eikä se palaa.",
+          "issue_unignored": "Tätä ilmoitusta ei enää ohiteta. Se näytetään taas korjauksena."
         }
       }
     },
@@ -610,7 +634,8 @@
             "description": "Pulse {device} löytyi. Voit välittää sen tiedot Tibber Cloudiin, jotta Tibber-sovellus, laiteohjelmistopäivitykset ja Tibberin pilvitoiminnot jatkavat toimintaansa.\n\nJos et halua välitystä, valitse Ohita, niin tämä ilmoitus ei palaa.",
             "menu_options": {
               "credentials": "Määritä Tibber Cloud -välitys",
-              "ignore": "Ohita"
+              "ignore": "Ohita",
+              "unignore": "Lopeta ohittaminen"
             }
           },
           "credentials": {
@@ -641,7 +666,8 @@
         "abort": {
           "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
           "already_configured": "Tibber Cloud -välitys on jo määritetty tälle Pulselle.",
-          "issue_ignored": "Tämä ilmoitus on ohitettu eikä se palaa. Voit silti määrittää Tibber Cloud -välityksen myöhemmin integraatiosivulta."
+          "issue_ignored": "Tämä ilmoitus on ohitettu eikä se palaa. Voit silti määrittää Tibber Cloud -välityksen myöhemmin integraatiosivulta.",
+          "issue_unignored": "Tätä ilmoitusta ei enää ohiteta. Se näytetään taas korjauksena."
         }
       }
     }

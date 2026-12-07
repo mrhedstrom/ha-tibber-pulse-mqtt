@@ -388,10 +388,23 @@
       "title": "Old raw capture files found",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Delete old raw captures",
+            "description": "{count} raw capture files are older than {days} days and use approximately {size} MB of disk space.\n\nYou can delete them or ignore this notice.",
+            "menu_options": {
+              "confirm": "Delete old raw captures",
+              "ignore": "Ignore",
+              "unignore": "Stop ignoring"
+            }
+          },
           "confirm": {
             "title": "Delete old raw captures",
-            "description": "{count} raw capture files are older than {days} days and use approximately {size} MB of disk space.\n\nIf you continue, these files will be permanently deleted."
+            "description": "If you continue, these files will be permanently deleted."
           }
+        },
+        "abort": {
+          "issue_ignored": "This notice has been ignored and will not come back.",
+          "issue_unignored": "This notice is no longer ignored. It is shown as a repair again."
         }
       }
     },
@@ -421,6 +434,15 @@
       "title": "Tibber Cloud certificate for Pulse {device} expires in {days} days",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Replace certificate",
+            "description": "The certificate used to forward Pulse {device} to Tibber Cloud expires on {date} ({days} days from now). You can replace it now or ignore this early warning. You will get a new notice when the expiry is closer.",
+            "menu_options": {
+              "credentials": "Replace certificate",
+              "ignore": "Ignore",
+              "unignore": "Stop ignoring"
+            }
+          },
           "credentials": {
             "title": "Replace certificate",
             "description": "The certificate used to forward Pulse {device} to Tibber Cloud expires on {date} ({days} days from now). Extract a new certificate and private key from the Pulse (see the documentation) and paste them below. They are tested before they replace the current ones.",
@@ -447,7 +469,9 @@
           "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse."
         },
         "abort": {
-          "entry_not_loaded": "The integration is not running. Wait until it has started and try again."
+          "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
+          "issue_ignored": "This notice has been ignored and will not come back.",
+          "issue_unignored": "This notice is no longer ignored. It is shown as a repair again."
         }
       }
     },
@@ -610,7 +634,8 @@
             "description": "Pulse {device} has been found. You can forward its data to Tibber Cloud so the Tibber app, firmware updates and Tibber cloud features keep working.\n\nIf you do not want forwarding, choose Ignore and this notice will not come back.",
             "menu_options": {
               "credentials": "Set up Tibber Cloud forwarding",
-              "ignore": "Ignore"
+              "ignore": "Ignore",
+              "unignore": "Stop ignoring"
             }
           },
           "credentials": {
@@ -641,7 +666,8 @@
         "abort": {
           "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
           "already_configured": "Tibber Cloud forwarding is already set up for this Pulse.",
-          "issue_ignored": "This notice has been ignored and will not come back. You can still set up Tibber Cloud forwarding later from the integration page."
+          "issue_ignored": "This notice has been ignored and will not come back. You can still set up Tibber Cloud forwarding later from the integration page.",
+          "issue_unignored": "This notice is no longer ignored. It is shown as a repair again."
         }
       }
     }
