@@ -393,7 +393,8 @@
             "description": "{count} raw capture-filer er eldre enn {days} dager og bruker omtrent {size} MB diskplass.\n\nDu kan slette dem eller ignorere denne meldingen.",
             "menu_options": {
               "confirm": "Slett gamle raw capture-filer",
-              "ignore": "Ignorer"
+              "ignore": "Ignorer",
+              "unignore": "Slutt å ignorere"
             }
           },
           "confirm": {
@@ -402,7 +403,8 @@
           }
         },
         "abort": {
-          "issue_ignored": "Denne meldingen er ignorert og kommer ikke tilbake."
+          "issue_ignored": "Denne meldingen er ignorert og kommer ikke tilbake.",
+          "issue_unignored": "Denne meldingen ignoreres ikke lenger. Den vises som en reparasjon igjen."
         }
       }
     },
@@ -437,7 +439,8 @@
             "description": "Sertifikatet som brukes til å videresende Pulse {device} til Tibber Cloud, utløper {date} (om {days} dager). Du kan bytte det nå eller ignorere denne tidlige advarselen. Du får en ny melding når utløpet nærmer seg.",
             "menu_options": {
               "credentials": "Bytt sertifikat",
-              "ignore": "Ignorer"
+              "ignore": "Ignorer",
+              "unignore": "Slutt å ignorere"
             }
           },
           "credentials": {
@@ -467,7 +470,8 @@
         },
         "abort": {
           "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen.",
-          "issue_ignored": "Denne meldingen er ignorert og kommer ikke tilbake."
+          "issue_ignored": "Denne meldingen er ignorert og kommer ikke tilbake.",
+          "issue_unignored": "Denne meldingen ignoreres ikke lenger. Den vises som en reparasjon igjen."
         }
       }
     },
@@ -630,7 +634,8 @@
             "description": "Pulse {device} er funnet. Du kan videresende dataene til Tibber Cloud, slik at Tibber-appen, fastvareoppdateringer og Tibbers skyfunksjoner fortsetter å fungere.\n\nHvis du ikke vil videresende, velg Ignorer, så kommer denne meldingen ikke tilbake.",
             "menu_options": {
               "credentials": "Sett opp Tibber Cloud-videresending",
-              "ignore": "Ignorer"
+              "ignore": "Ignorer",
+              "unignore": "Slutt å ignorere"
             }
           },
           "credentials": {
@@ -661,7 +666,8 @@
         "abort": {
           "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen.",
           "already_configured": "Tibber Cloud-videresending er allerede satt opp for denne Pulsen.",
-          "issue_ignored": "Denne meldingen er ignorert og kommer ikke tilbake. Du kan fortsatt sette opp Tibber Cloud-videresending senere fra integrasjonssiden."
+          "issue_ignored": "Denne meldingen er ignorert og kommer ikke tilbake. Du kan fortsatt sette opp Tibber Cloud-videresending senere fra integrasjonssiden.",
+          "issue_unignored": "Denne meldingen ignoreres ikke lenger. Den vises som en reparasjon igjen."
         }
       }
     }

@@ -393,7 +393,8 @@
             "description": "{count} Raw-Capture-Dateien sind älter als {days} Tage und belegen etwa {size} MB Speicherplatz.\n\nDu kannst sie löschen oder diesen Hinweis ignorieren.",
             "menu_options": {
               "confirm": "Alte Raw-Captures löschen",
-              "ignore": "Ignorieren"
+              "ignore": "Ignorieren",
+              "unignore": "Nicht mehr ignorieren"
             }
           },
           "confirm": {
@@ -402,7 +403,8 @@
           }
         },
         "abort": {
-          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder."
+          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder.",
+          "issue_unignored": "Dieser Hinweis wird nicht mehr ignoriert. Er wird wieder als Reparatur angezeigt."
         }
       }
     },
@@ -437,7 +439,8 @@
             "description": "Das Zertifikat, mit dem Pulse {device} an die Tibber Cloud weitergeleitet wird, läuft am {date} ab (in {days} Tagen). Du kannst es jetzt ersetzen oder diese frühe Warnung ignorieren. Näher am Ablaufdatum erhältst du einen neuen Hinweis.",
             "menu_options": {
               "credentials": "Zertifikat ersetzen",
-              "ignore": "Ignorieren"
+              "ignore": "Ignorieren",
+              "unignore": "Nicht mehr ignorieren"
             }
           },
           "credentials": {
@@ -467,7 +470,8 @@
         },
         "abort": {
           "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
-          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder."
+          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder.",
+          "issue_unignored": "Dieser Hinweis wird nicht mehr ignoriert. Er wird wieder als Reparatur angezeigt."
         }
       }
     },
@@ -630,7 +634,8 @@
             "description": "Pulse {device} wurde gefunden. Du kannst seine Daten an die Tibber Cloud weiterleiten, damit die Tibber-App, Firmware-Updates und Cloud-Funktionen von Tibber weiter funktionieren.\n\nMöchtest du keine Weiterleitung, wähle Ignorieren, dann kommt dieser Hinweis nicht wieder.",
             "menu_options": {
               "credentials": "Tibber-Cloud-Weiterleitung einrichten",
-              "ignore": "Ignorieren"
+              "ignore": "Ignorieren",
+              "unignore": "Nicht mehr ignorieren"
             }
           },
           "credentials": {
@@ -661,7 +666,8 @@
         "abort": {
           "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
           "already_configured": "Die Tibber-Cloud-Weiterleitung ist für diesen Pulse bereits eingerichtet.",
-          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder. Du kannst die Tibber-Cloud-Weiterleitung später jederzeit über die Integrationsseite einrichten."
+          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder. Du kannst die Tibber-Cloud-Weiterleitung später jederzeit über die Integrationsseite einrichten.",
+          "issue_unignored": "Dieser Hinweis wird nicht mehr ignoriert. Er wird wieder als Reparatur angezeigt."
         }
       }
     }

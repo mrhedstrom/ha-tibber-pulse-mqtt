@@ -607,3 +607,52 @@ def test_confirming_the_old_captures_menu_choice_still_asks_before_deleting(tmp_
     flow = old_captures_flow(tmp_path, env)
     result = run(flow.async_step_confirm())
     assert result["type"] == FlowResultType.FORM and result["step_id"] == "confirm"
+
+
+# ------------------------- ignored repairs opened from the ignored list ------------
+
+
+def test_an_ignored_discovered_pulse_offers_stop_ignoring_instead_of_ignore(tmp_path, env):
+    raise_issue(env, DISCOVERED_ISSUE)
+    env.issues.async_get(None).async_ignore(DOMAIN, DISCOVERED_ISSUE, True)
+
+    result = run(setup_flow(tmp_path, env).async_step_init(DISCOVERED_DATA))
+
+    assert result["type"] == FlowResultType.MENU
+    assert list(result["menu_options"]) == ["credentials", "unignore"]
+
+
+def test_stop_ignoring_shows_the_repair_again(tmp_path, env):
+    raise_issue(env, DISCOVERED_ISSUE)
+    env.issues.async_get(None).async_ignore(DOMAIN, DISCOVERED_ISSUE, True)
+    flow = setup_flow(tmp_path, env)
+
+    result = run(flow.async_step_unignore())
+
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "issue_unignored")
+    assert (DOMAIN, DISCOVERED_ISSUE) not in env.issues.ignored
+    assert env.issues.ids == [DISCOVERED_ISSUE]
+    assert run(flow.async_step_init(DISCOVERED_DATA))["menu_options"] == ["credentials", "ignore"]
+
+
+def test_an_ignored_early_expiry_warning_offers_stop_ignoring(tmp_path, env):
+    raise_issue(env, CERT_ISSUE)
+    env.issues.async_get(None).async_ignore(DOMAIN, CERT_ISSUE, True)
+    flow = make_flow(CloudCertificateRepairFlow, tmp_path, env, RepairHub(), [stored_subentry(tmp_path)])
+
+    result = run(flow.async_step_init({"entry_id": ENTRY_ID, "subentry_id": "sub1", "pulse_id": PULSE_ID}))
+
+    assert list(result["menu_options"]) == ["credentials", "unignore"]
+    assert run(flow.async_step_unignore())["reason"] == "issue_unignored"
+    assert (DOMAIN, CERT_ISSUE) not in env.issues.ignored
+
+
+def test_ignored_old_captures_offer_stop_ignoring(tmp_path, env):
+    flow = old_captures_flow(tmp_path, env)
+    env.issues.async_get(None).async_ignore(DOMAIN, OLD_CAPTURES_ISSUE, True)
+
+    result = run(flow.async_step_init(None))
+
+    assert list(result["menu_options"]) == ["confirm", "unignore"]
+    assert run(flow.async_step_unignore())["reason"] == "issue_unignored"
+    assert (DOMAIN, OLD_CAPTURES_ISSUE) not in env.issues.ignored

@@ -50,12 +50,34 @@ class _IgnorableRepairFlow(RepairsFlow):
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
         return dict(issue.translation_placeholders or {}) if issue else {}
 
-    async def async_step_ignore(self, user_input=None) -> FlowResult:
-        """Ignore the notice so it does not come back."""
+    def _show_menu(self, action: str) -> FlowResult:
+        """Offer the flow's action and Ignore, or Stop ignoring when it is already ignored.
+
+        Home Assistant opens a fix flow even from the list of ignored repairs, and then
+        has no Stop ignoring button of its own, so the flow has to offer it.
+        """
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        ignored = issue is not None and issue.dismissed_version is not None
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=[action, "unignore" if ignored else "ignore"],
+            description_placeholders=self._placeholders(),
+        )
+
+    def _set_ignored(self, ignore: bool) -> None:
         registry = ir.async_get(self.hass)
         if registry.async_get_issue(DOMAIN, self.issue_id) is not None:
-            registry.async_ignore(DOMAIN, self.issue_id, True)
+            registry.async_ignore(DOMAIN, self.issue_id, ignore)
+
+    async def async_step_ignore(self, user_input=None) -> FlowResult:
+        """Ignore the notice so it does not come back."""
+        self._set_ignored(True)
         return self.async_abort(reason="issue_ignored")
+
+    async def async_step_unignore(self, user_input=None) -> FlowResult:
+        """Show the notice as a repair again."""
+        self._set_ignored(False)
+        return self.async_abort(reason="issue_unignored")
 
 
 class OldCaptureCleanupRepairFlow(_IgnorableRepairFlow):
@@ -72,11 +94,7 @@ class OldCaptureCleanupRepairFlow(_IgnorableRepairFlow):
         user_input=None,
     ):
         # Home Assistant calls this with the issue data, which is not form input.
-        return self.async_show_menu(
-            step_id="init",
-            menu_options=["confirm", "ignore"],
-            description_placeholders=self._placeholders(),
-        )
+        return self._show_menu("confirm")
 
     async def async_step_confirm(
         self,
@@ -237,11 +255,7 @@ class CloudCertificateRepairFlow(_CloudRepairFlow):
         if self.issue_id == forwarding_issue_id(ISSUE_CERT_EXPIRING, self.data.get("pulse_id", "")):
             # Only the early warning can be ignored. Later stages are new issues with
             # their own IDs, and the other kinds mean forwarding is already broken.
-            return self.async_show_menu(
-                step_id="init",
-                menu_options=["credentials", "ignore"],
-                description_placeholders=self._placeholders(),
-            )
+            return self._show_menu("credentials")
         return await self.async_step_credentials()
 
     async def async_step_credentials(self, user_input=None) -> FlowResult:
@@ -313,11 +327,7 @@ class CloudSetupRepairFlow(_CloudRepairFlow):
         # See CloudCertificateRepairFlow: the input of the first call is the issue data.
         if (abort := self._abort_unless_ready()) is not None:
             return abort
-        return self.async_show_menu(
-            step_id="init",
-            menu_options=["credentials", "ignore"],
-            description_placeholders=self._placeholders(),
-        )
+        return self._show_menu("credentials")
 
     async def async_step_credentials(self, user_input=None) -> FlowResult:
         if (abort := self._abort_unless_ready()) is not None:

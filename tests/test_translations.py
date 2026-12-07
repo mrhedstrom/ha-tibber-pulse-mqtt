@@ -186,8 +186,8 @@ def test_discovered_pulse_repair_offers_setup_or_ignore_and_can_abort(translatio
     fix_flow = translations["issues"]["cloud_pulse_discovered"]["fix_flow"]
     init = fix_flow["step"]["init"]
     assert init["title"] and init["description"]
-    assert set(init["menu_options"]) == {"credentials", "ignore"}
-    assert {"already_configured", "issue_ignored"} <= set(fix_flow["abort"])
+    assert set(init["menu_options"]) == {"credentials", "ignore", "unignore"}
+    assert {"already_configured", "issue_ignored", "issue_unignored"} <= set(fix_flow["abort"])
 
 
 @pytest.mark.parametrize("key", ALL_REPAIR_ISSUES)
@@ -217,12 +217,12 @@ def test_the_unstable_and_discovered_repairs_warn_about_the_old_bridge(translati
 
 def test_ignorable_repairs_offer_a_menu_and_can_abort(translations):
     expected = {
-        "old_raw_captures": {"confirm", "ignore"},
-        "cloud_certificate_expiring": {"credentials", "ignore"},
+        "old_raw_captures": {"confirm", "ignore", "unignore"},
+        "cloud_certificate_expiring": {"credentials", "ignore", "unignore"},
     }
     for key, options in expected.items():
         fix_flow = translations["issues"][key]["fix_flow"]
         init = fix_flow["step"]["init"]
         assert init["title"] and init["description"]
         assert set(init["menu_options"]) == options
-        assert "issue_ignored" in fix_flow["abort"]
+        assert {"issue_ignored", "issue_unignored"} <= set(fix_flow["abort"])

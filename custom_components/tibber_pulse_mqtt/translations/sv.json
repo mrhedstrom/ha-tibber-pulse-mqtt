@@ -393,7 +393,8 @@
             "description": "{count} raw capture-filer är äldre än {days} dagar och använder ungefär {size} MB diskutrymme.\n\nDu kan radera dem eller ignorera den här notisen.",
             "menu_options": {
               "confirm": "Radera gamla raw capture-filer",
-              "ignore": "Ignorera"
+              "ignore": "Ignorera",
+              "unignore": "Sluta ignorera"
             }
           },
           "confirm": {
@@ -402,7 +403,8 @@
           }
         },
         "abort": {
-          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka."
+          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka.",
+          "issue_unignored": "Den här notisen ignoreras inte längre. Den visas som en reparation igen."
         }
       }
     },
@@ -437,7 +439,8 @@
             "description": "Certifikatet som används för att vidarebefordra Pulse {device} till Tibber Cloud går ut den {date} (om {days} dagar). Du kan byta ut det nu eller ignorera den här tidiga varningen. Du får en ny notis när det är närmare utgångsdatumet.",
             "menu_options": {
               "credentials": "Byt certifikat",
-              "ignore": "Ignorera"
+              "ignore": "Ignorera",
+              "unignore": "Sluta ignorera"
             }
           },
           "credentials": {
@@ -467,7 +470,8 @@
         },
         "abort": {
           "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen.",
-          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka."
+          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka.",
+          "issue_unignored": "Den här notisen ignoreras inte längre. Den visas som en reparation igen."
         }
       }
     },
@@ -630,7 +634,8 @@
             "description": "Pulse {device} har hittats. Du kan vidarebefordra dess data till Tibber Cloud så att Tibber-appen, firmwareuppdateringar och Tibbers molnfunktioner fortsätter fungera.\n\nVill du inte vidarebefordra väljer du Ignorera, så kommer den här notisen inte tillbaka.",
             "menu_options": {
               "credentials": "Ställ in Tibber Cloud-vidarebefordran",
-              "ignore": "Ignorera"
+              "ignore": "Ignorera",
+              "unignore": "Sluta ignorera"
             }
           },
           "credentials": {
@@ -661,7 +666,8 @@
         "abort": {
           "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen.",
           "already_configured": "Tibber Cloud-vidarebefordran är redan inställd för den här Pulsen.",
-          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka. Du kan fortfarande ställa in Tibber Cloud-vidarebefordran senare från integrationssidan."
+          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka. Du kan fortfarande ställa in Tibber Cloud-vidarebefordran senare från integrationssidan.",
+          "issue_unignored": "Den här notisen ignoreras inte längre. Den visas som en reparation igen."
         }
       }
     }

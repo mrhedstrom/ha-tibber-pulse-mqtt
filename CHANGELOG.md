@@ -3,7 +3,7 @@
 ## [0.6.2] - future release
 
 ### Fixed
-- The Repairs notices for a discovered Pulse, old raw captures and an expiring Tibber Cloud certificate (the early warning) now have an **Ignore** choice inside the repair dialog. Home Assistant hides its own Ignore button for repairs with a fix flow, so these could not be dismissed without pasting credentials, deleting files or replacing the certificate. Thanks @mattiaspilroth for PR #72.
+- The Repairs notices for a discovered Pulse, old raw captures and an expiring Tibber Cloud certificate (the early warning) now have an **Ignore** choice inside the repair dialog. Home Assistant hides its own Ignore button for repairs with a fix flow, so these could not be dismissed without pasting credentials, deleting files or replacing the certificate. Opening an ignored notice offers **Stop ignoring**. Thanks @mattiaspilroth for PR #72.
 
 ## [0.6.1]
 

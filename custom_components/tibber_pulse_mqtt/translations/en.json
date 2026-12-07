@@ -393,7 +393,8 @@
             "description": "{count} raw capture files are older than {days} days and use approximately {size} MB of disk space.\n\nYou can delete them or ignore this notice.",
             "menu_options": {
               "confirm": "Delete old raw captures",
-              "ignore": "Ignore"
+              "ignore": "Ignore",
+              "unignore": "Stop ignoring"
             }
           },
           "confirm": {
@@ -402,7 +403,8 @@
           }
         },
         "abort": {
-          "issue_ignored": "This notice has been ignored and will not come back."
+          "issue_ignored": "This notice has been ignored and will not come back.",
+          "issue_unignored": "This notice is no longer ignored. It is shown as a repair again."
         }
       }
     },
@@ -437,7 +439,8 @@
             "description": "The certificate used to forward Pulse {device} to Tibber Cloud expires on {date} ({days} days from now). You can replace it now or ignore this early warning. You will get a new notice when the expiry is closer.",
             "menu_options": {
               "credentials": "Replace certificate",
-              "ignore": "Ignore"
+              "ignore": "Ignore",
+              "unignore": "Stop ignoring"
             }
           },
           "credentials": {
@@ -467,7 +470,8 @@
         },
         "abort": {
           "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
-          "issue_ignored": "This notice has been ignored and will not come back."
+          "issue_ignored": "This notice has been ignored and will not come back.",
+          "issue_unignored": "This notice is no longer ignored. It is shown as a repair again."
         }
       }
     },
@@ -630,7 +634,8 @@
             "description": "Pulse {device} has been found. You can forward its data to Tibber Cloud so the Tibber app, firmware updates and Tibber cloud features keep working.\n\nIf you do not want forwarding, choose Ignore and this notice will not come back.",
             "menu_options": {
               "credentials": "Set up Tibber Cloud forwarding",
-              "ignore": "Ignore"
+              "ignore": "Ignore",
+              "unignore": "Stop ignoring"
             }
           },
           "credentials": {
@@ -661,7 +666,8 @@
         "abort": {
           "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
           "already_configured": "Tibber Cloud forwarding is already set up for this Pulse.",
-          "issue_ignored": "This notice has been ignored and will not come back. You can still set up Tibber Cloud forwarding later from the integration page."
+          "issue_ignored": "This notice has been ignored and will not come back. You can still set up Tibber Cloud forwarding later from the integration page.",
+          "issue_unignored": "This notice is no longer ignored. It is shown as a repair again."
         }
       }
     }

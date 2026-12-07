@@ -393,7 +393,8 @@
             "description": "{count} raw capture-filer er ældre end {days} dage og bruger cirka {size} MB diskplads.\n\nDu kan slette dem eller ignorere denne meddelelse.",
             "menu_options": {
               "confirm": "Slet gamle raw capture-filer",
-              "ignore": "Ignorer"
+              "ignore": "Ignorer",
+              "unignore": "Hold op med at ignorere"
             }
           },
           "confirm": {
@@ -402,7 +403,8 @@
           }
         },
         "abort": {
-          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage."
+          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage.",
+          "issue_unignored": "Denne meddelelse ignoreres ikke længere. Den vises igen som en reparation."
         }
       }
     },
@@ -437,7 +439,8 @@
             "description": "Certifikatet, der bruges til at videresende Pulse {device} til Tibber Cloud, udløber den {date} (om {days} dage). Du kan udskifte det nu eller ignorere denne tidlige advarsel. Du får en ny meddelelse, når udløbet er tættere på.",
             "menu_options": {
               "credentials": "Udskift certifikat",
-              "ignore": "Ignorer"
+              "ignore": "Ignorer",
+              "unignore": "Hold op med at ignorere"
             }
           },
           "credentials": {
@@ -467,7 +470,8 @@
         },
         "abort": {
           "entry_not_loaded": "Integrationen kører ikke. Vent, til den er startet, og prøv igen.",
-          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage."
+          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage.",
+          "issue_unignored": "Denne meddelelse ignoreres ikke længere. Den vises igen som en reparation."
         }
       }
     },
@@ -630,7 +634,8 @@
             "description": "Pulse {device} er fundet. Du kan videresende dens data til Tibber Cloud, så Tibber-appen, firmwareopdateringer og Tibbers cloudfunktioner fortsat virker.\n\nVil du ikke videresende, så vælg Ignorer, og denne meddelelse kommer ikke tilbage.",
             "menu_options": {
               "credentials": "Opsæt Tibber Cloud-videresendelse",
-              "ignore": "Ignorer"
+              "ignore": "Ignorer",
+              "unignore": "Hold op med at ignorere"
             }
           },
           "credentials": {
@@ -661,7 +666,8 @@
         "abort": {
           "entry_not_loaded": "Integrationen kører ikke. Vent, til den er startet, og prøv igen.",
           "already_configured": "Tibber Cloud-videresendelse er allerede sat op for denne Pulse.",
-          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage. Du kan stadig opsætte Tibber Cloud-videresendelse senere fra integrationssiden."
+          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage. Du kan stadig opsætte Tibber Cloud-videresendelse senere fra integrationssiden.",
+          "issue_unignored": "Denne meddelelse ignoreres ikke længere. Den vises igen som en reparation."
         }
       }
     }
