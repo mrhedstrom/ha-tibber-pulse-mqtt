@@ -19,6 +19,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 
 from .cloud_certs import commit_staged_credentials, credentials_dir
+from .cloud_issues import ISSUE_CERT_EXPIRING, issue_id as forwarding_issue_id
 from .cloud_forwarder import (
     CloudForwardingConfig,
     async_replace_credentials,
@@ -35,7 +36,51 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
-class OldCaptureCleanupRepairFlow(RepairsFlow):
+
+class _IgnorableRepairFlow(RepairsFlow):
+    """A repair flow that can offer Ignore as a menu choice.
+
+    Home Assistant only shows its own Ignore button for repairs without a fix flow, so a
+    fixable repair that should be ignorable offers it inside the flow instead. The issue
+    stays in the registry, so it is still ignored when it is created again.
+    """
+
+    def _placeholders(self) -> dict[str, str]:
+        """The issue's placeholders; Home Assistant only adds them to the first form."""
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        return dict(issue.translation_placeholders or {}) if issue else {}
+
+    def _show_menu(self, action: str) -> FlowResult:
+        """Offer the flow's action and Ignore, or Stop ignoring when it is already ignored.
+
+        Home Assistant opens a fix flow even from the list of ignored repairs, and then
+        has no Stop ignoring button of its own, so the flow has to offer it.
+        """
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        ignored = issue is not None and issue.dismissed_version is not None
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=[action, "unignore" if ignored else "ignore"],
+            description_placeholders=self._placeholders(),
+        )
+
+    def _set_ignored(self, ignore: bool) -> None:
+        registry = ir.async_get(self.hass)
+        if registry.async_get_issue(DOMAIN, self.issue_id) is not None:
+            registry.async_ignore(DOMAIN, self.issue_id, ignore)
+
+    async def async_step_ignore(self, user_input=None) -> FlowResult:
+        """Ignore the notice so it does not come back."""
+        self._set_ignored(True)
+        return self.async_abort(reason="issue_ignored")
+
+    async def async_step_unignore(self, user_input=None) -> FlowResult:
+        """Show the notice as a repair again."""
+        self._set_ignored(False)
+        return self.async_abort(reason="issue_unignored")
+
+
+class OldCaptureCleanupRepairFlow(_IgnorableRepairFlow):
     """Repair flow for cleaning up old raw capture files."""
 
     def __init__(
@@ -48,7 +93,8 @@ class OldCaptureCleanupRepairFlow(RepairsFlow):
         self,
         user_input=None,
     ):
-        return await self.async_step_confirm()
+        # Home Assistant calls this with the issue data, which is not form input.
+        return self._show_menu("confirm")
 
     async def async_step_confirm(
         self,
@@ -57,8 +103,8 @@ class OldCaptureCleanupRepairFlow(RepairsFlow):
         """Delete raw capture files older than the retention period."""
         if user_input is None:
             return self.async_show_form(
-            step_id="confirm",
-        )
+                step_id="confirm",
+            )
 
         deleted = await self.hass.async_add_executor_job(
             self._delete_old_captures,
@@ -175,7 +221,7 @@ def _credentials_schema() -> vol.Schema:
     )
 
 
-class _CloudRepairFlow(RepairsFlow):
+class _CloudRepairFlow(_IgnorableRepairFlow):
     """Shared plumbing of the Tibber Cloud forwarding repair flows."""
 
     def __init__(self, data: dict | None) -> None:
@@ -190,11 +236,6 @@ class _CloudRepairFlow(RepairsFlow):
     def _subentry(self):
         entry = self._entry()
         return entry.subentries.get(self.data.get("subentry_id")) if entry else None
-
-    def _placeholders(self) -> dict[str, str]:
-        """The issue's placeholders; Home Assistant only adds them to the first form."""
-        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
-        return dict(issue.translation_placeholders or {}) if issue else {}
 
     def _finish(self):
         ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
@@ -211,6 +252,10 @@ class CloudCertificateRepairFlow(_CloudRepairFlow):
     async def async_step_init(self, user_input=None) -> FlowResult:
         # Home Assistant starts a fix flow with the issue's data as input. That is not
         # form input, so it must not reach the credentials step.
+        if self.issue_id == forwarding_issue_id(ISSUE_CERT_EXPIRING, self.data.get("pulse_id", "")):
+            # Only the early warning can be ignored. Later stages are new issues with
+            # their own IDs, and the other kinds mean forwarding is already broken.
+            return self._show_menu("credentials")
         return await self.async_step_credentials()
 
     async def async_step_credentials(self, user_input=None) -> FlowResult:
@@ -265,50 +310,34 @@ class CloudConnectionRepairFlow(_CloudRepairFlow):
 class CloudSetupRepairFlow(_CloudRepairFlow):
     """Set up Tibber Cloud forwarding for a newly discovered Pulse."""
 
-    def _check_ready(self) -> tuple[object | None, str | None, str | None, FlowResult | None]:
-        """Verify the integration is loaded and the Pulse is not already forwarded."""
-        entry, hub = self._entry(), self._hub()
-        if entry is None or hub is None:
-            return None, None, None, self.async_abort(reason="entry_not_loaded")
-        pulse_id, topic = self.data["pulse_id"], self.data["topic"]
+    def _abort_unless_ready(self) -> FlowResult | None:
+        """Abort when the integration is not loaded or the Pulse is already forwarded."""
+        entry = self._entry()
+        if entry is None or self._hub() is None:
+            return self.async_abort(reason="entry_not_loaded")
         if any(
-            subentry.unique_id == pulse_id
+            subentry.unique_id == self.data["pulse_id"]
             for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_CLOUD_FORWARDING)
         ):
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
-            return None, None, None, self.async_abort(reason="already_configured")
-        return entry, pulse_id, topic, None
+            return self.async_abort(reason="already_configured")
+        return None
 
     async def async_step_init(self, user_input=None) -> FlowResult:
         # See CloudCertificateRepairFlow: the input of the first call is the issue data.
-        _, _, _, abort = self._check_ready()
-        if abort is not None:
+        if (abort := self._abort_unless_ready()) is not None:
             return abort
-        return self.async_show_menu(
-            step_id="init",
-            menu_options=["credentials", "ignore"],
-            description_placeholders=self._placeholders(),
-        )
-
-    async def async_step_ignore(self, user_input=None) -> FlowResult:
-        """Ignore the discovered Pulse notice so it does not come back."""
-        placeholders = self._placeholders()
-        registry = ir.async_get(self.hass)
-        if registry.async_get_issue(DOMAIN, self.issue_id) is not None:
-            registry.async_ignore(DOMAIN, self.issue_id, True)
-        return self.async_abort(
-            reason="issue_ignored",
-            description_placeholders=placeholders,
-        )
+        return self._show_menu("credentials")
 
     async def async_step_credentials(self, user_input=None) -> FlowResult:
-        entry, pulse_id, topic, abort = self._check_ready()
-        if abort is not None:
+        if (abort := self._abort_unless_ready()) is not None:
             return abort
 
         errors: dict[str, str] = {}
         if user_input is not None:
-            error = await self._async_create(entry, pulse_id, topic, user_input)
+            error = await self._async_create(
+                self._entry(), self.data["pulse_id"], self.data["topic"], user_input
+            )
             if error is None:
                 return self._finish()
             errors["base"] = error

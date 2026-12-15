@@ -388,10 +388,23 @@
       "title": "Oude raw capture-bestanden gevonden",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Oude raw capture-bestanden verwijderen",
+            "description": "{count} raw capture-bestanden zijn ouder dan {days} dagen en gebruiken ongeveer {size} MB schijfruimte.\n\nJe kunt ze verwijderen of deze melding negeren.",
+            "menu_options": {
+              "confirm": "Oude raw capture-bestanden verwijderen",
+              "ignore": "Negeren",
+              "unignore": "Niet meer negeren"
+            }
+          },
           "confirm": {
             "title": "Oude raw capture-bestanden verwijderen",
-            "description": "{count} raw capture-bestanden zijn ouder dan {days} dagen en gebruiken ongeveer {size} MB schijfruimte.\n\nAls u doorgaat, worden deze bestanden permanent verwijderd."
+            "description": "Als je doorgaat, worden deze bestanden permanent verwijderd."
           }
+        },
+        "abort": {
+          "issue_ignored": "Deze melding is genegeerd en komt niet terug.",
+          "issue_unignored": "Deze melding wordt niet meer genegeerd. Ze wordt weer als reparatie getoond."
         }
       }
     },
@@ -421,6 +434,15 @@
       "title": "Het Tibber Cloud-certificaat voor Pulse {device} verloopt over {days} dagen",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Certificaat vervangen",
+            "description": "Het certificaat waarmee Pulse {device} naar Tibber Cloud wordt doorgestuurd, verloopt op {date} (over {days} dagen). Je kunt het nu vervangen of deze vroege waarschuwing negeren. Je krijgt een nieuwe melding als de vervaldatum dichterbij komt.",
+            "menu_options": {
+              "credentials": "Certificaat vervangen",
+              "ignore": "Negeren",
+              "unignore": "Niet meer negeren"
+            }
+          },
           "credentials": {
             "title": "Certificaat vervangen",
             "description": "Het certificaat waarmee Pulse {device} naar Tibber Cloud wordt doorgestuurd, verloopt op {date} (over {days} dagen). Haal een nieuw certificaat en een nieuwe privésleutel van de Pulse (zie de documentatie) en plak ze hieronder. Ze worden getest voordat ze de huidige vervangen.",
@@ -447,7 +469,9 @@
           "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort."
         },
         "abort": {
-          "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw."
+          "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
+          "issue_ignored": "Deze melding is genegeerd en komt niet terug.",
+          "issue_unignored": "Deze melding wordt niet meer genegeerd. Ze wordt weer als reparatie getoond."
         }
       }
     },
@@ -610,7 +634,8 @@
             "description": "Pulse {device} is gevonden. Je kunt de gegevens doorsturen naar Tibber Cloud, zodat de Tibber-app, firmware-updates en cloudfuncties van Tibber blijven werken.\n\nWil je niet doorsturen, kies dan Negeren en deze melding komt niet terug.",
             "menu_options": {
               "credentials": "Tibber Cloud-doorsturen instellen",
-              "ignore": "Negeren"
+              "ignore": "Negeren",
+              "unignore": "Niet meer negeren"
             }
           },
           "credentials": {
@@ -641,7 +666,8 @@
         "abort": {
           "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
           "already_configured": "Tibber Cloud-doorsturen is al ingesteld voor deze Pulse.",
-          "issue_ignored": "Deze melding is genegeerd en komt niet terug. Je kunt Tibber Cloud-doorsturen later nog instellen via de integratiepagina."
+          "issue_ignored": "Deze melding is genegeerd en komt niet terug. Je kunt Tibber Cloud-doorsturen later nog instellen via de integratiepagina.",
+          "issue_unignored": "Deze melding wordt niet meer genegeerd. Ze wordt weer als reparatie getoond."
         }
       }
     }

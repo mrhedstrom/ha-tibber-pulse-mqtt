@@ -388,10 +388,23 @@
       "title": "Gamla raw capture-filer hittades",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Radera gamla raw capture-filer",
+            "description": "{count} raw capture-filer är äldre än {days} dagar och använder ungefär {size} MB diskutrymme.\n\nDu kan radera dem eller ignorera den här notisen.",
+            "menu_options": {
+              "confirm": "Radera gamla raw capture-filer",
+              "ignore": "Ignorera",
+              "unignore": "Sluta ignorera"
+            }
+          },
           "confirm": {
             "title": "Radera gamla raw capture-filer",
-            "description": "{count} raw capture-filer är äldre än {days} dagar och använder ungefär {size} MB diskutrymme.\n\nOm du fortsätter kommer dessa filer att raderas permanent."
+            "description": "Om du fortsätter kommer dessa filer att raderas permanent."
           }
+        },
+        "abort": {
+          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka.",
+          "issue_unignored": "Den här notisen ignoreras inte längre. Den visas som en reparation igen."
         }
       }
     },
@@ -421,6 +434,15 @@
       "title": "Tibber Cloud-certifikatet för Pulse {device} går ut om {days} dagar",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Byt certifikat",
+            "description": "Certifikatet som används för att vidarebefordra Pulse {device} till Tibber Cloud går ut den {date} (om {days} dagar). Du kan byta ut det nu eller ignorera den här tidiga varningen. Du får en ny notis när det är närmare utgångsdatumet.",
+            "menu_options": {
+              "credentials": "Byt certifikat",
+              "ignore": "Ignorera",
+              "unignore": "Sluta ignorera"
+            }
+          },
           "credentials": {
             "title": "Byt certifikat",
             "description": "Certifikatet som används för att vidarebefordra Pulse {device} till Tibber Cloud går ut den {date} (om {days} dagar). Ta ut ett nytt certifikat och en ny privat nyckel från Pulsen (se dokumentationen) och klistra in dem nedan. De testas innan de ersätter de nuvarande.",
@@ -447,7 +469,9 @@
           "auth_failed": "Tibber Cloud avvisade certifikatet. Kontrollera att det hör till den här Pulsen."
         },
         "abort": {
-          "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen."
+          "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen.",
+          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka.",
+          "issue_unignored": "Den här notisen ignoreras inte längre. Den visas som en reparation igen."
         }
       }
     },
@@ -610,7 +634,8 @@
             "description": "Pulse {device} har hittats. Du kan vidarebefordra dess data till Tibber Cloud så att Tibber-appen, firmwareuppdateringar och Tibbers molnfunktioner fortsätter fungera.\n\nVill du inte vidarebefordra väljer du Ignorera, så kommer den här notisen inte tillbaka.",
             "menu_options": {
               "credentials": "Ställ in Tibber Cloud-vidarebefordran",
-              "ignore": "Ignorera"
+              "ignore": "Ignorera",
+              "unignore": "Sluta ignorera"
             }
           },
           "credentials": {
@@ -641,7 +666,8 @@
         "abort": {
           "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen.",
           "already_configured": "Tibber Cloud-vidarebefordran är redan inställd för den här Pulsen.",
-          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka. Du kan fortfarande ställa in Tibber Cloud-vidarebefordran senare från integrationssidan."
+          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka. Du kan fortfarande ställa in Tibber Cloud-vidarebefordran senare från integrationssidan.",
+          "issue_unignored": "Den här notisen ignoreras inte längre. Den visas som en reparation igen."
         }
       }
     }
