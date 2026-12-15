@@ -11,6 +11,7 @@ from custom_components.tibber_pulse_mqtt.const import CONF_SAVE_RAW_DATA, DOMAIN
 from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES
 from custom_components.tibber_pulse_mqtt.sensor import _unique_id_for_obis
+from custom_components.tibber_pulse_mqtt.util.status import status_get
 
 RAW_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "raw"
 RAW_FIXTURES = sorted(RAW_FIXTURE_DIR.glob("*.jsonl"))
@@ -296,7 +297,7 @@ def test_raw_fixture_replays_through_dispatcher(raw_file, tmp_path):
 
     sensor_manager, _records, per_record_updates = _replay_fixture(raw_file, tmp_path)
 
-    assert any(status.get("ID") for status in sensor_manager.status.values()), (
+    assert any(status_get(status, "ID") for status in sensor_manager.status.values()), (
         f"{raw_file.name} did not decode a STATUS message"
     )
     assert len(per_record_updates) > 0
@@ -343,8 +344,8 @@ def test_raw_fixture_has_sufficient_decoded_obis_coverage(raw_file, tmp_path):
     expected_codes = set(metadata["obis_codes"])
     assert expected_codes <= code_counts.keys(), f"{raw_file.name} is missing expected OBIS readings"
     assert sensor_manager.units, f"{raw_file.name} did not provide OBIS unit mappings"
-    # Pulse HAN firmware reports only the hardware revision (Hw), not hwmodel
-    assert all(status.get("hwmodel") or status.get("Hw") for status in sensor_manager.status.values()), (
+    # Pulse HAN firmware reports only the hardware revision (Hw), not hwmodel; the KM sends only product
+    assert all(status_get(status, "hwmodel", "Hw", "product") for status in sensor_manager.status.values()), (
         f"{raw_file.name} did not decode STATUS hardware model or revision"
     )
     assert len(per_record_updates) == sum(record.get("message_type") != "status" for record in _records)
@@ -405,7 +406,7 @@ def test_discovered_pulses_follow_the_status_messages(raw_file, status_first, tm
         if not _is_status_record(record):
             continue
         status = json.loads(base64.b64decode(record["payload"]))["status"]
-        pulse_id = str(status.get("ID") or "").strip()
+        pulse_id = str(status_get(status, "ID") or "").strip()
         if pulse_id:
             expected[pulse_id] = record["topic"]
 
@@ -415,7 +416,7 @@ def test_discovered_pulses_follow_the_status_messages(raw_file, status_first, tm
     discovered = dispatchers[0].discovered_pulses
     assert {pulse_id: info["topic"] for pulse_id, info in discovered.items()} == expected
     for pulse_id, info in discovered.items():
-        assert str(info["status"].get("ID")).strip() == pulse_id
+        assert str(status_get(info["status"], "ID")).strip() == pulse_id
 
 
 @pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.stem)
@@ -427,7 +428,7 @@ def test_each_pulse_is_announced_once_with_the_topic_of_its_first_status(raw_fil
         if not _is_status_record(record):
             continue
         status = json.loads(base64.b64decode(record["payload"]))["status"]
-        pulse_id = str(status.get("ID") or "").strip()
+        pulse_id = str(status_get(status, "ID") or "").strip()
         if pulse_id:
             expected.setdefault(pulse_id, record["topic"])
 

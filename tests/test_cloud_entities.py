@@ -150,6 +150,14 @@ def test_entities_use_the_same_device_description_as_the_obis_sensors(entity_cla
 
 
 @pytest.mark.parametrize("entity_class", [TibberCloudConnectionSensor, TibberCloudForwardingSwitch])
+def test_entities_read_lowercase_status_keys_and_fall_back_to_product(entity_class):
+    hub = FakeCloudHub(status={"product": "TGD01", "build": "1.2.3", "id": PULSE_ID})
+    info = device_fields(entity_class(hub, SUBENTRY).device_info)
+    assert info["model"] == "TGD01"
+    assert info["sw_version"] == "1.2.3"
+
+
+@pytest.mark.parametrize("entity_class", [TibberCloudConnectionSensor, TibberCloudForwardingSwitch])
 def test_entities_update_only_for_their_own_pulse(entity_class):
     hub = FakeCloudHub()
     entity = with_state_writes(entity_class(hub, SUBENTRY))

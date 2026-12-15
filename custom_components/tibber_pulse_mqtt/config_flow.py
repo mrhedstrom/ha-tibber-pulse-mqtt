@@ -25,6 +25,7 @@ from .cloud_forwarder import (
     config_from_subentry,
     receive_topic_for,
 )
+from .util.status import status_get
 from .const import (
     DOMAIN,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
@@ -362,7 +363,7 @@ class CloudForwardingSubentryFlow(config_entries.ConfigSubentryFlow):
 
     @staticmethod
     def _pulse_label(pulse_id: str, status: Dict[str, Any]) -> str:
-        model = status.get("hwmodel") or status.get("Hw") or "Pulse"
+        model = status_get(status, "hwmodel", "Hw", "product") or "Pulse"
         return f"{model} ({pulse_id})"
 
     # ------------------------------- steps ------------------------------------

@@ -99,3 +99,12 @@ File: HAN-Kamstrup_V0001-8367cb955d.jsonl
 - Home Assistant and integration versions: 0.4.4
 - What behavior or unsupported data the capture demonstrates: flat DLMS structure
 - Confirmation that the capture was reviewed and is safe to share: Yes
+
+File: KM-TGD01-f9d19534a4.jsonl
+
+- Device type/model (Pulse P1, HAN, or KM): KM (model TGD01)
+- Meter manufacturer and model, if known: Kamstrup OMNIPOWER (telegram header `/KAM5`), three-phase
+- Firmware/build version, if known: esp_version 171-bf0ceecb
+- Home Assistant and integration versions: 2026.12.2, 0.6.2
+- What behavior or unsupported data the capture demonstrates: Plain-text P1 telegram. The STATUS message uses the lowercase key `id` instead of `ID`, which used to leave the Pulse without an ID so no device or entities were created (issue #75, #76)
+- Confirmation that the capture was reviewed and is safe to share: Yes (STATUS fields redacted by the capture sanitizer; topic and `id` replaced with dummies)
