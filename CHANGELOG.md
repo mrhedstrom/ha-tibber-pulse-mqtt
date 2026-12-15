@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.3] - future release
+
+### Fixed
+- A Pulse KM that sends its ID as `id` (lowercase) in the STATUS message now gets its device and sensors created. Before, the readings were decoded but no device or entities appeared, and nothing was logged. STATUS fields such as the ID, hardware model and build are now read regardless of upper or lower case. Reported in issues #75 and #76
+- Raw captures now keep the `product` and `esp_version` fields of the STATUS message, which help when troubleshooting a Pulse.
+- A Pulse that reports no `hwmodel`, such as the Pulse KM, now gets its device model from the `product` field of the STATUS message instead of the generic name **Pulse**. Capture files are named after it too.
+
 ## [0.6.2]
 
 ### Fixed

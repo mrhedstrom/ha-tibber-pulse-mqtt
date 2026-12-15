@@ -22,6 +22,7 @@ from .const import (
     CAPTURE_WARNING_SIZE_MB,
 )
 from .raw_capture import RawMessageCapture
+from .util.status import status_get
 
 MIN_DECODE_SAMPLES = 20
 MAX_FAILED_RATIO = 0.50
@@ -216,13 +217,12 @@ class RawCaptureManager:
         )
 
         device_model = str(
-            status.get("hwmodel")
+            status_get(status, "hwmodel", "product")
             or device_key
         )
 
         firmware = str(
-            status.get("Build")
-            or status.get("build")
+            status_get(status, "Build")
             or "<!-- Please provide the firmware version -->"
         )
 

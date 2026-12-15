@@ -32,6 +32,7 @@ from .parsers.pulse_debug import parse_pulse_debug_text
 from .obis.full_db import mbus_channel
 from .obis.streaming import ObisStreamManager
 from .util.diagnostics import DiagnosticsRegistry
+from .util.status import status_get
 from .ha.invoke import call_sm_threadsafe, call_sm_on_loop
 from .raw_capture import RawMessageCapture
 from .raw_capture_manager import RawCaptureManager
@@ -250,7 +251,7 @@ class TibberDispatcher:
                     capture.set_status(dev_id, d["status"], topic, payload)
 
                 # Extract pulse_id from STATUS
-                pulse_id = str(d["status"].get("ID") or "").strip()
+                pulse_id = str(status_get(d["status"], "ID") or "").strip()
 
                 if pulse_id:
                     d["has_status"] = True

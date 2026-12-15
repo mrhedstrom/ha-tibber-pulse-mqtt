@@ -19,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
 from .const import CLOUD_STATES, DOMAIN, SUBENTRY_TYPE_CLOUD_FORWARDING
+from .util.status import filter_status, status_get
 from .obis.full_db import (
     MBUS_FALLBACK_ATTRIBUTE_KEY,
     buffer_entry_fields,
@@ -454,8 +455,8 @@ class TibberSensor(SensorEntity):
         """Return info for the parent device (keyed by pulse_id)."""
         identifiers = {(f"tibber_pulse_{self._dev_id}",)}
 
-        model = (self._status or {}).get("hwmodel") or "Pulse"
-        sw = (self._status or {}).get("Build")
+        model = status_get(self._status, "hwmodel", "product") or "Pulse"
+        sw = status_get(self._status, "Build")
         name = f"Tibber {model} ({self._dev_id})"
 
         di: Dict[str, Any] = {
@@ -483,7 +484,7 @@ class TibberSensor(SensorEntity):
 
         if self._status:
             attrs.update(
-                {k: v for k, v in self._status.items() if k in ALLOWED_STATUS_ATTRIBUTES}
+                filter_status(self._status, ALLOWED_STATUS_ATTRIBUTES)
             )
 
         attrs.update(self._device_attributes)

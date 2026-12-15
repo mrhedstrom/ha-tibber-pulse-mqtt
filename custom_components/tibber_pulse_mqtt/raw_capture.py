@@ -9,13 +9,16 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
+from .util.status import status_get
+
 _LOGGER = logging.getLogger(__name__)
 
 MIN_DATA_MESSAGES = 4
 MIN_DATA_MESSAGES_WITHOUT_STATUS = 15
 MAX_CAPTURE_MESSAGES = 100
 _SAFE_STATUS_KEYS = {
-    "hwmodel", "build", "hw", "dsmr", "baud", "ntc", "rssi", "uptime", "heap"
+    "hwmodel", "build", "hw", "dsmr", "baud", "ntc", "rssi", "uptime", "heap",
+    "product", "esp_version",
 }
 _SENSITIVE_OBIS = {"0-0:1.0.0", "0-0:96.1.0", "0-0:96.1.1", "0-0:42.0.0", "0-0:96.13.0", "0-0:96.13.1"}
 _OBIS_VALUE = re.compile(r"(\d+-\d+:\d+\.\d+\.\d+\()([^)]*)(\))")
@@ -100,12 +103,7 @@ class RawMessageCapture:
         hwmodel = re.sub(
             r"[^A-Za-z0-9._-]+",
             "_",
-            str(
-                status.get("hwmodel")
-                or status.get("Hw")
-                or status.get("hw")
-                or "unknown_model"
-            ),
+            str(status_get(status, "hwmodel", "Hw", "product") or "unknown_model"),
         ).strip("._-")
         hwmodel = hwmodel or "unknown_model"
 
