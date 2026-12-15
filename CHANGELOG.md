@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.6.3] - future release
+## [0.6.3]
 
 ### Fixed
 - A Pulse KM that sends its ID as `id` (lowercase) in the STATUS message now gets its device and sensors created. Before, the readings were decoded but no device or entities appeared, and nothing was logged. STATUS fields such as the ID, hardware model and build are now read regardless of upper or lower case. Reported in issues #75 and #76
