@@ -242,6 +242,12 @@ class _CloudRepairFlow(_IgnorableRepairFlow):
         ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
         return self.async_create_entry(title="", data={})
 
+    def _finish_if_entry_removed(self) -> FlowResult | None:
+        """Close the issue when its hub entry has been removed; nothing is left to fix."""
+        if self._entry() is None:
+            return self._finish()
+        return None
+
 
 class CloudCertificateRepairFlow(_CloudRepairFlow):
     """Replace the certificate and private key of a Pulse's Tibber Cloud forwarding.
@@ -260,6 +266,8 @@ class CloudCertificateRepairFlow(_CloudRepairFlow):
         return await self.async_step_credentials()
 
     async def async_step_credentials(self, user_input=None) -> FlowResult:
+        if (finished := self._finish_if_entry_removed()) is not None:
+            return finished
         hub, subentry = self._hub(), self._subentry()
         if hub is None or subentry is None:
             return self.async_abort(reason="entry_not_loaded")
@@ -301,6 +309,8 @@ class CloudConnectionRepairFlow(_CloudRepairFlow):
         if user_input is None:
             return self.async_show_form(step_id="confirm")
 
+        if (finished := self._finish_if_entry_removed()) is not None:
+            return finished
         hub = self._hub()
         if hub is None:
             return self.async_abort(reason="entry_not_loaded")
@@ -313,8 +323,10 @@ class CloudSetupRepairFlow(_CloudRepairFlow):
 
     def _abort_unless_ready(self) -> FlowResult | None:
         """Abort when the integration is not loaded or the Pulse is already forwarded."""
+        if (finished := self._finish_if_entry_removed()) is not None:
+            return finished
         entry = self._entry()
-        if entry is None or self._hub() is None:
+        if self._hub() is None:
             return self.async_abort(reason="entry_not_loaded")
         if any(
             subentry.unique_id == self.data["pulse_id"]

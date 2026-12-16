@@ -10,6 +10,8 @@ from custom_components.tibber_pulse_mqtt import cloud_issues
 from custom_components.tibber_pulse_mqtt.cloud_issues import (
     CloudIssueReporter,
     async_clear_pulse_discovered,
+    async_remove_issues_of_entry,
+    async_remove_orphaned_issues,
     async_remove_stale_issues,
     async_report_pulse_discovered,
 )
@@ -233,3 +235,31 @@ def test_issues_of_removed_forwardings_are_deleted_but_nothing_else(issues):
         "cloud_pulse_discovered_d",  # offers are not tied to a subentry
         "old_raw_captures",
     ]
+
+
+# ------------------------ issues of a removed hub entry ------------------------
+
+
+def test_removing_a_hub_removes_all_its_issues_and_no_others(issues):
+    CloudIssueReporter(FakeHass(), "entry1", "sub1", "a").on_state(CLOUD_STATE_AUTH_FAILED)
+    async_report_pulse_discovered(None, "entry1", "b", TOPIC)
+    async_report_pulse_discovered(None, "entry2", "c", TOPIC)
+    issues.async_create_issue(None, DOMAIN, "old_raw_captures", data=None)
+
+    async_remove_issues_of_entry(None, "entry1")
+
+    assert issues.ids == ["cloud_pulse_discovered_c", "old_raw_captures"]
+
+
+def test_issues_left_by_an_already_removed_hub_are_cleaned_up(issues):
+    CloudIssueReporter(FakeHass(), "gone", "sub1", "a").on_state(CLOUD_STATE_AUTH_FAILED)
+    async_report_pulse_discovered(None, "gone", "b", TOPIC)
+    async_report_pulse_discovered(None, "alive", "c", TOPIC)
+    issues.async_create_issue(None, DOMAIN, "old_raw_captures", data=None)
+    hass = SimpleNamespace(
+        config_entries=SimpleNamespace(async_get_entry=lambda entry_id: object() if entry_id == "alive" else None)
+    )
+
+    async_remove_orphaned_issues(hass)
+
+    assert issues.ids == ["cloud_pulse_discovered_c", "old_raw_captures"]

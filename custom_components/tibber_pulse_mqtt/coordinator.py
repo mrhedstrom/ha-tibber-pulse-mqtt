@@ -25,6 +25,7 @@ from .cloud_forwarder import (
 from .cloud_issues import (
     CloudIssueReporter,
     async_clear_pulse_discovered,
+    async_remove_orphaned_issues,
     async_remove_stale_issues,
     async_report_pulse_discovered,
 )
@@ -136,6 +137,7 @@ class TibberLocalHub:
             remove_orphaned_credentials, credentials_root(self.hass.config.path), in_use
         )
         async_remove_stale_issues(self.hass, self.entry)
+        async_remove_orphaned_issues(self.hass)
 
         stored = await self._cloud_store.async_load() or {}
         self._cloud_disabled = set(stored.get("disabled", []))

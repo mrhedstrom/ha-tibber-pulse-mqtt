@@ -81,6 +81,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete what the integration stored for a removed entry."""
     from homeassistant.helpers.storage import Store
 
+    from .cloud_issues import async_remove_issues_of_entry
+
+    # Repairs of a removed hub cannot be fixed or ignored any more, so remove them too.
+    async_remove_issues_of_entry(hass, entry.entry_id)
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.cloud_forwarding").async_remove()
 
 
