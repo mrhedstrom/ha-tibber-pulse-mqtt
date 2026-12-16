@@ -41,6 +41,14 @@
           "tls_version": "TLS-versio",
           "tls_insecure": "Salli epävarma TLS (ohita varmenne)"
         }
+      },
+      "reauth_confirm": {
+        "title": "Todenna MQTT-brokeri uudelleen",
+        "description": "MQTT-brokeri {host} hylkäsi käyttäjätunnuksen tai salasanan. Anna nykyiset tunnukset.",
+        "data": {
+          "username": "Käyttäjätunnus",
+          "password": "Salasana"
+        }
       }
     },
     "error": {
@@ -49,7 +57,8 @@
       "mqtt_unavailable": "Home Assistantin MQTT-integraatiota ei ole otettu käyttöön tai se ei ole saatavilla. Ota se ensin käyttöön."
     },
     "abort": {
-      "already_configured": "Tämän MQTT-brokerin merkintä kuuntelee jo päällekkäistä aihetta, joten samat viestit vastaanotettaisiin kahdesti."
+      "already_configured": "Tämän MQTT-brokerin merkintä kuuntelee jo päällekkäistä aihetta, joten samat viestit vastaanotettaisiin kahdesti.",
+      "reauth_successful": "Uudelleentodennus onnistui. Uusi käyttäjätunnus ja salasana on tallennettu."
     }
   },
   "options": {

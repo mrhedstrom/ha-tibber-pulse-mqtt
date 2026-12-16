@@ -16,6 +16,9 @@ from .const import SUBENTRY_TYPE_CLOUD_FORWARDING
 
 _LOGGER = logging.getLogger(__name__)
 
+# The switch only talks to the hub, so Home Assistant needs no limit on updates
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

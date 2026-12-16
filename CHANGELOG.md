@@ -3,6 +3,9 @@
 ## [0.6.4] - future release
 
 ### Added
+- The sensors of a Pulse that has stopped sending, or of every Pulse when the connection to the MQTT broker is lost, now show **unavailable** instead of keeping their last value for ever. They are available again with the next message. Each change is written once to the log. A Pulse counts as gone after 10 minutes of silence.
+- If an external MQTT broker rejects the username or password, for example after you changed it on the broker, Home Assistant now asks you for the new login with the usual **Reauthenticate** dialog instead of leaving the integration without data.
+- The README now describes every setup and options field with its default, and what happens when data stops.
 - The setup dialog now tests the connection to an external MQTT broker before it saves the settings. A wrong host, port, TLS setting or password is shown as an error in the dialog, and what you typed is kept. When you choose Home Assistant MQTT, the dialog tells you if the MQTT integration is not set up.
 - The same MQTT broker and topic can no longer be added twice, which would have made every message arrive twice. This also covers a topic with a wildcard that includes the other, for example `tibber-pulse-+/publish` and `tibber-pulse-12345/publish`. Changing the topic in the options is checked the same way. Existing entries are not affected.
 

@@ -3,9 +3,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-from typing import Any, Dict
+from functools import partial
+from typing import Any, Callable, Dict
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.components.sensor import (
     DEVICE_CLASS_UNITS,
@@ -16,9 +17,10 @@ from homeassistant.components.sensor import (
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory, async_generate_entity_id
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_call_later
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
-from .const import CLOUD_STATES, DOMAIN, SUBENTRY_TYPE_CLOUD_FORWARDING
+from .const import CLOUD_STATES, DOMAIN, PULSE_SILENCE_TIMEOUT, SUBENTRY_TYPE_CLOUD_FORWARDING
 from .entity import TibberPulseEntity, pulse_device_identifiers
 from .util.status import filter_status, status_get
 from .obis.full_db import (
@@ -31,6 +33,9 @@ from .obis.full_db import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Entities are pushed to; Home Assistant never polls them, so it needs no limit on updates
+PARALLEL_UPDATES = 0
 
 
 def _metadata_for_obis(obis_code: str) -> dict:
@@ -182,6 +187,8 @@ async def async_setup_entry(
     """Home Assistant platform bootstrap for Tibber Local sensors."""
     hub = entry.runtime_data
     manager = SensorManager(hass, entry, async_add_entities)
+    manager.set_broker_connected(hub.broker_connected)
+    entry.async_on_unload(manager.async_cancel_timers)
     hub.sensor_manager = manager
 
     # Attached to the Pulse device, not to the subentry. See async_remove_stale_cloud_entities.
@@ -234,6 +241,63 @@ class SensorManager:
 
         # Pulses another entry already owns the sensors of (warned about once each)
         self._foreign_pulses: set[str] = set()
+
+        # Availability: the broker connection, and Pulses that have stopped sending
+        self._broker_connected = True
+        self._silent: set[str] = set()
+        self._silence_timers: dict[str, Callable[[], None]] = {}
+
+    # ----------------------------- availability ------------------------------
+
+    def _is_available(self, dev_id: str) -> bool:
+        return self._broker_connected and dev_id not in self._silent
+
+    def _refresh_availability(self, dev_id: str | None = None) -> None:
+        """Push the current availability to the sensors of one Pulse, or of all."""
+        for ent in self._entities.values():
+            if dev_id is None or ent.dev_id == dev_id:
+                ent.set_available(self._is_available(ent.dev_id))
+
+    def set_broker_connected(self, connected: bool) -> None:
+        """The MQTT broker connection came or went; the sensors follow it."""
+        if self._broker_connected == connected:
+            return
+        self._broker_connected = connected
+        self._refresh_availability()
+
+    def _pulse_seen(self, dev_id: str) -> None:
+        """A message from this Pulse arrived: it is alive, and the silence timer starts over."""
+        cancel = self._silence_timers.pop(dev_id, None)
+        if cancel is not None:
+            cancel()
+        if dev_id in self._silent:
+            self._silent.discard(dev_id)
+            _LOGGER.info("Pulse %s is sending data again", dev_id)
+            self._refresh_availability(dev_id)
+        self._silence_timers[dev_id] = async_call_later(
+            self.hass, PULSE_SILENCE_TIMEOUT, partial(self._pulse_silent, dev_id)
+        )
+
+    def _pulse_silent(self, dev_id: str, _now: Any = None) -> None:
+        """No message for too long: log it once and mark the sensors unavailable."""
+        self._silence_timers.pop(dev_id, None)
+        if dev_id in self._silent:
+            return
+        self._silent.add(dev_id)
+        _LOGGER.warning(
+            "Pulse %s has not sent anything for %d minutes, so its sensors are unavailable "
+            "until it sends again",
+            dev_id,
+            PULSE_SILENCE_TIMEOUT // 60,
+        )
+        self._refresh_availability(dev_id)
+
+    @callback
+    def async_cancel_timers(self) -> None:
+        """Stop the silence timers; called when the entry is unloaded."""
+        for cancel in self._silence_timers.values():
+            cancel()
+        self._silence_timers.clear()
 
 
     def set_obis_units(self, units_map: dict[str, str] | None):
@@ -299,6 +363,7 @@ class SensorManager:
         """
         unique_id = _unique_id_for_obis(dev_id, obis_code)
         raw_unit = self._obis_units.get(obis_code) if hasattr(self, "_obis_units") else None
+        self._pulse_seen(dev_id)
 
         meta = _metadata_for_obis(obis_code)
         translation_key: str | None = None
@@ -391,6 +456,7 @@ class SensorManager:
                         events=self._obis_buffers.get(dev_id, {}).get(obis_code),
                     )
                     ent.set_state(scaled_value)
+                    ent.set_available(self._is_available(dev_id))
 
                     if not er_entry_entity_id:
                         # First-time creation, generate suggested entity_id
@@ -426,6 +492,7 @@ class SensorManager:
 
     def update_status_for_device(self, dev_id: str, status: Dict[str, Any]):
         """Propagate status attributes to all entities of the device (dev_id = pulse_id)."""
+        self._pulse_seen(dev_id)
         for ent in self._entities.values():
             if getattr(ent, "_dev_id", None) == dev_id:
                 ent.set_status(status)
@@ -474,6 +541,7 @@ class TibberSensor(TibberPulseEntity, SensorEntity):
         self._device_attributes = dict(device_attributes) if device_attributes else {}
         self._events = events
         self._added_to_hass = False
+        self._attr_available = True
 
         # Target unit from OBIS metadata
         unit = self.meta.get("unit")
@@ -642,6 +710,19 @@ class TibberSensor(TibberPulseEntity, SensorEntity):
     def set_meter_id(self, meter_id: str):
         """Set meter serial (0-0:96.1.1)."""
         self._meter_id = meter_id
+
+    @property
+    def dev_id(self) -> str:
+        """Pulse ID of the device this sensor belongs to."""
+        return self._dev_id
+
+    def set_available(self, available: bool) -> None:
+        """Mark the sensor available or not; write the state if that changed it."""
+        if self._attr_available == available:
+            return
+        self._attr_available = available
+        if getattr(self, "_added_to_hass", False):
+            self._schedule_state_write()
 
     async def async_added_to_hass(self):
         """Mark entity as added and perform the first write if state is buffered."""

@@ -213,6 +213,12 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, broker_mode: str, topic: str, host: str | None = None, port: Any = None
     ) -> None:
         """Abort if an entry on the same broker already receives messages for this topic."""
+        # Exact duplicates are matched by Home Assistant's own helper; the check below
+        # adds topics that overlap through wildcards.
+        match: Dict[str, Any] = {CONF_BROKER_MODE: broker_mode, CONF_SUBSCRIBE: topic}
+        if broker_mode == "external":
+            match.update({CONF_HOST: host, CONF_PORT: port})
+        self._async_abort_entries_match(match)
         if _topic_overlaps_entry(self._async_current_entries(), broker_mode, topic, host, port):
             raise AbortFlow("already_configured")
 
@@ -327,6 +333,44 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="external_tls",
             data_schema=self.add_suggested_values_to_schema(schema, user_input),
             errors=errors,
+        )
+
+    async def async_step_reauth(self, entry_data: Dict[str, Any]) -> FlowResult:
+        """The external broker refused the user name or password."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
+        """Ask for a new user name and password and test them before they are saved."""
+        entry = self._get_reauth_entry()
+        cfg = _effective_config(entry)
+        errors: Dict[str, str] = {}
+
+        if user_input is not None:
+            credentials = {
+                CONF_USERNAME: user_input[CONF_USERNAME],
+                CONF_PASSWORD: user_input[CONF_PASSWORD],
+            }
+            error = await self.hass.async_add_executor_job(
+                _check_external_broker, self.hass, {**cfg, **credentials}
+            )
+            if error is None:
+                # Options override data, so a value that was edited there is replaced there
+                options = {key: credentials.get(key, value) for key, value in entry.options.items()}
+                return self.async_update_reload_and_abort(
+                    entry, data_updates=credentials, options=options
+                )
+            errors["base"] = error
+
+        schema = vol.Schema({
+            vol.Required(CONF_USERNAME): _text_selector(),
+            vol.Required(CONF_PASSWORD): _password_selector(),
+        })
+        suggested = user_input or {CONF_USERNAME: cfg.get(CONF_USERNAME, "")}
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
+            description_placeholders={"host": str(cfg.get(CONF_HOST, ""))},
         )
 
     @staticmethod

@@ -54,25 +54,13 @@ rules:
     status: exempt
     comment: The integration does not provide any actions.
   config-entry-unloading: done
-  docs-configuration-parameters:
-    status: todo
-    comment: Verify that every options-flow field is described in the README.
-  docs-installation-parameters:
-    status: todo
-    comment: Verify that every config-flow field is described in the README.
-  entity-unavailable:
-    status: todo
-    comment: Sensors do not become unavailable when the broker connection is lost or a Pulse stops publishing.
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
   integration-owner: done
-  log-when-unavailable:
-    status: todo
-    comment: Connection loss and recovery of the external broker are not logged once per transition.
-  parallel-updates:
-    status: todo
-    comment: PARALLEL_UPDATES is not set in sensor.py and switch.py.
-  reauthentication-flow:
-    status: todo
-    comment: The external broker can require username and password, so a reauth flow applies.
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
   test-coverage:
     status: todo
     comment: Coverage is not measured in CI. It must be above 95 percent for every module.

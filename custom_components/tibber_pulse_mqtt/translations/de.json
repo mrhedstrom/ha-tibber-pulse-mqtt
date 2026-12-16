@@ -41,6 +41,14 @@
           "tls_version": "TLS-Version",
           "tls_insecure": "Unsicheres TLS zulassen (Verifizierung überspringen)"
         }
+      },
+      "reauth_confirm": {
+        "title": "MQTT-Broker erneut authentifizieren",
+        "description": "Der MQTT-Broker {host} hat den Benutzernamen oder das Passwort abgelehnt. Gib die aktuellen Zugangsdaten ein.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
       }
     },
     "error": {
@@ -49,7 +57,8 @@
       "mqtt_unavailable": "Die MQTT-Integration von Home Assistant ist nicht eingerichtet oder nicht verfügbar. Richte sie zuerst ein."
     },
     "abort": {
-      "already_configured": "Ein Eintrag für diesen MQTT-Broker hört bereits ein überschneidendes Topic ab, sodass dieselben Nachrichten doppelt empfangen würden."
+      "already_configured": "Ein Eintrag für diesen MQTT-Broker hört bereits ein überschneidendes Topic ab, sodass dieselben Nachrichten doppelt empfangen würden.",
+      "reauth_successful": "Die erneute Authentifizierung war erfolgreich. Benutzername und Passwort sind gespeichert."
     }
   },
   "options": {

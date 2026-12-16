@@ -41,6 +41,14 @@
           "tls_version": "TLS-versjon",
           "tls_insecure": "Tillat usikker TLS (hopp over verifisering)"
         }
+      },
+      "reauth_confirm": {
+        "title": "Autentiser MQTT-megleren på nytt",
+        "description": "MQTT-megleren {host} avviste brukernavnet eller passordet. Skriv inn de gjeldende.",
+        "data": {
+          "username": "Brukernavn",
+          "password": "Passord"
+        }
       }
     },
     "error": {
@@ -49,7 +57,8 @@
       "mqtt_unavailable": "MQTT-integrasjonen i Home Assistant er ikke satt opp eller ikke tilgjengelig. Sett den opp først."
     },
     "abort": {
-      "already_configured": "En oppføring for denne MQTT-megleren lytter allerede til et emne som overlapper dette, så de samme meldingene ville bli mottatt to ganger."
+      "already_configured": "En oppføring for denne MQTT-megleren lytter allerede til et emne som overlapper dette, så de samme meldingene ville bli mottatt to ganger.",
+      "reauth_successful": "Ny autentisering lyktes. Det nye brukernavnet og passordet er lagret."
     }
   },
   "options": {
