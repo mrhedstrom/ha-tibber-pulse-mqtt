@@ -74,9 +74,10 @@ def make_flow(tmp_path, hub, subentries=(), reconfigure=None, changed=True):
         subentries={s.subentry_id: s for s in subentries},
         get_subentries_of_type=lambda subentry_type: subentries,
     )
+    if hub is not None:
+        entry.runtime_data = hub
     updates = Updates(changed)
     hass = FakeHass(tmp_path)
-    hass.data = {DOMAIN: {ENTRY_ID: hub}} if hub is not None else {}
     hass.config_entries = SimpleNamespace(
         async_get_known_entry=lambda entry_id: entry,
         async_update_subentry=updates,
@@ -219,7 +220,7 @@ def test_choosing_a_pulse_leads_to_the_credentials_form_with_defaults(tmp_path):
 def test_credentials_step_aborts_if_the_pulse_disappeared(tmp_path):
     flow = make_flow(tmp_path, FakeHub())
     run(flow.async_step_user({"pulse_id": PULSE_ID}))
-    flow.hass.data[DOMAIN][ENTRY_ID] = FakeHub(pulses={})
+    flow.hass.config_entries.async_get_known_entry(ENTRY_ID).runtime_data = FakeHub(pulses={})
     assert run(flow.async_step_credentials())["reason"] == "no_pulse_available"
 
 
@@ -505,5 +506,39 @@ def test_reconfigure_requires_both_credentials_or_neither(tmp_path, cloud):
 
 def test_reconfigure_aborts_when_the_integration_is_not_loaded(tmp_path):
     flow, _ = reconfigure_flow(tmp_path, FakeHub())
-    flow.hass.data = {}
+    delattr(flow.hass.config_entries.async_get_known_entry(ENTRY_ID), "runtime_data")
     assert run(flow.async_step_reconfigure())["reason"] == "entry_not_loaded"
+
+
+def test_credentials_step_aborts_when_the_integration_is_not_loaded(tmp_path):
+    flow = make_flow(tmp_path, FakeHub())
+    run(flow.async_step_user({"pulse_id": PULSE_ID}))
+    delattr(flow.hass.config_entries.async_get_known_entry(ENTRY_ID), "runtime_data")
+    assert run(flow.async_step_credentials())["reason"] == "entry_not_loaded"
+
+
+def test_a_storage_error_is_reported_and_the_cloud_is_not_contacted(tmp_path, cloud, monkeypatch):
+    def broken_disk(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("custom_components.tibber_pulse_mqtt.config_flow.stage_credentials", broken_disk)
+    result = submit(make_flow(tmp_path, FakeHub()), form_input())
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "storage_failed"}
+    assert cloud.configs == []
+
+
+def test_a_failed_test_with_unreadable_stored_settings_does_not_restart_the_old_forwarder(
+    tmp_path, cloud, monkeypatch
+):
+    def unreadable(*args):
+        raise ValueError("unreadable")
+
+    monkeypatch.setattr("custom_components.tibber_pulse_mqtt.config_flow.config_from_subentry", unreadable)
+    hub = FakeHub(running={PULSE_ID})
+    flow, _ = reconfigure_flow(tmp_path, hub)
+    cloud.outcome = CloudAuthError("rejected")
+    result = run(flow.async_step_reconfigure(form_input(certificate="", private_key="")))
+    assert result["errors"] == {"base": "auth_failed"}
+    assert hub.removed == [PULSE_ID]
+    assert hub.added == []

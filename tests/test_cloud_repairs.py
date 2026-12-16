@@ -114,8 +114,9 @@ def make_flow(flow_class, tmp_path, env, hub, subentries=(), data=None, issue_id
         subentries={s.subentry_id: s for s in subentries},
         get_subentries_of_type=lambda subentry_type: subentries,
     )
+    if hub is not None:
+        entry.runtime_data = hub
     hass = FakeHass(tmp_path)
-    hass.data = {DOMAIN: {ENTRY_ID: hub}} if hub is not None else {}
     added = []
     hass.config_entries = SimpleNamespace(
         async_get_entry=lambda entry_id: entry if with_entry and entry_id == ENTRY_ID else None,
@@ -489,7 +490,7 @@ def test_discovered_pulse_flow_aborts_without_the_integration(tmp_path, env, cas
         with_entry=case != "no-entry",
     )
     if case == "no-hub":
-        flow.hass.data = {}
+        delattr(flow.hass.config_entries.async_get_entry(ENTRY_ID), "runtime_data")
     assert run(flow.async_step_init())["reason"] == "entry_not_loaded"
 
 

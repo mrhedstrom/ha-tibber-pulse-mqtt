@@ -19,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
 from .const import CLOUD_STATES, DOMAIN, SUBENTRY_TYPE_CLOUD_FORWARDING
+from .entity import TibberPulseEntity, pulse_device_identifiers
 from .util.status import filter_status, status_get
 from .obis.full_db import (
     MBUS_FALLBACK_ATTRIBUTE_KEY,
@@ -179,7 +180,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback
 ):
     """Home Assistant platform bootstrap for Tibber Local sensors."""
-    hub = hass.data[DOMAIN][entry.entry_id]
+    hub = entry.runtime_data
     manager = SensorManager(hass, entry, async_add_entities)
     hub.sensor_manager = manager
 
@@ -196,7 +197,7 @@ async def async_unload_entry(
     entry: ConfigEntry
 ):
     """Platform-level unload hook (optional). Entities are handled by HA."""
-    hub = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    hub = getattr(entry, "runtime_data", None)
     if hub and hasattr(hub, "sensor_manager"):
         # Nothing to explicitly unload in SensorManager right now
         pass
@@ -396,8 +397,7 @@ class SensorManager:
                 ent.set_meter_id(meter_id)
 
 
-class TibberSensor(SensorEntity):
-    _attr_should_poll = False
+class TibberSensor(TibberPulseEntity, SensorEntity):
     _unrecorded_attributes = _attr_unrecorded_attributes = _UNRECORDED_ATTRIBUTES
 
     def __init__(
@@ -414,7 +414,6 @@ class TibberSensor(SensorEntity):
         events: list[Dict[str, Any]] | None = None,
     ):
         self._attr_unique_id = unique_id
-        self.has_entity_name = True
         self._attr_translation_key = translation_key or _translation_key_for_obis(obis_code)
         if translation_placeholders:
             self._attr_translation_placeholders = translation_placeholders
@@ -453,7 +452,7 @@ class TibberSensor(SensorEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return info for the parent device (keyed by pulse_id)."""
-        identifiers = {(f"tibber_pulse_{self._dev_id}",)}
+        identifiers = pulse_device_identifiers(self._dev_id)
 
         model = status_get(self._status, "hwmodel", "product") or "Pulse"
         sw = status_get(self._status, "Build")

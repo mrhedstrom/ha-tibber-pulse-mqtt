@@ -8,6 +8,7 @@ import logging
 from typing import Callable, Optional, Pattern
 from homeassistant.core import HomeAssistant
 from homeassistant.components import mqtt as ha_mqtt
+from homeassistant.exceptions import ConfigEntryNotReady
 import paho.mqtt.client as paho
 
 _LOGGER = logging.getLogger(__name__)
@@ -111,7 +112,8 @@ class HAMQTTBridge:
         - If the topic contains an embedded '+', subscribe to a derived topic with '+' as the whole level.
         - Filter messages locally to ensure they match the original pattern.
         """
-        await ha_mqtt.async_wait_for_mqtt_client(self.hass)
+        if not await ha_mqtt.async_wait_for_mqtt_client(self.hass):
+            raise ConfigEntryNotReady("The MQTT integration of Home Assistant is not available")
 
         needs_filter = _has_extended_plus(topic)
         subscribe_topic = _derive_subscribe_topic(topic) if needs_filter else topic
@@ -242,7 +244,8 @@ class ExternalMQTTClient:
         if result.rc != paho.MQTT_ERR_SUCCESS:
             raise ConnectionError(f"External MQTT publish failed (rc={result.rc})")
 
-    def start(self):
+    def _endpoint(self) -> tuple[str, int]:
+        """Return the validated (host, port) of the broker."""
         if self.host is None:
             raise ValueError("MQTT host is None")
 
@@ -265,9 +268,42 @@ class ExternalMQTTClient:
         if not (1 <= port <= 65535):
             raise ValueError(f"MQTT port out of range: {port}")
 
+        return host, port
+
+    def start(self):
+        host, port = self._endpoint()
         self._client.connect(host, port, keepalive=60)
         self._thread = threading.Thread(target=self._client.loop_forever, daemon=True)
         self._thread.start()
+
+    def check_connection(self, timeout: float = 10.0) -> int:
+        """Connect once and return the broker's CONNACK return code (0 means accepted).
+
+        Blocking, so run it in the executor. It is meant for a client that is thrown
+        away afterwards: it replaces the connect callback and does not subscribe.
+        Raises ValueError for invalid settings and OSError (TimeoutError included) when
+        the broker cannot be reached.
+        """
+        host, port = self._endpoint()
+        answered = threading.Event()
+        outcome: dict[str, int] = {}
+
+        def _on_connect(client, userdata, flags, rc, properties=None):
+            outcome["rc"] = int(rc)
+            answered.set()
+
+        self._client.on_connect = _on_connect
+        self._client.connect(host, port, keepalive=60)
+        self._client.loop_start()
+        try:
+            if not answered.wait(timeout):
+                raise TimeoutError(f"No answer from the MQTT broker within {timeout:.0f} s")
+            return outcome["rc"]
+        finally:
+            try:
+                self._client.disconnect()
+            finally:
+                self._client.loop_stop()
 
     def stop(self):
         try:

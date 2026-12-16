@@ -189,7 +189,8 @@ class CapturedMeterRepairFlow(RepairsFlow):
                 data={},
             )
 
-        hub = self.hass.data[DOMAIN].get(entry_id)
+        entry = self.hass.config_entries.async_get_entry(entry_id)
+        hub = getattr(entry, "runtime_data", None)
 
         if hub is None:
             raise HomeAssistantError(
@@ -228,7 +229,7 @@ class _CloudRepairFlow(_IgnorableRepairFlow):
         self.data = data or {}
 
     def _hub(self):
-        return self.hass.data.get(DOMAIN, {}).get(self.data.get("entry_id"))
+        return getattr(self._entry(), "runtime_data", None)
 
     def _entry(self):
         return self.hass.config_entries.async_get_entry(self.data.get("entry_id"))

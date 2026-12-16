@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.4] - future release
+
+### Added
+- The setup dialog now tests the connection to an external MQTT broker before it saves the settings. A wrong host, port, TLS setting or password is shown as an error in the dialog, and what you typed is kept. When you choose Home Assistant MQTT, the dialog tells you if the MQTT integration is not set up.
+- The same MQTT broker and topic can no longer be added twice, which would have made every message arrive twice. Existing entries are not affected.
+
+### Fixed
+- If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is now retried automatically instead of failing until you reload the integration.
 ## [0.6.3]
 
 ### Fixed

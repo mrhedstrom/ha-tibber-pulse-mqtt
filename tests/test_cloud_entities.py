@@ -214,9 +214,10 @@ def entity_registry(monkeypatch):
 def make_hass(hub, subentries):
     entry = SimpleNamespace(
         entry_id="entry1",
+        runtime_data=hub,
         get_subentries_of_type=lambda subentry_type: subentries if subentry_type == SUBENTRY_TYPE_CLOUD_FORWARDING else [],
     )
-    return SimpleNamespace(data={DOMAIN: {"entry1": hub}}), entry
+    return SimpleNamespace(), entry
 
 
 def test_switch_platform_adds_one_switch_per_forwarding_to_the_pulse_device(entity_registry):
@@ -243,7 +244,7 @@ def test_switch_platform_adds_nothing_without_forwarding(entity_registry):
 
 def test_sensor_platform_adds_the_connection_sensor_to_the_pulse_device(entity_registry):
     hass, entry = make_hass(FakeCloudHub(), [SUBENTRY])
-    hass.data[DOMAIN]["entry1"].sensor_manager = None
+    entry.runtime_data.sensor_manager = None
     added = []
     run(sensor_platform.async_setup_entry(hass, entry, lambda entities, **kwargs: added.append((entities, kwargs))))
     cloud = [(entities, kwargs) for entities, kwargs in added if isinstance(entities[0], TibberCloudConnectionSensor)]

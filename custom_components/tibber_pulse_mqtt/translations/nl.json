@@ -42,6 +42,14 @@
           "tls_insecure": "Onveilige TLS toestaan (verificatie overslaan)"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "Kan geen verbinding maken met de MQTT-broker. Controleer host, poort en TLS-instellingen.",
+      "invalid_auth": "De MQTT-broker heeft de gebruikersnaam of het wachtwoord geweigerd.",
+      "mqtt_unavailable": "De MQTT-integratie van Home Assistant is niet ingesteld of niet beschikbaar. Stel deze eerst in."
+    },
+    "abort": {
+      "already_configured": "Deze MQTT-broker en dit topic zijn al geconfigureerd."
     }
   },
   "options": {

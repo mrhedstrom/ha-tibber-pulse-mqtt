@@ -42,6 +42,14 @@
           "tls_insecure": "Salli epävarma TLS (ohita varmenne)"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "MQTT-brokeriin ei saatu yhteyttä. Tarkista isäntä, portti ja TLS-asetukset.",
+      "invalid_auth": "MQTT-brokeri hylkäsi käyttäjätunnuksen tai salasanan.",
+      "mqtt_unavailable": "Home Assistantin MQTT-integraatiota ei ole otettu käyttöön tai se ei ole saatavilla. Ota se ensin käyttöön."
+    },
+    "abort": {
+      "already_configured": "Tämä MQTT-brokeri ja aihe on jo määritetty."
     }
   },
   "options": {

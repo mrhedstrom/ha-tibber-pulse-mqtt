@@ -42,6 +42,14 @@
           "tls_insecure": "Tillat usikker TLS (hopp over verifisering)"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "Kunne ikke koble til MQTT-megleren. Kontroller vert, port og TLS-innstillinger.",
+      "invalid_auth": "MQTT-megleren avviste brukernavnet eller passordet.",
+      "mqtt_unavailable": "MQTT-integrasjonen i Home Assistant er ikke satt opp eller ikke tilgjengelig. Sett den opp først."
+    },
+    "abort": {
+      "already_configured": "Denne MQTT-megleren og dette emnet er allerede konfigurert."
     }
   },
   "options": {

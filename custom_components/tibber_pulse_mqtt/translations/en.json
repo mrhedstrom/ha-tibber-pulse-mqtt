@@ -42,6 +42,14 @@
           "tls_insecure": "Allow insecure TLS (skip verify)"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the MQTT broker. Check host, port and TLS settings.",
+      "invalid_auth": "The MQTT broker rejected the username or password.",
+      "mqtt_unavailable": "The MQTT integration of Home Assistant is not set up or not available. Set it up first."
+    },
+    "abort": {
+      "already_configured": "This MQTT broker and topic is already configured."
     }
   },
   "options": {

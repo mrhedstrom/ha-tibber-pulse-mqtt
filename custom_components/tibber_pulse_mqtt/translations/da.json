@@ -42,6 +42,14 @@
           "tls_insecure": "Tillad usikker TLS (spring verifikation over)"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "Kunne ikke oprette forbindelse til MQTT-brokeren. Kontroller vært, port og TLS-indstillinger.",
+      "invalid_auth": "MQTT-brokeren afviste brugernavnet eller adgangskoden.",
+      "mqtt_unavailable": "MQTT-integrationen i Home Assistant er ikke konfigureret eller ikke tilgængelig. Konfigurer den først."
+    },
+    "abort": {
+      "already_configured": "Denne MQTT-broker og dette emne er allerede konfigureret."
     }
   },
   "options": {

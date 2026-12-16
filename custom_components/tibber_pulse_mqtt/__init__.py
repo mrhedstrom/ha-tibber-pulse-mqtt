@@ -41,10 +41,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Create and start the hub (exactly once per setup).
     hub = TibberLocalHub(hass, entry)
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = hub
+    entry.runtime_data = hub
 
     # Start hub BEFORE forwarding platforms so entities can attach to a live backend.
-    await hub.async_start()
+    try:
+        await hub.async_start()
+    except BaseException:
+        # Do not leave a half started hub (dispatcher workers, MQTT clients) behind
+        # when Home Assistant retries the setup or gives up.
+        await hub.async_stop()
+        raise
 
     # Forward platforms (sensor, …)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -58,15 +64,15 @@ async def _update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload platforms and stop the hub cleanly."""
-    hub: TibberLocalHub = hass.data[DOMAIN].get(entry.entry_id)
+    hub: TibberLocalHub | None = getattr(entry, "runtime_data", None)
 
     # First unload platforms (entities detach).
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
-    # Then stop the hub and drop reference (so a fresh setup creates a fresh listener).
+    # Then stop the hub. Home Assistant drops entry.runtime_data on unload, so a fresh
+    # setup creates a fresh hub.
     if hub:
         await hub.async_stop()
-        hass.data[DOMAIN].pop(entry.entry_id, None)
 
     return ok
 
