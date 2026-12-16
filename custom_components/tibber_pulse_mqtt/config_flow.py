@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.components import mqtt as ha_mqtt
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResult, section
+from homeassistant.data_entry_flow import AbortFlow, FlowResult, section
 from homeassistant.helpers import selector
 
 from .cloud_certs import (
@@ -28,7 +28,7 @@ from .cloud_forwarder import (
     config_from_subentry,
     receive_topic_for,
 )
-from .mqtt_client import ExternalMQTTClient
+from .mqtt_client import ExternalMQTTClient, topics_overlap
 from .util.status import status_get
 from .const import (
     DOMAIN,
@@ -171,12 +171,50 @@ def _check_external_broker(hass: HomeAssistant, data: Dict[str, Any]) -> str | N
     return "invalid_auth" if return_code in (4, 5) else "cannot_connect"
 
 
+def _topic_overlaps_entry(
+    entries: Any,
+    broker_mode: str,
+    topic: str,
+    host: Any = None,
+    port: Any = None,
+    exclude_entry_id: str | None = None,
+) -> bool:
+    """Return True if one of the entries already receives messages for this topic.
+
+    Two entries listening to the same Pulse would feed it twice, whether the topics
+    are identical or one is a wildcard that covers the other. Only entries on the
+    same broker count: Home Assistant's MQTT, or an external broker with the same
+    host and port.
+    """
+    for entry in entries:
+        if entry.entry_id == exclude_entry_id or getattr(entry, "source", None) == "ignore":
+            continue
+        cfg = _effective_config(entry)
+        if cfg.get(CONF_BROKER_MODE, "homeassistant") != broker_mode:
+            continue
+        if broker_mode == "external" and (
+            str(cfg.get(CONF_HOST, "")).lower() != str(host).lower()
+            or cfg.get(CONF_PORT) != port
+        ):
+            continue
+        if topics_overlap(cfg.get(CONF_SUBSCRIBE, DEFAULT_TOPIC), topic):
+            return True
+    return False
+
+
 class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Initial configuration flow for the integration."""
     VERSION = 1
 
     _cached_step1: Dict[str, Any]
     _cached_ext: Dict[str, Any]
+
+    def _abort_if_topic_overlaps(
+        self, broker_mode: str, topic: str, host: str | None = None, port: Any = None
+    ) -> None:
+        """Abort if an entry on the same broker already receives messages for this topic."""
+        if _topic_overlaps_entry(self._async_current_entries(), broker_mode, topic, host, port):
+            raise AbortFlow("already_configured")
 
     def _show_user_form(
         self, user_input: Optional[Dict[str, Any]] = None, errors: Optional[Dict[str, str]] = None
@@ -218,9 +256,7 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if broker_mode == "homeassistant":
             # The same topic through the same broker would subscribe twice
-            self._async_abort_entries_match(
-                {CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: data[CONF_SUBSCRIBE]}
-            )
+            self._abort_if_topic_overlaps("homeassistant", data[CONF_SUBSCRIBE])
             if not await ha_mqtt.async_wait_for_mqtt_client(self.hass):
                 return self._show_user_form(user_input, {"base": "mqtt_unavailable"})
             return self.async_create_entry(title="Tibber Pulse MQTT (HA MQTT)", data=data)
@@ -253,12 +289,12 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is None:
             return self._show_external_broker_form()
 
-        self._async_abort_entries_match({
-            CONF_BROKER_MODE: "external",
-            CONF_SUBSCRIBE: self._cached_step1[CONF_SUBSCRIBE],
-            CONF_HOST: user_input[CONF_HOST],
-            CONF_PORT: user_input[CONF_PORT],
-        })
+        self._abort_if_topic_overlaps(
+            "external",
+            self._cached_step1[CONF_SUBSCRIBE],
+            host=user_input[CONF_HOST],
+            port=user_input[CONF_PORT],
+        )
 
         if user_input.get(CONF_TLS):
             self._cached_ext = user_input
@@ -319,6 +355,28 @@ class TibberLocalOptionsFlow(config_entries.OptionsFlow):
         """Return effective configuration for defaults."""
         return _effective_config(self.entry)
 
+    def _overlaps(self, broker_mode: str, topic: str, host: Any = None, port: Any = None) -> bool:
+        """True if another entry on the same broker already receives this topic."""
+        return _topic_overlaps_entry(
+            self.hass.config_entries.async_entries(DOMAIN),
+            broker_mode,
+            topic,
+            host,
+            port,
+            exclude_entry_id=self.entry.entry_id,
+        )
+
+    def _init_form(self, cfg: Dict[str, Any], errors: Optional[Dict[str, str]] = None) -> FlowResult:
+        schema = vol.Schema({
+            vol.Required(CONF_BROKER_MODE, default=cfg.get(CONF_BROKER_MODE, "homeassistant")): _broker_mode_selector(),
+            vol.Required(CONF_SUBSCRIBE, default=cfg.get(CONF_SUBSCRIBE, DEFAULT_TOPIC)): _text_selector(),
+            vol.Required(CONF_DEBUG_LOG_COMPONENT, default=cfg.get(CONF_DEBUG_LOG_COMPONENT, DEFAULT_DEBUG_LOG_COMPONENT)): _bool_toggle_selector(),
+            vol.Required(CONF_LOG_MISSED_BASE64, default=cfg.get(CONF_LOG_MISSED_BASE64, DEFAULT_LOG_MISSED_BASE64)): _bool_toggle_selector(),
+            vol.Required(CONF_LOG_OBIS, default=cfg.get(CONF_LOG_OBIS, DEFAULT_LOG_OBIS)): _bool_toggle_selector(),
+            vol.Required(CONF_SAVE_RAW_DATA, default=cfg.get(CONF_SAVE_RAW_DATA, DEFAULT_SAVE_RAW_DATA)): _bool_toggle_selector(),
+        })
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+
     async def async_step_init(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
         """Options step 1: broker mode + common + debug (always visible), with normalization."""
         cfg = self._cfg()
@@ -342,17 +400,12 @@ class TibberLocalOptionsFlow(config_entries.OptionsFlow):
             if self._step1_cache[CONF_BROKER_MODE] == "external":
                 return await self.async_step_external_broker_options()
 
+            if self._overlaps("homeassistant", self._step1_cache[CONF_SUBSCRIBE]):
+                return self._init_form({**cfg, **user_input}, {"base": "topic_overlap"})
+
             return self.async_create_entry(title="", data=self._step1_cache)
 
-        schema = vol.Schema({
-            vol.Required(CONF_BROKER_MODE, default=cfg.get(CONF_BROKER_MODE, "homeassistant")): _broker_mode_selector(),
-            vol.Required(CONF_SUBSCRIBE, default=cfg.get(CONF_SUBSCRIBE, DEFAULT_TOPIC)): _text_selector(),
-            vol.Required(CONF_DEBUG_LOG_COMPONENT, default=cfg.get(CONF_DEBUG_LOG_COMPONENT, DEFAULT_DEBUG_LOG_COMPONENT)): _bool_toggle_selector(),
-            vol.Required(CONF_LOG_MISSED_BASE64, default=cfg.get(CONF_LOG_MISSED_BASE64, DEFAULT_LOG_MISSED_BASE64)): _bool_toggle_selector(),
-            vol.Required(CONF_LOG_OBIS, default=cfg.get(CONF_LOG_OBIS, DEFAULT_LOG_OBIS)): _bool_toggle_selector(),
-            vol.Required(CONF_SAVE_RAW_DATA, default=cfg.get(CONF_SAVE_RAW_DATA, DEFAULT_SAVE_RAW_DATA)): _bool_toggle_selector(),
-        })
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self._init_form(cfg)
 
     async def async_step_external_broker_options(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
         """Options step 2: external broker details."""
@@ -367,6 +420,11 @@ class TibberLocalOptionsFlow(config_entries.OptionsFlow):
                 else:
                     user_input.pop(CONF_PASSWORD, None)
 
+            if self._overlaps(
+                "external", self._step1_cache[CONF_SUBSCRIBE], user_input[CONF_HOST], user_input[CONF_PORT]
+            ):
+                return self._external_broker_form({**cfg, **user_input}, {"base": "topic_overlap"})
+
             self._ext_cache = user_input
 
             if user_input.get(CONF_TLS):
@@ -375,6 +433,9 @@ class TibberLocalOptionsFlow(config_entries.OptionsFlow):
             options = {**self._step1_cache, **self._ext_cache}
             return self.async_create_entry(title="", data=options)
 
+        return self._external_broker_form(cfg)
+
+    def _external_broker_form(self, cfg: Dict[str, Any], errors: Optional[Dict[str, str]] = None) -> FlowResult:
         schema = vol.Schema({
             vol.Required(CONF_HOST, default=cfg.get(CONF_HOST, "")): _text_selector(),
             vol.Required(CONF_PORT, default=cfg.get(CONF_PORT, DEFAULT_PORT)): selector.NumberSelector(
@@ -385,7 +446,7 @@ class TibberLocalOptionsFlow(config_entries.OptionsFlow):
             vol.Optional(CONF_CLIENT_ID, default=cfg.get(CONF_CLIENT_ID, "")): _text_selector(),
             vol.Required(CONF_TLS, default=cfg.get(CONF_TLS, False)): _bool_toggle_selector(),
         })
-        return self.async_show_form(step_id="external_broker_options", data_schema=schema)
+        return self.async_show_form(step_id="external_broker_options", data_schema=schema, errors=errors)
 
     async def async_step_external_tls_options(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
         """Options step 3: TLS parameters for external broker."""

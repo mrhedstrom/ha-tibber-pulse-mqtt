@@ -49,10 +49,13 @@
       "mqtt_unavailable": "Home Assistantin MQTT-integraatiota ei ole otettu käyttöön tai se ei ole saatavilla. Ota se ensin käyttöön."
     },
     "abort": {
-      "already_configured": "Tämä MQTT-brokeri ja aihe on jo määritetty."
+      "already_configured": "Tämän MQTT-brokerin merkintä kuuntelee jo päällekkäistä aihetta, joten samat viestit vastaanotettaisiin kahdesti."
     }
   },
   "options": {
+    "error": {
+      "topic_overlap": "Toinen tämän MQTT-brokerin merkintä kuuntelee jo päällekkäistä aihetta, joten samat viestit vastaanotettaisiin kahdesti."
+    },
     "step": {
       "init": {
         "title": "Tibber Pulse MQTT - Asetukset",

@@ -49,10 +49,13 @@
       "mqtt_unavailable": "The MQTT integration of Home Assistant is not set up or not available. Set it up first."
     },
     "abort": {
-      "already_configured": "This MQTT broker and topic is already configured."
+      "already_configured": "An entry for this MQTT broker already listens to a topic that overlaps this one, so the same messages would be received twice."
     }
   },
   "options": {
+    "error": {
+      "topic_overlap": "Another entry for this MQTT broker already listens to a topic that overlaps this one, so the same messages would be received twice."
+    },
     "step": {
       "init": {
         "title": "Tibber Pulse MQTT - Options",

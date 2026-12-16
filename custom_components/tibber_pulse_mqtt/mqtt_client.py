@@ -86,6 +86,36 @@ def _compile_topic_regex(pattern: str) -> Pattern:
     return re.compile(regex_str)
 
 
+def topics_overlap(first: str, second: str) -> bool:
+    """Return True if some topic can match both subscription patterns.
+
+    Understands the standard wildcards ('+' and '#') and the embedded '+' this
+    integration supports. Two patterns that both have an embedded '+' in the same
+    level count as overlapping, since proving otherwise is not worth the effort.
+    """
+    levels_a = first.split('/')
+    levels_b = second.split('/')
+    for level_a, level_b in zip(levels_a, levels_b):
+        if level_a == '#' or level_b == '#':
+            return True
+        if level_a == '+' or level_b == '+' or level_a == level_b:
+            continue
+        plus_a = '+' in level_a
+        plus_b = '+' in level_b
+        if plus_a and plus_b:
+            continue
+        if plus_a and _compile_topic_regex(level_a).match(level_b):
+            continue
+        if plus_b and _compile_topic_regex(level_b).match(level_a):
+            continue
+        return False
+    if len(levels_a) == len(levels_b):
+        return True
+    longer = levels_a if len(levels_a) > len(levels_b) else levels_b
+    # 'a/#' also matches 'a', and a '#' right after the shorter pattern matches the rest
+    return longer[min(len(levels_a), len(levels_b))] == '#' and len(longer) == min(len(levels_a), len(levels_b)) + 1
+
+
 def _payload_to_bytes(payload) -> bytes:
     """Normalize payload to bytes."""
     return payload if isinstance(payload, (bytes, bytearray)) else str(payload).encode()

@@ -425,6 +425,7 @@ def make_options_flow(**data):
     )
     flow = TibberLocalConfigFlow.async_get_options_flow(entry)
     flow.hass = FakeHass()
+    flow.hass.config_entries = SimpleNamespace(async_entries=lambda *a, **k: [entry])
     return flow
 
 
@@ -477,3 +478,121 @@ def test_options_flow_without_tls_ends_after_the_broker_step_and_drops_an_unset_
     )
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert "password" not in result["data"]
+
+
+# ------------------------------ overlapping topics -----------------------------
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        ("tibber-pulse-+/publish", "tibber-pulse-12345/publish", True),
+        ("tibber-pulse-12345/publish", "tibber-pulse-+/publish", True),
+        ("tibber-pulse-+/publish", "tibber-pulse-+/publish", True),
+        ("+/publish", "tibber-pulse-12345/publish", True),
+        ("tibber/#", "tibber/pulse/publish", True),
+        ("tibber/#", "tibber", True),
+        ("tibber-pulse-12345/publish", "tibber-pulse-12345/publish", True),
+        ("tibber-pulse-12345/publish", "tibber-pulse-67890/publish", False),
+        ("tibber-pulse-+/publish", "other-12345/publish", False),
+        ("tibber-pulse-+/publish", "tibber-pulse-12345/update", False),
+        ("tibber/publish", "tibber/publish/extra", False),
+    ],
+)
+def test_topics_overlap(first, second, expected):
+    assert mqtt_client.topics_overlap(first, second) is expected
+    assert mqtt_client.topics_overlap(second, first) is expected
+
+
+def test_ha_mqtt_flow_aborts_when_a_wildcard_topic_already_covers_the_new_one(monkeypatch):
+    entries = [existing_entry(**{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "tibber-pulse-+/publish"})]
+    flow = make_flow(entries, monkeypatch=monkeypatch)
+    with pytest.raises(AbortFlow) as err:
+        run(flow.async_step_user(user_input(topic="tibber-pulse-12345/publish")))
+    assert err.value.reason == "already_configured"
+
+
+def test_ha_mqtt_flow_aborts_when_the_new_topic_covers_an_existing_one(monkeypatch):
+    entries = [existing_entry(**{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "tibber-pulse-12345/publish"})]
+    flow = make_flow(entries, monkeypatch=monkeypatch)
+    with pytest.raises(AbortFlow):
+        run(flow.async_step_user(user_input(topic="tibber-pulse-+/publish")))
+
+
+def test_ha_mqtt_flow_uses_options_when_comparing_topics(monkeypatch):
+    old = existing_entry(**{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "other/topic"})
+    old.options = {CONF_SUBSCRIBE: "tibber-pulse-+/publish"}
+    flow = make_flow([old], monkeypatch=monkeypatch)
+    with pytest.raises(AbortFlow):
+        run(flow.async_step_user(user_input(topic="tibber-pulse-12345/publish")))
+
+
+def test_overlap_is_only_checked_against_the_same_broker(monkeypatch):
+    entries = [
+        existing_entry(**{CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: "tibber-pulse-+/publish", CONF_HOST: "a", CONF_PORT: 1883})
+    ]
+    flow = make_flow(entries, monkeypatch=monkeypatch)
+    # Home Assistant's MQTT broker is a different broker than the external one
+    result = run(flow.async_step_user(user_input(topic="tibber-pulse-12345/publish")))
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    # Same mode but another host is another broker too
+    flow = make_flow(entries, monkeypatch=monkeypatch)
+    start_external(flow, "tibber-pulse-12345/publish")
+    result = run(flow.async_step_external_broker({**EXTERNAL, CONF_HOST: "b"}))
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    # Same host and port: overlap
+    flow = make_flow(entries, monkeypatch=monkeypatch)
+    start_external(flow, "tibber-pulse-12345/publish")
+    with pytest.raises(AbortFlow):
+        run(flow.async_step_external_broker({**EXTERNAL, CONF_HOST: "A"}))
+
+
+def options_flow_with_other_entry(other, **data):
+    flow = make_options_flow(**data)
+    flow.hass.config_entries = SimpleNamespace(async_entries=lambda *a, **k: [flow.entry, other])
+    return flow
+
+
+def test_options_flow_rejects_a_topic_that_overlaps_another_entry():
+    other = existing_entry(**{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "tibber-pulse-+/publish"})
+    other.entry_id = "other"
+    flow = options_flow_with_other_entry(other, **{CONF_SUBSCRIBE: "unrelated/topic"})
+    result = run(flow.async_step_init(user_input(topic="tibber-pulse-12345/publish")))
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "init"
+    assert result["errors"] == {"base": "topic_overlap"}
+    assert defaults(result)[CONF_SUBSCRIBE] == "tibber-pulse-12345/publish"  # the input is kept
+    # Another topic is accepted
+    result = run(flow.async_step_init(user_input(topic="somewhere/else")))
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+
+
+def test_options_flow_does_not_compare_an_entry_with_itself():
+    flow = options_flow_with_other_entry(
+        existing_entry(**{CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: "x", CONF_HOST: "h", CONF_PORT: 1}),
+        **{CONF_SUBSCRIBE: "tibber-pulse-+/publish"},
+    )
+    result = run(flow.async_step_init(user_input(topic="tibber-pulse-12345/publish")))
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+
+
+def test_options_flow_rejects_an_overlapping_topic_on_the_same_external_broker():
+    other = existing_entry(
+        **{CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: "tibber-pulse-+/publish", CONF_HOST: "broker.local", CONF_PORT: 1883}
+    )
+    other.entry_id = "other"
+    flow = options_flow_with_other_entry(other, **{CONF_HOST: "old.local", CONF_PORT: 1883})
+    assert run(flow.async_step_init(user_input("external", "tibber-pulse-12345/publish")))["step_id"] == "external_broker_options"
+    result = run(flow.async_step_external_broker_options({**EXTERNAL, "password": ""}))
+    assert result["step_id"] == "external_broker_options"
+    assert result["errors"] == {"base": "topic_overlap"}
+    assert defaults(result)[CONF_HOST] == "broker.local"
+    result = run(flow.async_step_external_broker_options({**EXTERNAL, CONF_HOST: "elsewhere.local", "password": ""}))
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+
+
+def test_ignored_entries_do_not_block_a_topic():
+    ignored = existing_entry()
+    ignored.source = "ignore"
+    flow = make_flow([ignored], monkeypatch=pytest.MonkeyPatch())
+    assert run(flow.async_step_user(user_input()))["type"] == FlowResultType.CREATE_ENTRY
