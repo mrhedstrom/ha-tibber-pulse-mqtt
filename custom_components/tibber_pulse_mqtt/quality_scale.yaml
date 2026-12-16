@@ -1,0 +1,140 @@
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: The integration does not provide any actions.
+  appropriate-polling:
+    status: exempt
+    comment: The integration is local push (MQTT) and does not poll.
+  brands:
+    status: done
+    comment: Local brand images are shipped in the brand folder of the integration.
+  common-modules:
+    status: done
+    comment: The hub is in coordinator.py and the shared base entity in entity.py.
+  config-flow-test-coverage:
+    status: done
+    comment: config_flow.py has 100 percent test coverage. It covers the user flow, the options flow and the forwarding subentry flow, including errors that can be recovered from.
+  config-flow: done
+  dependency-transparency:
+    status: done
+    comment: paho-mqtt and protobuf are open source, published on PyPI and built in public CI. The generated pulse_pb2.py in the protobuf folder comes from pulse.proto in this repository.
+  docs-actions:
+    status: exempt
+    comment: The integration does not provide any actions.
+  docs-conditions:
+    status: exempt
+    comment: The integration does not provide any conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration does not provide any triggers.
+  entity-event-setup:
+    status: done
+    comment: Sensors are updated by SensorManager and do not subscribe to events. The cloud entities subscribe in async_added_to_hass and unsubscribe with async_on_remove.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data:
+    status: done
+    comment: The hub is stored in ConfigEntry.runtime_data.
+  test-before-configure:
+    status: done
+    comment: The flow connects to an external broker and checks that the MQTT integration is available before it creates the entry.
+  test-before-setup:
+    status: done
+    comment: Setup raises ConfigEntryNotReady or ConfigEntryError when HA MQTT or the external broker cannot be used.
+  unique-config-entry:
+    status: done
+    comment: The flow aborts with already_configured for the same broker mode, topic and broker address.
+
+  # Silver
+  action-exceptions:
+    status: exempt
+    comment: The integration does not provide any actions.
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: todo
+    comment: Verify that every options-flow field is described in the README.
+  docs-installation-parameters:
+    status: todo
+    comment: Verify that every config-flow field is described in the README.
+  entity-unavailable:
+    status: todo
+    comment: Sensors do not become unavailable when the broker connection is lost or a Pulse stops publishing.
+  integration-owner: done
+  log-when-unavailable:
+    status: todo
+    comment: Connection loss and recovery of the external broker are not logged once per transition.
+  parallel-updates:
+    status: todo
+    comment: PARALLEL_UPDATES is not set in sensor.py and switch.py.
+  reauthentication-flow:
+    status: todo
+    comment: The external broker can require username and password, so a reauth flow applies.
+  test-coverage:
+    status: todo
+    comment: Coverage is not measured in CI. It must be above 95 percent for every module.
+
+  # Gold
+  devices: done
+  diagnostics:
+    status: todo
+    comment: There is no diagnostics.py platform with async_get_config_entry_diagnostics and redaction.
+  discovery:
+    status: exempt
+    comment: Pulses are not discoverable on the network. They are announced by the STATUS message on MQTT and offered through Repairs.
+  discovery-update-info:
+    status: exempt
+    comment: The integration connects to a broker, not to a device address that can change.
+  docs-data-update:
+    status: todo
+    comment: The README does not yet explain how and when data is updated (push over MQTT).
+  docs-examples:
+    status: todo
+    comment: The README has no automation examples yet.
+  docs-known-limitations:
+    status: todo
+    comment: The README has no list of known limitations yet.
+  docs-supported-devices:
+    status: todo
+    comment: The README should list tested Pulse variants and meters, and what is unsupported.
+  docs-supported-functions:
+    status: todo
+    comment: The README does not yet describe the sensors, the switch and the other entities.
+  docs-troubleshooting:
+    status: todo
+    comment: The README has troubleshooting for Tibber Cloud forwarding only.
+  docs-use-cases:
+    status: todo
+    comment: The README does not yet describe what the integration can be used for.
+  dynamic-devices: done
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations:
+    status: todo
+    comment: Errors are raised as plain ValueError and ConnectionError without translation keys.
+  icon-translations:
+    status: todo
+    comment: There is no icons.json.
+  reconfiguration-flow:
+    status: todo
+    comment: Only the forwarding subentry can be reconfigured. The hub entry has no async_step_reconfigure.
+  repair-issues: done
+  stale-devices:
+    status: todo
+    comment: Devices cannot be removed by the user (no async_remove_config_entry_device).
+
+  # Platinum
+  async-dependency:
+    status: todo
+    comment: paho-mqtt is thread based and runs in its own thread.
+  inject-websession:
+    status: exempt
+    comment: The integration does not use HTTP or a web session.
+  strict-typing:
+    status: todo
+    comment: The code is not checked with strict mypy.
