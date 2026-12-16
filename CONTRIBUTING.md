@@ -13,3 +13,13 @@ CLAUDE.md contains project-specific information about:
 - DLMS/COSEM parsing
 - Raw capture workflows
 - Testing requirements
+
+## Validating with hassfest
+
+CI runs Home Assistant's hassfest on every push. To run it locally without Docker:
+
+```
+python scripts/run_hassfest.py
+```
+
+It checks the integration as a custom integration, and checks the rules in `quality_scale.yaml` for tier bronze, which hassfest skips for custom integrations. Use `--tier silver` to check another tier. The first run downloads the parts of Home Assistant Core it needs into `.hassfest/` (ignored by git), which takes a few minutes.

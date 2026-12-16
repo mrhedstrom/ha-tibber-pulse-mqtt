@@ -194,6 +194,10 @@ After restarting Home Assistant and configured pulse to send mqtt to local broke
 No YAML configuration is required.
 All configuration is done through the Home Assistant user interface.
 
+When you use **Home Assistant MQTT**, the MQTT integration must already be set up. When you use an **External MQTT** broker, the integration connects to the broker once before it saves the settings, so a wrong host, port, TLS setting or password is shown in the dialog instead of failing later. The same broker cannot be added twice with topics that overlap, for example `tibber-pulse-+/publish` together with `tibber-pulse-12345/publish`, because every message would arrive twice. The same applies when you change the topic in the options. To listen to another, separate topic, add a second entry with that topic.
+
+If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is retried automatically until it works.
+
 ## Forward data to Tibber Cloud
 To keep full Tibber functionality — the Tibber app, firmware updates and Tibber cloud–based features such as load balancing for EV chargers — the Pulse must keep communicating with Tibber Cloud (AWS IoT). The integration does this for you. It connects to Tibber Cloud once per Pulse, forwards what the Pulse publishes locally, and delivers messages from Tibber Cloud (such as firmware updates and remote control) back to the Pulse. No broker bridge is needed, and it works with any MQTT broker (Mosquitto, EMQX, HiveMQ and others).
 
@@ -269,6 +273,13 @@ Delete the forwarding for the Pulse on the integration page. The Pulse keeps wor
 | The Pulse is not in the list | The Pulse must have sent a STATUS message since Home Assistant was last restarted. Wait for the next one, and check that the Pulse publishes to your local broker. |
 | Could not connect when saving | Check the address (mqtt_url), the port (mqtt_port) and the internet connection of Home Assistant. |
 | No data in the Tibber app | Wait a few minutes and check that the Tibber Cloud connection sensor says `connected` and the switch is on. |
+
+## Uninstall
+1. Go to Settings → Devices & Services and open **Tibber Pulse MQTT**.
+2. Open the menu (⋮) of the integration entry and choose **Delete**. This stops the MQTT subscription and any Tibber Cloud forwarding, and removes the forwarding switch settings. The devices and sensors are removed with the entry. Stored Tibber Cloud certificates are deleted the next time Home Assistant starts.
+3. If you used the Tibber Cloud forwarding, the Pulse is no longer connected to Tibber Cloud afterwards, so the Tibber app and firmware updates stop. Delete only the forwarding, see [Removing the forwarding](#removing-the-forwarding), if you want to keep the integration.
+4. To also remove the downloaded files, open **Marketplace**, find **Tibber Pulse MQTT**, open its menu (⋮) and choose **Remove**, then restart Home Assistant. The integration must be deleted first (step 2).
+5. Raw captures you saved stay in `www/tibber_pulse_mqtt/raw/` in your configuration folder until you delete them.
 
 ## Sharing raw device data
 

@@ -114,8 +114,9 @@ def make_flow(flow_class, tmp_path, env, hub, subentries=(), data=None, issue_id
         subentries={s.subentry_id: s for s in subentries},
         get_subentries_of_type=lambda subentry_type: subentries,
     )
+    if hub is not None:
+        entry.runtime_data = hub
     hass = FakeHass(tmp_path)
-    hass.data = {DOMAIN: {ENTRY_ID: hub}} if hub is not None else {}
     added = []
     hass.config_entries = SimpleNamespace(
         async_get_entry=lambda entry_id: entry if with_entry and entry_id == ENTRY_ID else None,
@@ -309,7 +310,7 @@ def test_what_the_user_typed_is_kept_when_the_form_is_shown_again(tmp_path, env)
     assert suggested == {"certificate": "garbage", "private_key": "also garbage"}
 
 
-@pytest.mark.parametrize("case", ["no-hub", "no-subentry", "no-entry"])
+@pytest.mark.parametrize("case", ["no-hub", "no-subentry"])
 def test_certificate_flow_aborts_when_the_forwarding_is_gone(tmp_path, env, case):
     flow = make_flow(
         CloudCertificateRepairFlow,
@@ -480,17 +481,36 @@ def test_a_pulse_that_got_forwarding_in_the_meantime_closes_the_offer(tmp_path, 
     assert env.issues.ids == []
 
 
-@pytest.mark.parametrize("case", ["no-hub", "no-entry"])
-def test_discovered_pulse_flow_aborts_without_the_integration(tmp_path, env, case):
-    flow = setup_flow(
-        tmp_path,
-        env,
-        hub=RepairHub(),
-        with_entry=case != "no-entry",
-    )
-    if case == "no-hub":
-        flow.hass.data = {}
+def test_discovered_pulse_flow_aborts_when_the_integration_is_not_running(tmp_path, env):
+    flow = setup_flow(tmp_path, env, hub=RepairHub())
+    delattr(flow.hass.config_entries.async_get_entry(ENTRY_ID), "runtime_data")
     assert run(flow.async_step_init())["reason"] == "entry_not_loaded"
+
+
+# ------------------------ the hub of an issue has been removed ------------------------
+
+
+def test_the_discovered_pulse_offer_closes_itself_when_its_hub_is_gone(tmp_path, env):
+    flow = setup_flow(tmp_path, env, with_entry=False)
+    raise_issue(env, DISCOVERED_ISSUE)
+    result = run(flow.async_step_init(DISCOVERED_DATA))
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert env.issues.ids == []
+
+
+@pytest.mark.parametrize(
+    ("flow_class", "issue_id", "step"),
+    [
+        (CloudCertificateRepairFlow, CERT_ISSUE, "credentials"),
+        (CloudConnectionRepairFlow, UNSTABLE_ISSUE, "confirm"),
+    ],
+)
+def test_forwarding_repairs_close_themselves_when_their_hub_is_gone(tmp_path, env, flow_class, issue_id, step):
+    flow = make_flow(flow_class, tmp_path, env, None, issue_id=issue_id, with_entry=False)
+    raise_issue(env, issue_id)
+    result = run(getattr(flow, f"async_step_{step}")({}))
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert env.issues.ids == []
 
 
 # ------------------ regression: Home Assistant starts a fix flow with the issue data ------------------

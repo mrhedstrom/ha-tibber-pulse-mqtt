@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import logging
+import ssl
 from datetime import datetime, timedelta
 from typing import Callable
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
@@ -23,6 +25,7 @@ from .cloud_forwarder import (
 from .cloud_issues import (
     CloudIssueReporter,
     async_clear_pulse_discovered,
+    async_remove_orphaned_issues,
     async_remove_stale_issues,
     async_report_pulse_discovered,
 )
@@ -60,23 +63,38 @@ class TibberLocalHub:
             await self._ha_mqtt.async_subscribe(topic, self._on_mqtt_message)
             _LOGGER.info("Tibber Pulse MQTT listening via HA MQTT on %s", topic)
         else:
-            self._ext_mqtt = ExternalMQTTClient(
-                hass=self.hass,
-                host=self.cfg.get(CONF_HOST, "127.0.0.1"),
-                port=self.cfg.get(CONF_PORT, DEFAULT_PORT),
-                topic=topic,
-                cb=self._on_mqtt_message,
-                username=self.cfg.get(CONF_USERNAME),
-                password=self.cfg.get(CONF_PASSWORD),
-                client_id=self.cfg.get(CONF_CLIENT_ID),
-                tls=self.cfg.get(CONF_TLS, False),
-                cafile=self.cfg.get(CONF_CAFILE),
-                certfile=self.cfg.get(CONF_CERTFILE),
-                keyfile=self.cfg.get(CONF_KEYFILE),
-                tls_insecure=self.cfg.get(CONF_TLS_INSECURE, False),
-                tls_version=self.cfg.get(CONF_TLS_VERSION, "tlsv1.2")
-            )
-            await self.hass.async_add_executor_job(self._ext_mqtt.start)
+            def _connect() -> ExternalMQTTClient:
+                """Build (reads TLS files) and start the client; blocking, so run in the executor."""
+                client = ExternalMQTTClient(
+                    hass=self.hass,
+                    host=self.cfg.get(CONF_HOST, "127.0.0.1"),
+                    port=self.cfg.get(CONF_PORT, DEFAULT_PORT),
+                    topic=topic,
+                    cb=self._on_mqtt_message,
+                    username=self.cfg.get(CONF_USERNAME),
+                    password=self.cfg.get(CONF_PASSWORD),
+                    client_id=self.cfg.get(CONF_CLIENT_ID),
+                    tls=self.cfg.get(CONF_TLS, False),
+                    cafile=self.cfg.get(CONF_CAFILE),
+                    certfile=self.cfg.get(CONF_CERTFILE),
+                    keyfile=self.cfg.get(CONF_KEYFILE),
+                    tls_insecure=self.cfg.get(CONF_TLS_INSECURE, False),
+                    tls_version=self.cfg.get(CONF_TLS_VERSION, "tlsv1.2")
+                )
+                client.start()
+                return client
+
+            try:
+                self._ext_mqtt = await self.hass.async_add_executor_job(_connect)
+            except ValueError as err:
+                raise ConfigEntryError(f"Invalid external MQTT broker settings: {err}") from err
+            except ssl.SSLError as err:
+                raise ConfigEntryError(f"External MQTT broker TLS error: {err}") from err
+            except OSError as err:
+                raise ConfigEntryNotReady(
+                    f"Cannot connect to the external MQTT broker at "
+                    f"{self.cfg.get(CONF_HOST, '127.0.0.1')}:{self.cfg.get(CONF_PORT, DEFAULT_PORT)}: {err}"
+                ) from err
             _LOGGER.info(
                 "Tibber Pulse MQTT listening via External MQTT on %s:%s topic=%s",
                 self.cfg.get(CONF_HOST, "127.0.0.1"),
@@ -119,6 +137,7 @@ class TibberLocalHub:
             remove_orphaned_credentials, credentials_root(self.hass.config.path), in_use
         )
         async_remove_stale_issues(self.hass, self.entry)
+        async_remove_orphaned_issues(self.hass)
 
         stored = await self._cloud_store.async_load() or {}
         self._cloud_disabled = set(stored.get("disabled", []))

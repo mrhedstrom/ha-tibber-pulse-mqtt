@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.tibber_pulse_mqtt.const import DOMAIN
 from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher
 from custom_components.tibber_pulse_mqtt.parsers.pulse_debug import parse_pulse_debug_text
 from tests.test_raw_fixtures import (
@@ -58,11 +57,12 @@ def test_pulse_debug_text_allows_trailing_line_ending():
 
 def _make_dispatcher(tmp_path):
     sensor_manager = RecordingSensorManager()
-    entry = SimpleNamespace(entry_id="fixture", data={}, options={})
+    entry = SimpleNamespace(
+        entry_id="fixture", data={}, options={}, runtime_data=SimpleNamespace(sensor_manager=sensor_manager)
+    )
     hass = SimpleNamespace(
         config=SimpleNamespace(path=lambda *parts: str(tmp_path.joinpath(*parts))),
         loop=ImmediateLoop(),
-        data={DOMAIN: {"fixture": SimpleNamespace(sensor_manager=sensor_manager)}},
     )
     return TibberDispatcher(hass, entry), sensor_manager
 

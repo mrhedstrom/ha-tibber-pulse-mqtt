@@ -42,9 +42,20 @@
           "tls_insecure": "Unsicheres TLS zulassen (Verifizierung überspringen)"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum MQTT-Broker fehlgeschlagen. Prüfe Host, Port und TLS-Einstellungen.",
+      "invalid_auth": "Der MQTT-Broker hat den Benutzernamen oder das Passwort abgelehnt.",
+      "mqtt_unavailable": "Die MQTT-Integration von Home Assistant ist nicht eingerichtet oder nicht verfügbar. Richte sie zuerst ein."
+    },
+    "abort": {
+      "already_configured": "Ein Eintrag für diesen MQTT-Broker hört bereits ein überschneidendes Topic ab, sodass dieselben Nachrichten doppelt empfangen würden."
     }
   },
   "options": {
+    "error": {
+      "topic_overlap": "Ein anderer Eintrag für diesen MQTT-Broker hört bereits ein überschneidendes Topic ab, sodass dieselben Nachrichten doppelt empfangen würden."
+    },
     "step": {
       "init": {
         "title": "Tibber Pulse MQTT – Optionen",

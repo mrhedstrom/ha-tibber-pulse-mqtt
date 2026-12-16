@@ -221,3 +221,6 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# hassfest cache (scripts/run_hassfest.py)
+.hassfest/

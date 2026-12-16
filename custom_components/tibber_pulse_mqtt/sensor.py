@@ -19,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
 from .const import CLOUD_STATES, DOMAIN, SUBENTRY_TYPE_CLOUD_FORWARDING
+from .entity import TibberPulseEntity, pulse_device_identifiers
 from .util.status import filter_status, status_get
 from .obis.full_db import (
     MBUS_FALLBACK_ATTRIBUTE_KEY,
@@ -179,7 +180,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback
 ):
     """Home Assistant platform bootstrap for Tibber Local sensors."""
-    hub = hass.data[DOMAIN][entry.entry_id]
+    hub = entry.runtime_data
     manager = SensorManager(hass, entry, async_add_entities)
     hub.sensor_manager = manager
 
@@ -196,7 +197,7 @@ async def async_unload_entry(
     entry: ConfigEntry
 ):
     """Platform-level unload hook (optional). Entities are handled by HA."""
-    hub = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    hub = getattr(entry, "runtime_data", None)
     if hub and hasattr(hub, "sensor_manager"):
         # Nothing to explicitly unload in SensorManager right now
         pass
@@ -231,6 +232,9 @@ class SensorManager:
         self._creating: set[str] = set()
         self._create_lock = asyncio.Lock()
 
+        # Pulses another entry already owns the sensors of (warned about once each)
+        self._foreign_pulses: set[str] = set()
+
 
     def set_obis_units(self, units_map: dict[str, str] | None):
         """Set last-seen raw unit mapping per OBIS code (used for conversion)."""
@@ -252,6 +256,35 @@ class SensorManager:
             ent = self._entities.get(_unique_id_for_obis(dev_id, obis_code))
             if ent is not None:
                 ent.set_events(events)
+
+    def has_entity(self, unique_id: str) -> bool:
+        """True if this manager has created the sensor with this unique ID."""
+        return unique_id in self._entities
+
+    def _owned_by_other_entry(self, unique_id: str, registered_entity_id: str | None) -> bool:
+        """True if a sensor with this unique ID belongs to another config entry.
+
+        That happens when two entries receive the same Pulse, for example Home
+        Assistant MQTT and an external broker that is the same broker. The sensors
+        of the entry that got there first stay; Home Assistant would otherwise log an
+        error for every sensor of the second one.
+        """
+        own_id = getattr(self.entry, "entry_id", None)
+        if registered_entity_id:
+            registered = er.async_get(self.hass).async_get(registered_entity_id)
+            owner = registered.config_entry_id if registered else None
+            if owner and owner != own_id:
+                return True
+        config_entries = getattr(self.hass, "config_entries", None)
+        if config_entries is None:
+            return False
+        for other in config_entries.async_entries(DOMAIN):
+            if other.entry_id == own_id:
+                continue
+            manager = getattr(getattr(other, "runtime_data", None), "sensor_manager", None)
+            if manager is not None and manager.has_entity(unique_id):
+                return True
+        return False
 
     async def add_or_update(
         self,
@@ -310,6 +343,19 @@ class SensorManager:
 
         # Runtime instance lookup
         ent = self._entities.get(unique_id)
+
+        if ent is None and self._owned_by_other_entry(unique_id, er_entry_entity_id):
+            if dev_id not in self._foreign_pulses:
+                self._foreign_pulses.add(dev_id)
+                _LOGGER.warning(
+                    "Pulse %s is already received by another Tibber Pulse MQTT entry, so this "
+                    "entry (%s) does not create its sensors. Two entries listen to the same "
+                    "Pulse, for example Home Assistant MQTT and an external broker that is "
+                    "the same broker. Remove or change one of them.",
+                    dev_id,
+                    getattr(self.entry, "title", None) or getattr(self.entry, "entry_id", "?"),
+                )
+            return
 
         # Target unit from entity meta or OBIS database
         target_unit = ent.meta.get("unit") if ent else meta.get("unit")
@@ -396,8 +442,7 @@ class SensorManager:
                 ent.set_meter_id(meter_id)
 
 
-class TibberSensor(SensorEntity):
-    _attr_should_poll = False
+class TibberSensor(TibberPulseEntity, SensorEntity):
     _unrecorded_attributes = _attr_unrecorded_attributes = _UNRECORDED_ATTRIBUTES
 
     def __init__(
@@ -414,7 +459,6 @@ class TibberSensor(SensorEntity):
         events: list[Dict[str, Any]] | None = None,
     ):
         self._attr_unique_id = unique_id
-        self.has_entity_name = True
         self._attr_translation_key = translation_key or _translation_key_for_obis(obis_code)
         if translation_placeholders:
             self._attr_translation_placeholders = translation_placeholders
@@ -453,7 +497,7 @@ class TibberSensor(SensorEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return info for the parent device (keyed by pulse_id)."""
-        identifiers = {(f"tibber_pulse_{self._dev_id}",)}
+        identifiers = pulse_device_identifiers(self._dev_id)
 
         model = status_get(self._status, "hwmodel", "product") or "Pulse"
         sw = status_get(self._status, "Build")

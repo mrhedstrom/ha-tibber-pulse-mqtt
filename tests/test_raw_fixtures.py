@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.tibber_pulse_mqtt.const import CONF_SAVE_RAW_DATA, DOMAIN
+from custom_components.tibber_pulse_mqtt.const import CONF_SAVE_RAW_DATA
 from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES
 from custom_components.tibber_pulse_mqtt.sensor import _unique_id_for_obis
@@ -105,11 +105,12 @@ def _order_fixture_records(records, status_first):
 
 def _replay_fixture(raw_file, tmp_path, records=None, dispatcher_out=None, on_pulse_discovered=None):
     sensor_manager = RecordingSensorManager()
-    entry = SimpleNamespace(entry_id="fixture", data={}, options={})
+    entry = SimpleNamespace(
+        entry_id="fixture", data={}, options={}, runtime_data=SimpleNamespace(sensor_manager=sensor_manager)
+    )
     hass = SimpleNamespace(
         config=SimpleNamespace(path=lambda *parts: str(tmp_path.joinpath(*parts))),
         loop=ImmediateLoop(),
-        data={DOMAIN: {"fixture": SimpleNamespace(sensor_manager=sensor_manager)}},
     )
     dispatcher = TibberDispatcher(hass, entry)
     if dispatcher_out is not None:
@@ -261,8 +262,10 @@ def test_dispatcher_captures_unrecognized_data_messages(tmp_path):
 def test_apply_obis_schedules_all_sensor_manager_calls_thread_safely():
     loop = ThreadSafeTestLoop()
     sensor_manager = RecordingSensorManager()
-    entry = SimpleNamespace(entry_id="fixture", data={}, options={})
-    hass = SimpleNamespace(loop=loop, data={DOMAIN: {"fixture": SimpleNamespace(sensor_manager=sensor_manager)}})
+    entry = SimpleNamespace(
+        entry_id="fixture", data={}, options={}, runtime_data=SimpleNamespace(sensor_manager=sensor_manager)
+    )
+    hass = SimpleNamespace(loop=loop)
     dispatcher = TibberDispatcher(hass, entry)
     obis = {
         "0-0:96.1.1": "meter-serial",

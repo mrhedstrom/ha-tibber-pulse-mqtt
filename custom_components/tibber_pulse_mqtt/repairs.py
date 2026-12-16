@@ -189,7 +189,8 @@ class CapturedMeterRepairFlow(RepairsFlow):
                 data={},
             )
 
-        hub = self.hass.data[DOMAIN].get(entry_id)
+        entry = self.hass.config_entries.async_get_entry(entry_id)
+        hub = getattr(entry, "runtime_data", None)
 
         if hub is None:
             raise HomeAssistantError(
@@ -228,7 +229,7 @@ class _CloudRepairFlow(_IgnorableRepairFlow):
         self.data = data or {}
 
     def _hub(self):
-        return self.hass.data.get(DOMAIN, {}).get(self.data.get("entry_id"))
+        return getattr(self._entry(), "runtime_data", None)
 
     def _entry(self):
         return self.hass.config_entries.async_get_entry(self.data.get("entry_id"))
@@ -240,6 +241,12 @@ class _CloudRepairFlow(_IgnorableRepairFlow):
     def _finish(self):
         ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
         return self.async_create_entry(title="", data={})
+
+    def _finish_if_entry_removed(self) -> FlowResult | None:
+        """Close the issue when its hub entry has been removed; nothing is left to fix."""
+        if self._entry() is None:
+            return self._finish()
+        return None
 
 
 class CloudCertificateRepairFlow(_CloudRepairFlow):
@@ -259,6 +266,8 @@ class CloudCertificateRepairFlow(_CloudRepairFlow):
         return await self.async_step_credentials()
 
     async def async_step_credentials(self, user_input=None) -> FlowResult:
+        if (finished := self._finish_if_entry_removed()) is not None:
+            return finished
         hub, subentry = self._hub(), self._subentry()
         if hub is None or subentry is None:
             return self.async_abort(reason="entry_not_loaded")
@@ -300,6 +309,8 @@ class CloudConnectionRepairFlow(_CloudRepairFlow):
         if user_input is None:
             return self.async_show_form(step_id="confirm")
 
+        if (finished := self._finish_if_entry_removed()) is not None:
+            return finished
         hub = self._hub()
         if hub is None:
             return self.async_abort(reason="entry_not_loaded")
@@ -312,8 +323,10 @@ class CloudSetupRepairFlow(_CloudRepairFlow):
 
     def _abort_unless_ready(self) -> FlowResult | None:
         """Abort when the integration is not loaded or the Pulse is already forwarded."""
+        if (finished := self._finish_if_entry_removed()) is not None:
+            return finished
         entry = self._entry()
-        if entry is None or self._hub() is None:
+        if self._hub() is None:
             return self.async_abort(reason="entry_not_loaded")
         if any(
             subentry.unique_id == self.data["pulse_id"]

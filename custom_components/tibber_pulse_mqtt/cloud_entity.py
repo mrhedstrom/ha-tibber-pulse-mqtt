@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity import DeviceInfo, Entity
+from homeassistant.helpers.entity import DeviceInfo
 
 from .const import CONF_PULSE_ID, SUBENTRY_TYPE_CLOUD_FORWARDING
+from .entity import TibberPulseEntity, pulse_device_identifiers
 from .util.status import status_get
 
 # unique_id suffix of the entities each platform adds for a forwarding
@@ -39,11 +40,8 @@ def async_remove_stale_cloud_entities(hass, entry, domain: str) -> None:
             registry.async_remove(registered.entity_id)
 
 
-class TibberCloudEntity(Entity):
+class TibberCloudEntity(TibberPulseEntity):
     """Entity of one Pulse's Tibber Cloud forwarding, attached to the Pulse device."""
-
-    _attr_has_entity_name = True
-    _attr_should_poll = False
 
     def __init__(self, hub, subentry) -> None:
         self._hub = hub
@@ -56,7 +54,7 @@ class TibberCloudEntity(Entity):
         Model, name and software version are only sent once the STATUS message is known,
         so this entity never overwrites what the OBIS sensors have set.
         """
-        identifiers = {(f"tibber_pulse_{self._pulse_id}",)}
+        identifiers = pulse_device_identifiers(self._pulse_id)
         status = self._hub.dispatcher.discovered_pulses.get(self._pulse_id, {}).get("status") or {}
         model = status_get(status, "hwmodel", "product")
         if not model:

@@ -42,9 +42,20 @@
           "tls_insecure": "Tillåt osäker TLS (hoppa över verifiering)"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "Det gick inte att ansluta till MQTT-brokern. Kontrollera värd, port och TLS-inställningar.",
+      "invalid_auth": "MQTT-brokern nekade användarnamnet eller lösenordet.",
+      "mqtt_unavailable": "MQTT-integrationen i Home Assistant är inte konfigurerad eller inte tillgänglig. Konfigurera den först."
+    },
+    "abort": {
+      "already_configured": "En post för den här MQTT-brokern lyssnar redan på ett ämne som överlappar detta, så samma meddelanden skulle tas emot två gånger."
     }
   },
   "options": {
+    "error": {
+      "topic_overlap": "En annan post för den här MQTT-brokern lyssnar redan på ett ämne som överlappar detta, så samma meddelanden skulle tas emot två gånger."
+    },
     "step": {
       "init": {
         "title": "Tibber Pulse MQTT - Alternativ",

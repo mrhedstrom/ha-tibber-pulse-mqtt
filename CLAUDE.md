@@ -11,6 +11,7 @@ Targets Home Assistant Core, Home Assistant OS and HACS installations.
 - Run all tests: `pytest`
 - Run one file: `pytest tests/test_file.py`
 - Show stdout: `pytest -s`
+- Run hassfest and the `quality_scale.yaml` rules locally (no Docker): `python scripts/run_hassfest.py` (`--tier silver` to check another tier). The first run downloads Core into `.hassfest/`.
 
 ## Critical Rules
 

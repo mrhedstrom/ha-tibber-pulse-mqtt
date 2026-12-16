@@ -461,7 +461,10 @@ class TestRecorderStateDeduplication:
 
     def test_registered_entity_has_state_set_before_async_add_entities(self, monkeypatch):
         """Entities already in the Entity Registry must have state populated before async_add_entities runs."""
-        registry = SimpleNamespace(async_get_entity_id=lambda *args: f"sensor.{IMPORT_UID}")
+        registry = SimpleNamespace(
+            async_get_entity_id=lambda *args: f"sensor.{IMPORT_UID}",
+            async_get=lambda entity_id: SimpleNamespace(config_entry_id=None),
+        )
         monkeypatch.setattr(sensor_module.er, "async_get", lambda hass: registry)
 
         async def _run():
@@ -691,3 +694,87 @@ class TestCurrentTariff:
             assert manager._entities[TARIFF_UID].native_value == 2
 
         asyncio.run(_run())
+
+
+# ---------------------------------------------------------------------------
+# 4. Two entries receiving the same Pulse
+# ---------------------------------------------------------------------------
+
+
+class TestSecondEntryForTheSamePulse:
+    """A second entry must not create sensors the first one already owns."""
+
+    @pytest.fixture(autouse=True)
+    def _mock_helpers(self, monkeypatch):
+        self.registry_owner = None
+        registry = SimpleNamespace(
+            async_get_entity_id=lambda *args: "sensor.x" if self.registry_owner else None,
+            async_get=lambda entity_id: SimpleNamespace(config_entry_id=self.registry_owner),
+        )
+        monkeypatch.setattr(sensor_module.er, "async_get", lambda hass: registry)
+        monkeypatch.setattr(
+            sensor_module,
+            "async_generate_entity_id",
+            lambda entity_id_format, name, hass: entity_id_format.format(name),
+        )
+
+    def _managers(self):
+        first_entry = SimpleNamespace(entry_id="first", title="first")
+        second_entry = SimpleNamespace(entry_id="second", title="second")
+        entries = [first_entry, second_entry]
+        hass = SimpleNamespace(
+            config_entries=SimpleNamespace(async_entries=lambda domain: entries),
+            states=SimpleNamespace(async_available=lambda entity_id: True),
+        )
+        first_added, second_added = [], []
+        first = SensorManager(hass, first_entry, first_added.extend)
+        second = SensorManager(hass, second_entry, second_added.extend)
+        first_entry.runtime_data = SimpleNamespace(sensor_manager=first)
+        second_entry.runtime_data = SimpleNamespace(sensor_manager=second)
+        for manager in (first, second):
+            manager.set_obis_units({"1-0:1.8.0": "kWh"})
+        return first, second, first_added, second_added
+
+    def test_the_second_entry_skips_sensors_the_first_has_created(self, caplog):
+        async def _run():
+            first, second, first_added, second_added = self._managers()
+            await first.add_or_update(DEV, "1-0:1.8.0", 1.0, {})
+            await second.add_or_update(DEV, "1-0:1.8.0", 1.0, {})
+            await second.add_or_update(DEV, "1-0:1.8.0", 2.0, {})
+            return first_added, second_added
+
+        first_added, second_added = asyncio.run(_run())
+        assert len(first_added) == 1
+        assert second_added == []
+        warnings = [r for r in caplog.records if "already received by another" in r.getMessage()]
+        assert len(warnings) == 1, "one warning per Pulse, not one per message"
+
+    def test_the_first_entry_keeps_updating_its_sensor(self):
+        async def _run():
+            first, second, *_ = self._managers()
+            await first.add_or_update(DEV, "1-0:1.8.0", 1.0, {})
+            await second.add_or_update(DEV, "1-0:1.8.0", 5.0, {})
+            await first.add_or_update(DEV, "1-0:1.8.0", 2.0, {})
+            return first._entities[IMPORT_UID].native_value
+
+        assert asyncio.run(_run()) == pytest.approx(2000.0)
+
+    def test_a_sensor_registered_to_another_entry_is_not_taken_over(self):
+        """After a restart the registry, not a live manager, says who owns it."""
+
+        async def _run():
+            first, second, first_added, second_added = self._managers()
+            self.registry_owner = "first"
+            await second.add_or_update(DEV, "1-0:1.8.0", 1.0, {})
+            return second_added
+
+        assert asyncio.run(_run()) == []
+
+    def test_an_entry_recreates_its_own_registered_sensor(self):
+        async def _run():
+            first, second, first_added, second_added = self._managers()
+            self.registry_owner = "second"
+            await second.add_or_update(DEV, "1-0:1.8.0", 1.0, {})
+            return second_added
+
+        assert len(asyncio.run(_run())) == 1

@@ -17,7 +17,7 @@ except ImportError:
     def callback(func):
         return func
 
-from .const import DOMAIN, CONF_LOG_MISSED_BASE64, CONF_LOG_OBIS
+from .const import CONF_LOG_MISSED_BASE64, CONF_LOG_OBIS
 
 try:
     from .protobuf import pulse_pb2
@@ -133,12 +133,11 @@ class TibberDispatcher:
     # ----------------------------- SensorManager helpers -----------------------
 
     def _sensor_manager_ready(self) -> bool:
-        hub = self.hass.data.get(DOMAIN, {}).get(self.entry.entry_id)
+        hub = getattr(self.entry, "runtime_data", None)
         return bool(hub and getattr(hub, "sensor_manager", None))
 
     def _get_sensor_manager(self):
-        hub = self.hass.data[DOMAIN][self.entry.entry_id]
-        return hub.sensor_manager
+        return self.entry.runtime_data.sensor_manager
 
     # ------------------------------- MQTT layer --------------------------------
 

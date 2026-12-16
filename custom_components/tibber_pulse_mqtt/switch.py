@@ -12,7 +12,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
-from .const import DOMAIN, SUBENTRY_TYPE_CLOUD_FORWARDING
+from .const import SUBENTRY_TYPE_CLOUD_FORWARDING
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add one forwarding switch per Tibber Cloud forwarding."""
-    hub = hass.data[DOMAIN][entry.entry_id]
+    hub = entry.runtime_data
     # Attached to the Pulse device, not to the subentry. See async_remove_stale_cloud_entities.
     async_remove_stale_cloud_entities(hass, entry, "switch")
     for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_CLOUD_FORWARDING):

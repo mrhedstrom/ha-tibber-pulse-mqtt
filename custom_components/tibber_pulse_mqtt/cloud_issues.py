@@ -181,6 +181,27 @@ def async_clear_pulse_discovered(hass, pulse_id: str) -> None:
     ir.async_delete_issue(hass, DOMAIN, issue_id(ISSUE_PULSE_DISCOVERED, pulse_id))
 
 
+def async_remove_issues_of_entry(hass, entry_id: str) -> None:
+    """Delete every issue that belongs to a hub entry that is being removed."""
+    registry = ir.async_get(hass)
+    for (domain, current_id), issue in list(registry.issues.items()):
+        if domain == DOMAIN and (issue.data or {}).get("entry_id") == entry_id:
+            ir.async_delete_issue(hass, DOMAIN, current_id)
+
+
+def async_remove_orphaned_issues(hass) -> None:
+    """Delete issues that point to a hub entry that no longer exists.
+
+    Such an issue cannot be fixed or ignored from its fix flow, since the entry the
+    flow needs is gone. Older versions left them behind when a hub was removed.
+    """
+    registry = ir.async_get(hass)
+    for (domain, current_id), issue in list(registry.issues.items()):
+        entry_id = (issue.data or {}).get("entry_id")
+        if domain == DOMAIN and entry_id and hass.config_entries.async_get_entry(entry_id) is None:
+            ir.async_delete_issue(hass, DOMAIN, current_id)
+
+
 def async_remove_stale_issues(hass, entry) -> None:
     """Delete forwarding issues whose subentry no longer exists."""
     registry = ir.async_get(hass)

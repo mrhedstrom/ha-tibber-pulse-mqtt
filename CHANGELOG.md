@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.4] - future release
+
+### Added
+- The setup dialog now tests the connection to an external MQTT broker before it saves the settings. A wrong host, port, TLS setting or password is shown as an error in the dialog, and what you typed is kept. When you choose Home Assistant MQTT, the dialog tells you if the MQTT integration is not set up.
+- The same MQTT broker and topic can no longer be added twice, which would have made every message arrive twice. This also covers a topic with a wildcard that includes the other, for example `tibber-pulse-+/publish` and `tibber-pulse-12345/publish`. Changing the topic in the options is checked the same way. Existing entries are not affected.
+
+### Fixed
+- Repairs about a hub, such as "Pulse can be forwarded to Tibber Cloud", now disappear when you remove the hub. Repairs that an earlier version left behind are removed the next time the integration starts. If you open such a repair while its hub is gone, it closes instead of saying that the integration is not running.
+- When two entries receive the same Pulse, for example Home Assistant MQTT and an external broker that is the same broker, the second entry no longer tries to create sensors the first one already has. Before, Home Assistant logged an error for every sensor. Now there is one warning per Pulse that tells you to remove or change one of the entries.
+- If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is now retried automatically instead of failing until you reload the integration.
 ## [0.6.3]
 
 ### Fixed
