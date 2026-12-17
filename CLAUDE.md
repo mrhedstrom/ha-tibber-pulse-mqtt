@@ -178,7 +178,7 @@ Before finishing: run the tests when possible, update tests for changed behavior
 
 The manifest declares `"quality_scale": "silver"` and `quality_scale.yaml` records the status of every rule. Do not let a change lower the level.
 
-- Run `python scripts/run_hassfest.py --tier silver` before finishing. A rule that a change breaks is fixed, not set to `todo`. Use `exempt` only with a reason that is true for this integration, and keep `quality_scale.yaml` and the manifest in step.
+- Run `python scripts/run_hassfest.py --tier silver` before finishing; CI runs it too (job `quality-scale` in `tests.yml`). A rule that a change breaks is fixed, not set to `todo`. Use `exempt` only with a reason that is true for this integration, and keep `quality_scale.yaml` and the manifest in step.
 - Every module needs more than 95 percent test coverage. CI runs `scripts/check_coverage.py` and fails otherwise. New logic comes with tests in the same change.
 - Only generated code may be left out of the measurement, listed with its reason in `.coveragerc` (today only `protobuf/pulse_pb2.py`). Never add a file there to reach the limit, and prefer deleting unused code to testing it.
 - New code follows the rules already met:
