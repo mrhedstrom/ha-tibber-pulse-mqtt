@@ -175,10 +175,6 @@ class ObisStreamManager:
         st.skip_bump = False
         return flag
 
-    def get_offset(self, dev_id: str) -> Optional[int]:
-        st = self._streams.get(dev_id)
-        return st.off if st else None
-
     # ---------- Internal helpers ----------
 
     def _get_stream(self, dev_id: str) -> ObisStream:

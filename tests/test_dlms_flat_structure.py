@@ -5,7 +5,7 @@ from custom_components.tibber_pulse_mqtt.parsers.dlms_cosem import (
     obis_measurement_code,
     parse_dlms,
     parse_dlms_cosem,
-    parse_dlms_kamstrup,
+    _parse_positional_dlms,
 )
 
 
@@ -144,7 +144,7 @@ def test_unregistered_positional_list_is_not_guessed():
     ])
 
     assert parse_dlms(frame) is None
-    assert parse_dlms_kamstrup(frame) is None
+    assert _parse_positional_dlms(frame) is None
 
 
 def test_iter_dlms_frames_in_blob_finds_all_frames():

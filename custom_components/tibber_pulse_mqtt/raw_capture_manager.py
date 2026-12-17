@@ -71,9 +71,6 @@ class RawCaptureManager:
         self._integration_version = integration.version or "Unknown"
         await self.async_check_old_captures()
 
-    def enable_manual_capture(self) -> None:
-        self._ensure_raw_capture()
-
     def should_capture(self, device_key: str) -> bool:
         """Return whether messages for this device should be captured."""
         return bool(
