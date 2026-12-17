@@ -88,12 +88,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.cloud_forwarding").async_remove()
 
 
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Explicit reload helper if you need one in the future."""
-    await async_unload_entry(hass, entry)
-    await async_setup_entry(hass, entry)
-
-
 async def _apply_component_logging(hass: HomeAssistant, enable_debug: bool) -> None:
     """Dynamically adjust logger level for this custom component."""
     # Prefer using the logger service if available
