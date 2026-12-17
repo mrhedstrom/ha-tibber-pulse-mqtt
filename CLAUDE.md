@@ -12,6 +12,7 @@ Targets Home Assistant Core, Home Assistant OS and HACS installations.
 - Run one file: `pytest tests/test_file.py`
 - Show stdout: `pytest -s`
 - Run hassfest and the `quality_scale.yaml` rules locally (no Docker): `python scripts/run_hassfest.py` (`--tier silver` to check another tier). The first run downloads Core into `.hassfest/`.
+- Run the tests with coverage and check every module: `pytest --cov --cov-report=json --cov-report=term-missing:skip-covered`, then `python scripts/check_coverage.py`.
 
 ## Critical Rules
 
@@ -171,7 +172,19 @@ README.md primarily contains installation and user documentation and should not 
 
 Before changing code: read the relevant files completely, search for existing patterns and reuse them, and explain planned changes before editing multiple files.
 
-Before finishing: run the tests when possible, update tests for changed behavior, check translation consistency for user-facing text changes, and update CHANGELOG.md.
+Before finishing: run the tests when possible, update tests for changed behavior, check translation consistency for user-facing text changes, update CHANGELOG.md, and keep the quality scale level (see Quality Scale).
+
+## Quality Scale
+
+The manifest declares `"quality_scale": "silver"` and `quality_scale.yaml` records the status of every rule. Do not let a change lower the level.
+
+- Run `python scripts/run_hassfest.py --tier silver` before finishing. A rule that a change breaks is fixed, not set to `todo`. Use `exempt` only with a reason that is true for this integration, and keep `quality_scale.yaml` and the manifest in step.
+- Every module needs more than 95 percent test coverage. CI runs `scripts/check_coverage.py` and fails otherwise. New logic comes with tests in the same change.
+- Only generated code may be left out of the measurement, listed with its reason in `.coveragerc` (today only `protobuf/pulse_pb2.py`). Never add a file there to reach the limit, and prefer deleting unused code to testing it.
+- New code follows the rules already met:
+  - The hub is `entry.runtime_data`. Every platform sets `PARALLEL_UPDATES`.
+  - Entities become unavailable when the data stops (`SensorManager` timers, broker connection), and the first loss and the recovery are each logged once.
+  - Login problems start a reauthentication (`async_step_reauth`). A new setup or options field is added to the README parameter tables, in `strings.json` and in every locale.
 
 ## CHANGELOG.md
 

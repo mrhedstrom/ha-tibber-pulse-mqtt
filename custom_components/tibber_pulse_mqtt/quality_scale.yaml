@@ -62,8 +62,8 @@ rules:
   parallel-updates: done
   reauthentication-flow: done
   test-coverage:
-    status: todo
-    comment: Coverage is not measured in CI. It must be above 95 percent for every module.
+    status: done
+    comment: CI measures coverage and fails if a module is below 95 percent (scripts/check_coverage.py). The only file left out is protobuf/pulse_pb2.py, which protoc generates.
 
   # Gold
   devices: done
