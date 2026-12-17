@@ -54,3 +54,12 @@ def test_capture_file_is_named_after_product_when_there_is_no_hwmodel(tmp_path):
         capture.record("dev", topic, f"reading-{index}".encode())
 
     assert len(list(tmp_path.glob("TGD01-*.jsonl"))) == 1
+
+
+def test_status_helpers_accept_a_missing_status():
+    assert status_get(None, "id") is None
+    assert filter_status(None, ["ID"]) == {}
+
+
+def test_status_get_returns_none_when_no_name_matches():
+    assert status_get({"Build": "1"}, "id", "hwmodel") is None

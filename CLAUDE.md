@@ -46,7 +46,6 @@ All paths below are under `custom_components/tibber_pulse_mqtt/`:
   - `pulse_envelope.py` – P1, compressed protobuf envelopes
   - `obis_text.py` – plain text OBIS messages (some P1)
   - `dlms_cosem.py` – HAN, DLMS/COSEM
-  - `obis_binary_fallback.py` – fallback
 - `obis/full_db.py` – all OBIS metadata and format-specific mappings; `obis/streaming.py` – OBIS stream handling
 - `sensor.py` – `SensorManager` creates and updates entities; also the Tibber Cloud connection sensor
 - `repairs.py`, `views.py`, `util/diagnostics.py` – repairs, HTTP views, diagnostics export
