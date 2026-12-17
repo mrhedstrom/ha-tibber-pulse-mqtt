@@ -41,6 +41,14 @@
           "tls_version": "TLS-version",
           "tls_insecure": "Tillåt osäker TLS (hoppa över verifiering)"
         }
+      },
+      "reauth_confirm": {
+        "title": "Autentisera MQTT-brokern igen",
+        "description": "MQTT-brokern {host} avvisade användarnamnet eller lösenordet. Ange de nuvarande.",
+        "data": {
+          "username": "Användarnamn",
+          "password": "Lösenord"
+        }
       }
     },
     "error": {
@@ -49,7 +57,8 @@
       "mqtt_unavailable": "MQTT-integrationen i Home Assistant är inte konfigurerad eller inte tillgänglig. Konfigurera den först."
     },
     "abort": {
-      "already_configured": "En post för den här MQTT-brokern lyssnar redan på ett ämne som överlappar detta, så samma meddelanden skulle tas emot två gånger."
+      "already_configured": "En post för den här MQTT-brokern lyssnar redan på ett ämne som överlappar detta, så samma meddelanden skulle tas emot två gånger.",
+      "reauth_successful": "Autentiseringen lyckades. Det nya användarnamnet och lösenordet är sparade."
     }
   },
   "options": {

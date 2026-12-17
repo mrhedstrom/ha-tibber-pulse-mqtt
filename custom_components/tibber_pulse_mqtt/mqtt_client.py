@@ -197,8 +197,14 @@ class ExternalMQTTClient:
         keyfile: Optional[str] = None,
         tls_insecure: bool = False,
         tls_version: str = "tlsv1.2",
+        on_connection: Optional[Callable[[bool], None]] = None,
+        on_auth_failed: Optional[Callable[[], None]] = None,
     ):
         self.hass = hass
+        # Called on the event loop when the connection comes or goes, and when the
+        # broker refuses the user name or password.
+        self._on_connection = on_connection
+        self._on_auth_failed = on_auth_failed
         self.host, self.port = host, port
         self.topic = topic
         self.cb = cb
@@ -233,13 +239,35 @@ class ExternalMQTTClient:
             self._client.tls_set_context(ctx)
 
         self._client.on_connect = self._on_connect
+        self._client.on_disconnect = self._on_disconnect
         self._client.on_message = self._on_message
         self._thread: Optional[threading.Thread] = None
 
+    def _notify(self, callback: Optional[Callable[..., None]], *args) -> None:
+        """Run a callback on the event loop; paho calls us from its own thread."""
+        if callback is None:
+            return
+        try:
+            self.hass.loop.call_soon_threadsafe(callback, *args)
+        except RuntimeError:
+            pass  # the loop is closed, Home Assistant is stopping
+
     def _on_connect(self, client, userdata, flags, rc, properties=None):
-        _LOGGER.info("[Ext MQTT] Connected rc=%s, subscribing to %s (derived=%s)",
-                     rc, self.topic, self._subscribe_topic)
+        code = int(rc)
+        if code != 0:
+            _LOGGER.warning("[Ext MQTT] The broker refused the connection (rc=%s)", code)
+            self._notify(self._on_connection, False)
+            # CONNACK 4 = bad user name or password, 5 = not authorized
+            if code in (4, 5):
+                self._notify(self._on_auth_failed)
+            return
+        _LOGGER.info("[Ext MQTT] Connected, subscribing to %s (derived=%s)",
+                     self.topic, self._subscribe_topic)
         client.subscribe(self._subscribe_topic, qos=1)
+        self._notify(self._on_connection, True)
+
+    def _on_disconnect(self, client, userdata, *args):
+        self._notify(self._on_connection, False)
 
     def _on_message(self, client, userdata, msg):
         if self._filter_regex and not self._filter_regex.match(msg.topic):

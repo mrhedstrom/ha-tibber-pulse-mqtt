@@ -5,6 +5,7 @@ import ssl
 from datetime import datetime, timedelta
 from typing import Callable
 
+from homeassistant.components import mqtt as ha_mqtt
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -51,6 +52,9 @@ class TibberLocalHub:
         self._unsub_certificate_check: Callable[[], None] | None = None
         self.sensor_manager = None  # set by sensor.py
         self._unsub_ha_stop = None  # type: Optional[callable]
+        self._unsub_broker_status: Callable[[], None] | None = None
+        # Whether the MQTT broker connection is up; the sensors follow it
+        self.broker_connected = True
 
     async def async_start(self):
         # Start dispatcher first so workers/lifecycle are ready
@@ -61,6 +65,9 @@ class TibberLocalHub:
         if self.cfg.get(CONF_BROKER_MODE) == "homeassistant":
             self._ha_mqtt = HAMQTTBridge(self.hass)
             await self._ha_mqtt.async_subscribe(topic, self._on_mqtt_message)
+            self._unsub_broker_status = ha_mqtt.async_subscribe_connection_status(
+                self.hass, self._on_broker_connection
+            )
             _LOGGER.info("Tibber Pulse MQTT listening via HA MQTT on %s", topic)
         else:
             def _connect() -> ExternalMQTTClient:
@@ -79,7 +86,9 @@ class TibberLocalHub:
                     certfile=self.cfg.get(CONF_CERTFILE),
                     keyfile=self.cfg.get(CONF_KEYFILE),
                     tls_insecure=self.cfg.get(CONF_TLS_INSECURE, False),
-                    tls_version=self.cfg.get(CONF_TLS_VERSION, "tlsv1.2")
+                    tls_version=self.cfg.get(CONF_TLS_VERSION, "tlsv1.2"),
+                    on_connection=self._on_broker_connection,
+                    on_auth_failed=self._on_broker_auth_failed,
                 )
                 client.start()
                 return client
@@ -263,6 +272,28 @@ class TibberLocalHub:
         await self.async_check_certificates()
 
     @callback
+    def _on_broker_connection(self, connected: bool) -> None:
+        """The MQTT broker connection came or went. Log it once per change."""
+        if connected == self.broker_connected:
+            return
+        self.broker_connected = connected
+        if connected:
+            _LOGGER.info("Tibber Pulse MQTT is connected to the MQTT broker again")
+        else:
+            _LOGGER.warning(
+                "Tibber Pulse MQTT lost the connection to the MQTT broker, so the sensors are "
+                "unavailable until it is back"
+            )
+        if self.sensor_manager is not None:
+            self.sensor_manager.set_broker_connected(connected)
+
+    @callback
+    def _on_broker_auth_failed(self) -> None:
+        """The external broker refused the user name or password: ask the user for new ones."""
+        _LOGGER.error("The external MQTT broker rejected the user name or password")
+        self.entry.async_start_reauth(self.hass)
+
+    @callback
     def _on_pulse_discovered(self, pulse_id: str, topic: str) -> None:
         """Offer forwarding for a Pulse that has none. An ignored offer stays ignored."""
         if self._subentry_for(pulse_id) is not None:
@@ -325,6 +356,10 @@ class TibberLocalHub:
         if self._unsub_certificate_check is not None:
             self._unsub_certificate_check()
             self._unsub_certificate_check = None
+
+        if self._unsub_broker_status is not None:
+            self._unsub_broker_status()
+            self._unsub_broker_status = None
 
         # Stop cloud forwarders before the local MQTT clients they publish through
         for pulse_id in list(self._forwarders):

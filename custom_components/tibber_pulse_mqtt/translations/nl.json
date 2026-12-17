@@ -41,6 +41,14 @@
           "tls_version": "TLS-versie",
           "tls_insecure": "Onveilige TLS toestaan (verificatie overslaan)"
         }
+      },
+      "reauth_confirm": {
+        "title": "MQTT-broker opnieuw verifiëren",
+        "description": "De MQTT-broker {host} heeft de gebruikersnaam of het wachtwoord geweigerd. Voer de huidige gegevens in.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        }
       }
     },
     "error": {
@@ -49,7 +57,8 @@
       "mqtt_unavailable": "De MQTT-integratie van Home Assistant is niet ingesteld of niet beschikbaar. Stel deze eerst in."
     },
     "abort": {
-      "already_configured": "Een item voor deze MQTT-broker luistert al naar een overlappend topic, waardoor dezelfde berichten twee keer zouden worden ontvangen."
+      "already_configured": "Een item voor deze MQTT-broker luistert al naar een overlappend topic, waardoor dezelfde berichten twee keer zouden worden ontvangen.",
+      "reauth_successful": "Opnieuw verifiëren is gelukt. De nieuwe gebruikersnaam en het nieuwe wachtwoord zijn opgeslagen."
     }
   },
   "options": {

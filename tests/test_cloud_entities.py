@@ -33,6 +33,7 @@ class FakeCloudHub:
         self.listeners = []
         self.calls = []
         self.error = None
+        self.broker_connected = True
 
     def cloud_state(self, pulse_id):
         return self.states.get(pulse_id, "disabled")
@@ -215,6 +216,7 @@ def make_hass(hub, subentries):
     entry = SimpleNamespace(
         entry_id="entry1",
         runtime_data=hub,
+        async_on_unload=lambda callback: None,
         get_subentries_of_type=lambda subentry_type: subentries if subentry_type == SUBENTRY_TYPE_CLOUD_FORWARDING else [],
     )
     return SimpleNamespace(), entry

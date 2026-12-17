@@ -41,6 +41,14 @@
           "tls_version": "TLS version",
           "tls_insecure": "Allow insecure TLS (skip verify)"
         }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate the MQTT broker",
+        "description": "The MQTT broker {host} rejected the username or password. Enter the current ones.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -49,7 +57,8 @@
       "mqtt_unavailable": "The MQTT integration of Home Assistant is not set up or not available. Set it up first."
     },
     "abort": {
-      "already_configured": "An entry for this MQTT broker already listens to a topic that overlaps this one, so the same messages would be received twice."
+      "already_configured": "An entry for this MQTT broker already listens to a topic that overlaps this one, so the same messages would be received twice.",
+      "reauth_successful": "Reauthentication succeeded. The new username and password are saved."
     }
   },
   "options": {

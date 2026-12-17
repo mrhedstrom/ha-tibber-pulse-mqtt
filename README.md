@@ -198,6 +198,47 @@ When you use **Home Assistant MQTT**, the MQTT integration must already be set u
 
 If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is retried automatically until it works.
 
+### Setup parameters
+
+The setup dialog has these fields. The first dialog is always shown; the others only when they apply.
+
+| Field | Default | Description |
+| --- | --- | --- |
+| MQTT broker mode | Home Assistant MQTT | **Home Assistant MQTT** uses the MQTT integration that is already set up. **External MQTT** connects to a broker of its own, which then needs the broker fields below. |
+| MQTT subscribe topic | `tibber-pulse-+/publish` | The topic the Pulse publishes on. `+` matches any Pulse. Use `tibber-pulse-<your device id>/publish` to listen to one Pulse only. |
+| Enable component debug logging | Off | Turns on debug logging for this integration. |
+| Log missed payloads (Base64) | Off | Logs payloads that could not be decoded, as Base64. Needs debug logging. |
+| Show OBIS codes in log | Off | Logs the OBIS codes that were read. Needs debug logging. |
+| Save sanitized raw MQTT data for sharing | Off | Starts a [capture](#sharing-raw-device-data) you can share with the developer. |
+
+Fields for **External MQTT**:
+
+| Field | Default | Description |
+| --- | --- | --- |
+| MQTT host | none | Host name or IP address of the broker. |
+| MQTT port | 1883 | Port of the broker, usually 1883, or 8883 with TLS. |
+| Username, Password | none | Only if the broker requires a login. |
+| Client ID | `tibber-pulse-mqtt-<number>` | Must be unique on the broker. |
+| Use TLS | Off | Connect with TLS. This shows the TLS fields below. |
+| CA file path, Client certificate path, Client key path | none | Files in the Home Assistant configuration folder or anywhere Home Assistant can read. Only needed for a broker with its own certificate authority or client certificates. |
+| TLS version | TLS 1.2 | Lowest TLS version to accept. |
+| Allow insecure TLS | Off | Skips the check of the broker's certificate. Use it only on a network you trust. |
+
+### Options
+
+Open **Settings → Devices & Services → Tibber Pulse MQTT → Configure** to change any setup parameter afterwards. The options have the same fields, defaults and meaning as the setup parameters above. Leave **Password** empty to keep the stored one. Saving reloads the integration. Tibber Cloud forwarding is not part of the options; it is added per Pulse as described in [Forward data to Tibber Cloud](#forward-data-to-tibber-cloud).
+
+### When data stops
+
+The Pulse pushes its readings over MQTT, so nothing is polled. A sensor shows **unavailable** when:
+
+* the connection to the MQTT broker is lost (the Home Assistant MQTT integration for Home Assistant MQTT, or the connection to the external broker). Sensors are available again when the connection is back and the Pulse sends again.
+* a Pulse has sent nothing for 10 minutes. Its sensors become available again with its next message.
+
+Both are written once to the Home Assistant log, when they start and when they end.
+
+If an external broker refuses the username or password, for example after you changed it on the broker, Home Assistant marks the integration as needing attention under **Settings → Devices & Services**, with a button to enter the new login. The login is tested before it is saved.
+
 ## Forward data to Tibber Cloud
 To keep full Tibber functionality — the Tibber app, firmware updates and Tibber cloud–based features such as load balancing for EV chargers — the Pulse must keep communicating with Tibber Cloud (AWS IoT). The integration does this for you. It connects to Tibber Cloud once per Pulse, forwards what the Pulse publishes locally, and delivers messages from Tibber Cloud (such as firmware updates and remote control) back to the Pulse. No broker bridge is needed, and it works with any MQTT broker (Mosquitto, EMQX, HiveMQ and others).
 
