@@ -93,10 +93,26 @@ def _make_writable_and_retry(func, path, _exc_info) -> None:
     func(path)
 
 
+def venv_is_usable(version: str) -> bool:
+    """Whether the virtual environment is for this version and its Python still runs.
+
+    A restored CI cache can hold an environment whose Python no longer exists on the
+    machine, because it links to the interpreter that built it.
+    """
+    marker = VENV / ".hassfest-version"
+    if not (marker.exists() and marker.read_text().strip() == version):
+        return False
+    try:
+        subprocess.run([str(venv_python()), "-c", "import homeassistant"], check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return True
+
+
 def ensure_venv(version: str) -> None:
     """Virtual environment with the same Home Assistant version plus hassfest's helpers."""
     marker = VENV / ".hassfest-version"
-    if marker.exists() and marker.read_text().strip() == version:
+    if venv_is_usable(version):
         return
     if VENV.exists():
         shutil.rmtree(VENV, onerror=_make_writable_and_retry)

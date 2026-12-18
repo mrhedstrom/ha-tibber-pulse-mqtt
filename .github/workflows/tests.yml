@@ -27,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python
+        id: python
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
@@ -39,6 +40,6 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .hassfest
-          key: hassfest-${{ steps.ha.outputs.version }}
+          key: hassfest-${{ steps.ha.outputs.version }}-py${{ steps.python.outputs.python-version }}
       - name: Check the quality_scale.yaml rules
         run: python scripts/run_hassfest.py --tier silver
