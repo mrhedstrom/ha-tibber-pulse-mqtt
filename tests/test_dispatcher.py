@@ -326,7 +326,7 @@ class StreamStub:
 
 
 def envelope_payload() -> bytes:
-    return module.pulse_pb2.Envelope(a=1, blob=b"\x01" * 12).SerializeToString()
+    return b"\x08\x01\x12\x0c" + b"\x01" * 12
 
 
 @pytest.mark.parametrize("debug", [False, True])

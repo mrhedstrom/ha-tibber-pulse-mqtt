@@ -44,7 +44,7 @@ All paths below are under `custom_components/tibber_pulse_mqtt/`:
 - `mqtt_client.py` – subscriptions and `async_publish` for both the HA MQTT and the external broker client
 - `dispatcher.py` – routes incoming messages and records discovered Pulse devices (`discovered_pulses`, `on_pulse_discovered`)
 - `parsers/` – protocol parsers:
-  - `pulse_envelope.py` – P1, compressed protobuf envelopes
+  - `pulse_envelope.py` – P1, compressed protobuf envelopes (`extract_envelope_blob` reads the message itself; the integration has no protobuf dependency, `protobuf/pulse.proto` only documents the format)
   - `obis_text.py` – plain text OBIS messages (some P1)
   - `dlms_cosem.py` – HAN, DLMS/COSEM
 - `obis/full_db.py` – all OBIS metadata and format-specific mappings; `obis/streaming.py` – OBIS stream handling
@@ -180,7 +180,7 @@ The manifest declares `"quality_scale": "silver"` and `quality_scale.yaml` recor
 
 - Run `python scripts/run_hassfest.py --tier silver` before finishing; CI runs it too (job `quality-scale` in `tests.yml`). A rule that a change breaks is fixed, not set to `todo`. Use `exempt` only with a reason that is true for this integration, and keep `quality_scale.yaml` and the manifest in step.
 - Every module needs more than 95 percent test coverage. CI runs `scripts/check_coverage.py` and fails otherwise. New logic comes with tests in the same change.
-- Only generated code may be left out of the measurement, listed with its reason in `.coveragerc` (today only `protobuf/pulse_pb2.py`). Never add a file there to reach the limit, and prefer deleting unused code to testing it.
+- No file is left out of the measurement. Never add an `omit` to `.coveragerc` to reach the limit, and prefer deleting unused code to testing it.
 - New code follows the rules already met:
   - The hub is `entry.runtime_data`. Every platform sets `PARALLEL_UPDATES`.
   - Entities become unavailable when the data stops (`SensorManager` timers, broker connection), and the first loss and the recovery are each logged once.

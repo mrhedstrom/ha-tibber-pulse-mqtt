@@ -23,6 +23,49 @@ def _read_varint(buf: bytes, i: int, n: int):
             raise ValueError("varint too long")
     raise ValueError("unexpected EOF in varint")
 
+_MAX_FIELD_NUMBER = 2**29 - 1  # largest field number protobuf accepts
+
+
+def extract_envelope_blob(payload: bytes) -> Optional[bytes]:
+    """Return the blob (field 2) of a Pulse message envelope, or None.
+
+    The envelope has the fields ``a`` (1), ``blob`` (2), ``b`` (3) and ``meta`` (5), see
+    protobuf/pulse.proto. Only the blob is used. Like a protobuf parser this reads every
+    field, takes the last value if the blob occurs more than once and gives None for data
+    that is not a well-formed message, so text and DLMS frames are not mistaken for one.
+    The obsolete group wire types are not supported and also give None.
+    """
+    blob: Optional[bytes] = None
+    i, n = 0, len(payload)
+    try:
+        while i < n:
+            key, i = _read_varint(payload, i, n)
+            wire_type, number = key & 0x7, key >> 3
+            if number == 0 or number > _MAX_FIELD_NUMBER:
+                return None
+            if wire_type == 0:
+                _, i = _read_varint(payload, i, n)
+            elif wire_type == 1:
+                i += 8
+            elif wire_type == 2:
+                length, i = _read_varint(payload, i, n)
+                end = i + length
+                if end > n:
+                    return None
+                if number == 2:
+                    blob = payload[i:end]
+                i = end
+            elif wire_type == 5:
+                i += 4
+            else:
+                return None
+            if i > n:
+                return None
+    except ValueError:
+        return None
+    return blob
+
+
 def iter_len_delimited(buf: bytes, depth: int = 0, max_depth: int = 8) -> Iterable[Tuple[int, int, int, bytes]]:
     """
     Yield (depth, start, length, field_bytes) for all length-delimited (wire_type=2) fields,

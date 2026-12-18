@@ -11,7 +11,7 @@
 
 ### Changed
 - The integration now meets the requirements of the Home Assistant integration quality scale **Silver**. Besides the availability, reauthentication and documentation changes above, every module of the integration is now covered by automated tests (more than 95 percent), which is checked on every change. Home Assistant does not verify the level for custom integrations, so it is shown only as the level the integration aims to keep.
-- The integration now requires protobuf 6.32 or newer, which matches the bundled message definition. Home Assistant 2026.x already ships a newer version, so nothing needs to be installed by hand.
+- The integration no longer needs the protobuf package. It reads the Pulse message envelope itself, so it cannot fail to start because of a protobuf version that does not match.
 
 ### Fixed
 - Repairs about a hub, such as "Pulse can be forwarded to Tibber Cloud", now disappear when you remove the hub. Repairs that an earlier version left behind are removed the next time the integration starts. If you open such a repair while its hub is gone, it closes instead of saying that the integration is not running.
