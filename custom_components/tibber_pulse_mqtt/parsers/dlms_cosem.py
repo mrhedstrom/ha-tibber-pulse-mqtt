@@ -124,18 +124,6 @@ def _read_octet_string(data: bytes, pos: int) -> Optional[tuple[bytes, int]]:
     return data[pos:pos + length], pos + length
 
 
-def _skip_dlms_value(data: bytes, pos: int) -> Optional[int]:
-    """Skip a single DLMS value (numeric or octet-string) and return new pos."""
-    if pos >= len(data):
-        return None
-    tag = data[pos]
-    if tag == _TAG_OCTET_STRING:
-        r = _read_octet_string(data, pos)
-        return r[1] if r else None
-    r = _read_numeric(data, pos)
-    return r[1] if r else None
-
-
 def _skip_element(data: bytes, pos: int) -> Optional[int]:
     """Skip one AXDR element and return the position after it."""
     if pos >= len(data):
@@ -314,11 +302,6 @@ def _parse_positional_dlms(blob: bytes) -> Optional[Dict[str, Any]]:
     return result
 
 
-def parse_dlms_kamstrup(blob: bytes) -> Optional[Dict[str, Any]]:
-    """Compatibility wrapper for the former positional-list parser."""
-    return _parse_positional_dlms(blob)
-
-
 def parse_dlms(blob: bytes) -> Optional[Dict[str, Any]]:
     """
     Detect the DLMS container format and decode its registered capabilities.
@@ -460,14 +443,6 @@ def parse_dlms_cosem(blob: bytes) -> Optional[Dict[str, Any]]:
 
     result["_units"] = units
     return result
-
-
-def find_dlms_frame_in_blob(blob: bytes) -> Optional[bytes]:
-    """
-    Walk nested protobuf length-delimited fields looking for an HDLC frame (starts with 0x7E).
-    Returns the frame bytes, or None if not found. No decompression is attempted.
-    """
-    return next(iter_dlms_frames_in_blob(blob), None)
 
 
 def iter_dlms_frames_in_blob(blob: bytes) -> Iterable[bytes]:

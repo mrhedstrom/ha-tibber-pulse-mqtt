@@ -199,18 +199,6 @@ async def async_setup_entry(
     _LOGGER.info("Tibber Local sensor platform initialized")
 
 
-async def async_unload_entry(
-    hass: HomeAssistant,
-    entry: ConfigEntry
-):
-    """Platform-level unload hook (optional). Entities are handled by HA."""
-    hub = getattr(entry, "runtime_data", None)
-    if hub and hasattr(hub, "sensor_manager"):
-        # Nothing to explicitly unload in SensorManager right now
-        pass
-    return True
-
-
 class SensorManager:
     """Creates and updates Tibber sensors in a race-safe and idempotent way."""
 

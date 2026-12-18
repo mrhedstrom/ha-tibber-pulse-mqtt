@@ -213,3 +213,47 @@ def test_orphaned_credentials_are_removed_but_kept_and_recent_ones_stay(tmp_path
 
 def test_cleanup_without_a_credentials_directory_is_a_no_op(tmp_path):
     remove_orphaned_credentials(tmp_path / "missing", set())
+
+
+def test_an_unreadable_ca_is_rejected():
+    certificate, key = make_pems()
+    with pytest.raises(CertificateError) as exc_info:
+        validate_credentials(certificate, key, ca_pem="not a certificate")
+    assert reason(exc_info) == "ca_invalid"
+
+
+def test_staging_that_cannot_write_cleans_up_and_raises(tmp_path, monkeypatch):
+    certificate, key = make_pems()
+
+    def broken(self, *args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("pathlib.Path.write_text", broken)
+    with pytest.raises(OSError):
+        stage_credentials(tmp_path / "pulse", certificate, key)
+    assert list((tmp_path / "pulse").iterdir()) == []
+
+
+def test_credentials_that_cannot_be_removed_are_left_alone(tmp_path, monkeypatch):
+    root = tmp_path / "certs"
+    old = root / "old-pulse"
+    old.mkdir(parents=True)
+    os.utime(old, (0, 0))
+
+    def broken(path, *args, **kwargs):
+        raise OSError("in use")
+
+    monkeypatch.setattr("shutil.rmtree", broken)
+    remove_orphaned_credentials(root, set())
+    assert old.exists()
+
+
+def test_staging_goes_on_when_the_files_cannot_be_protected(tmp_path, monkeypatch):
+    certificate, key = make_pems()
+
+    def broken(self, *args, **kwargs):
+        raise OSError("not supported")
+
+    monkeypatch.setattr("pathlib.Path.chmod", broken)
+    stage = stage_credentials(tmp_path / "pulse", certificate, key)
+    assert (stage / CERT_FILE).is_file()

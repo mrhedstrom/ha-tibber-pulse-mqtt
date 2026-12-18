@@ -323,3 +323,126 @@ def test_capture_uses_distinct_synthetic_ids_for_devices(tmp_path):
         assert first_record["topic"] == f"tibber-pulse-{synthetic_id}/publish"
         assert "pulse-original" not in capture_file.read_text(encoding="utf-8")
     assert len(ids) == 2
+
+
+def _saved_capture(tmp_path, monkeypatch=None):
+    capture = RawMessageCapture(tmp_path)
+    topic = "tibber-pulse-topic-device/publish"
+    status = b'{"status":{"ID":"pulse-1","hwmodel":"Pulse P1"}}'
+    capture.record("dev", topic, status, is_status=True)
+    capture.set_status("dev", {"ID": "pulse-1", "hwmodel": "Pulse P1"}, topic, status)
+    for reading in range(MIN_DATA_MESSAGES):
+        capture.record("dev", topic, f"reading-{reading}".encode())
+    return capture, topic
+
+
+def test_set_status_ignores_a_status_that_is_not_a_mapping(tmp_path):
+    capture = RawMessageCapture(tmp_path)
+    capture.set_status("dev", "not a dict", "tibber-pulse-x/publish", b"{}")  # type: ignore[arg-type]
+    for _ in range(MIN_DATA_MESSAGES):
+        capture.record("dev", "tibber-pulse-x/publish", b"reading")
+    assert not list(tmp_path.glob("*.jsonl"))
+
+
+def test_buffer_before_a_status_keeps_only_the_newest_messages(tmp_path):
+    capture = RawMessageCapture(tmp_path)
+    for index in range(MAX_CAPTURE_MESSAGES + 5):
+        capture.record("dev", "tibber-pulse-x/publish", f"r{index}".encode(), is_status=True)
+    assert len(capture._messages["dev"]) == MAX_CAPTURE_MESSAGES
+
+
+def test_a_failing_write_does_not_save_the_capture(tmp_path, monkeypatch):
+    capture = RawMessageCapture(tmp_path)
+
+    def broken(path, messages):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(capture, "_append", broken)
+    topic = "tibber-pulse-x/publish"
+    status = b'{"status":{"ID":"pulse-1","hwmodel":"Pulse P1"}}'
+    capture.record("dev", topic, status, is_status=True)
+    capture.set_status("dev", {"hwmodel": "Pulse P1"}, topic, status)
+    for _ in range(MIN_DATA_MESSAGES):
+        capture.record("dev", topic, b"reading")
+    assert "dev" not in capture._saved_paths
+
+
+def test_a_failing_append_after_saving_is_logged_and_ignored(tmp_path, monkeypatch):
+    capture, topic = _saved_capture(tmp_path)
+
+    def broken(path, messages):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(capture, "_append", broken)
+    capture.record("dev", topic, b"one more")
+    assert capture._saved_message_counts["dev"] == MIN_DATA_MESSAGES + 1
+
+
+def test_no_more_messages_are_appended_after_the_cap(tmp_path):
+    capture, topic = _saved_capture(tmp_path)
+    capture._saved_message_counts["dev"] = MAX_CAPTURE_MESSAGES
+    before = [path.read_text(encoding="utf-8") for path in tmp_path.glob("*.jsonl")]
+    capture.record("dev", topic, b"too late")
+    assert before == [path.read_text(encoding="utf-8") for path in tmp_path.glob("*.jsonl")]
+
+
+def test_json_without_a_status_is_kept_but_flagged_as_opaque(tmp_path):
+    payload, redacted, opaque = RawMessageCapture._sanitize_payload(b'{"a":1}', "test-1")
+    assert (payload, redacted, opaque) == (b'{"a":1}', False, True)
+
+
+def test_json_with_other_fields_next_to_the_status_redacts_them():
+    payload, redacted, opaque = RawMessageCapture._sanitize_payload(
+        b'{"status":{"ID":"real","hwmodel":"Pulse P1","ssid":"home"},"other":1,"serial":"abc"}',
+        "test-1",
+    )
+    assert json.loads(payload) == {
+        "status": {"ID": "test-1", "hwmodel": "Pulse P1", "ssid": "[redacted]"},
+        "other": "[redacted]",
+        "serial": "[redacted]",
+    }
+    assert redacted and not opaque
+
+
+def test_a_status_that_is_not_an_object_is_redacted():
+    sanitized = RawMessageCapture._sanitize_json({"status": 5, "other": 1}, synthetic_id="t")
+    assert sanitized == {"status": "[redacted]", "other": "[redacted]"}
+
+
+def test_a_failing_saved_callback_does_not_stop_the_capture(tmp_path):
+    def broken(device_key, path):
+        raise RuntimeError("callback failed")
+
+    capture = RawMessageCapture(tmp_path, on_capture_saved=broken)
+    topic = "tibber-pulse-x/publish"
+    capture.record("dev", topic, b'{"status":{"hwmodel":"Pulse P1"}}', is_status=True)
+    capture.set_status("dev", {"hwmodel": "Pulse P1"}, topic, b"{}")
+    for _ in range(MIN_DATA_MESSAGES):
+        capture.record("dev", topic, b"reading")
+    assert "dev" in capture._saved_paths
+
+
+def test_saving_trims_a_buffer_longer_than_the_cap(tmp_path):
+    capture = RawMessageCapture(tmp_path)
+    topic = "tibber-pulse-x/publish"
+    capture.set_status("dev", {"hwmodel": "Pulse P1"}, topic, b'{"status":{"hwmodel":"Pulse P1"}}')
+    capture._messages["dev"] = [{"payload": str(i)} for i in range(MAX_CAPTURE_MESSAGES + 10)]
+    capture._data_message_counts["dev"] = MIN_DATA_MESSAGES
+    capture._status_messages["dev"] = {"payload": "status"}
+    capture._save_if_ready("dev")
+    lines = next(tmp_path.glob("*.jsonl")).read_text(encoding="utf-8").splitlines()
+    assert len(lines) == MAX_CAPTURE_MESSAGES
+    assert json.loads(lines[-1]) == {"payload": "status"}
+
+
+def test_appending_nothing_creates_no_file(tmp_path):
+    RawMessageCapture._append(tmp_path / "none.jsonl", [])
+    assert not (tmp_path / "none.jsonl").exists()
+
+
+def test_sanitizing_lists_and_scalars_redacts_values_but_keeps_safe_keys():
+    sanitize = RawMessageCapture._sanitize_json
+    assert sanitize([1, "a"], synthetic_id="t") == ["[redacted]", "[redacted]"]
+    assert sanitize(5, "unknown", synthetic_id="t") == "[redacted]"
+    assert sanitize(5, "Hw", synthetic_id="t") == 5
+    assert sanitize("real", "ID", synthetic_id="t") == "t"
