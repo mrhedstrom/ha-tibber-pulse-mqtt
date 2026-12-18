@@ -1,22 +1,22 @@
 # Changelog
 
-## [0.6.4] - future release
+## [0.7.0] - future release
 
 ### Added
-- The sensors of a Pulse that has stopped sending, or of every Pulse when the connection to the MQTT broker is lost, now show **unavailable** instead of keeping their last value for ever. They are available again with the next message. Each change is written once to the log. A Pulse counts as gone after 10 minutes of silence.
-- If an external MQTT broker rejects the username or password, for example after you changed it on the broker, Home Assistant now asks you for the new login with the usual **Reauthenticate** dialog instead of leaving the integration without data.
-- The README now describes every setup and options field with its default, and what happens when data stops.
-- The setup dialog now tests the connection to an external MQTT broker before it saves the settings. A wrong host, port, TLS setting or password is shown as an error in the dialog, and what you typed is kept. When you choose Home Assistant MQTT, the dialog tells you if the MQTT integration is not set up.
-- The same MQTT broker and topic can no longer be added twice, which would have made every message arrive twice. This also covers a topic with a wildcard that includes the other, for example `tibber-pulse-+/publish` and `tibber-pulse-12345/publish`. Changing the topic in the options is checked the same way. Existing entries are not affected.
+- If an external MQTT broker rejects the username or password, for example after you changed it on the broker, Home Assistant now asks for the new login with the usual **Reauthenticate** dialog instead of leaving the integration without data.
+- The setup dialog tests the connection to an external MQTT broker before it saves. A wrong host, port, TLS setting or password is shown in the dialog and what you typed is kept. With Home Assistant MQTT, the dialog tells you if the MQTT integration is not set up.
+- The same MQTT broker and topic can no longer be added twice, which would have made every message arrive twice. This includes a wildcard topic that contains another, such as `tibber-pulse-+/publish` and `tibber-pulse-12345/publish`, in both the setup and the options. Existing entries are not changed.
 
 ### Changed
-- The integration now meets the requirements of the Home Assistant integration quality scale **Silver**. Besides the availability, reauthentication and documentation changes above, every module of the integration is now covered by automated tests (more than 95 percent), which is checked on every change. Home Assistant does not verify the level for custom integrations, so it is shown only as the level the integration aims to keep.
-- The integration no longer needs the protobuf package. It reads the Pulse message envelope itself, so it cannot fail to start because of a protobuf version that does not match.
+- Sensors now show **unavailable** when data stops, instead of keeping their last value for ever: the sensors of a Pulse that has been silent for 10 minutes, or of every Pulse when the connection to the MQTT broker is lost. They are available again with the next message, and each change is logged once. Automations and statistics that assumed the last value stays will now see `unavailable` in these cases.
+- The integration now meets the requirements of the Home Assistant integration quality scale **Silver**, including automated tests for every module. Home Assistant does not verify the level for custom integrations.
+- The integration no longer needs the protobuf package. It reads the Pulse message envelope itself, so a protobuf version that does not match can no longer stop it from starting.
 
 ### Fixed
-- Repairs about a hub, such as "Pulse can be forwarded to Tibber Cloud", now disappear when you remove the hub. Repairs that an earlier version left behind are removed the next time the integration starts. If you open such a repair while its hub is gone, it closes instead of saying that the integration is not running.
-- When two entries receive the same Pulse, for example Home Assistant MQTT and an external broker that is the same broker, the second entry no longer tries to create sensors the first one already has. Before, Home Assistant logged an error for every sensor. Now there is one warning per Pulse that tells you to remove or change one of the entries.
-- If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is now retried automatically instead of failing until you reload the integration.
+- Repairs about a hub, such as "Pulse can be forwarded to Tibber Cloud", are now removed together with the hub, also those an earlier version left behind. Opening such a repair no longer says that the integration is not running.
+- When two entries receive the same Pulse, for example Home Assistant MQTT and an external broker that is the same broker, the second entry no longer tries to create sensors the first one already has. Before, Home Assistant logged an error for every sensor. Now there is one warning per Pulse.
+- If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is retried automatically instead of failing until you reload the integration.
+
 ## [0.6.3]
 
 ### Fixed
