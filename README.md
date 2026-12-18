@@ -417,7 +417,7 @@ Supported languages
 - Deutsch
 
 ## Protobuf
-We use the official protobuf library to parse wire format generically and extract the compressed payload. An experimental pulse.proto is included for reference; the integration does not depend on a compiled .pb2 file at runtime.
+The integration reads the protobuf wire format itself to extract the compressed payload, so it needs no protobuf package. An experimental pulse.proto is included for reference.
 
 
 ## Notes

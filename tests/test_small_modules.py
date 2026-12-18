@@ -10,7 +10,6 @@ import pytest
 from aiohttp import web
 
 from custom_components.tibber_pulse_mqtt.ha.invoke import call_sm_on_loop, call_sm_threadsafe
-from custom_components.tibber_pulse_mqtt.protobuf import pulse_pb2
 from custom_components.tibber_pulse_mqtt.util.diagnostics import DiagnosticsRegistry
 from custom_components.tibber_pulse_mqtt.views import RawCaptureDownloadView
 
@@ -81,12 +80,6 @@ def test_a_capture_is_served_as_an_uncached_download(tmp_path):
 def test_a_missing_capture_is_not_found(tmp_path):
     with pytest.raises(web.HTTPNotFound):
         asyncio.run(_view(tmp_path).get(None, "missing.jsonl"))  # type: ignore[arg-type]
-
-
-def test_the_protobuf_envelope_round_trips():
-    envelope = pulse_pb2.Envelope(a=1, blob=b"\x01\x02", b=2, meta=3)
-    parsed = pulse_pb2.Envelope.FromString(envelope.SerializeToString())
-    assert (parsed.a, parsed.blob, parsed.b, parsed.meta) == (1, b"\x01\x02", 2, 3)
 
 
 def test_diagnostics_count_results_and_reset_the_error_streak(caplog):

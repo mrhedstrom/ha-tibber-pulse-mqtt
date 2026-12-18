@@ -19,12 +19,12 @@ except ImportError:
 
 from .const import CONF_LOG_MISSED_BASE64, CONF_LOG_OBIS
 
-try:
-    from .protobuf import pulse_pb2
-except Exception:
-    pulse_pb2 = None
-
-from .parsers.pulse_envelope import pick_best_candidate_from_blob, decode_multi_chunk_stream, split_obis_frames
+from .parsers.pulse_envelope import (
+    decode_multi_chunk_stream,
+    extract_envelope_blob,
+    pick_best_candidate_from_blob,
+    split_obis_frames,
+)
 from .parsers.obis_text import parse_obis_text
 from .parsers.dlms_cosem import parse_dlms, iter_dlms_frames_in_blob
 from .parsers.pulse_debug import parse_pulse_debug_text
@@ -298,13 +298,7 @@ class TibberDispatcher:
             return
 
         # 2) PROTOBUF ENVELOPE
-        blob = None
-        try:
-            env = pulse_pb2.Envelope()
-            env.ParseFromString(payload)
-            blob = getattr(env, "blob", None)
-        except Exception:
-            blob = None
+        blob = extract_envelope_blob(payload)
 
         if blob:
             # DLMS/COSEM binary path (Aidon V2 and similar HAN meters).

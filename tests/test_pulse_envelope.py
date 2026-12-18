@@ -90,6 +90,63 @@ def test_a_varint_longer_than_ten_bytes_is_rejected():
     assert pe._read_varint(b"\xac\x02", 0, 2) == (300, 2)
 
 
+# ------------------------------- the message envelope -------------------------
+
+
+def test_the_blob_is_taken_from_the_envelope_fields():
+    payload = field(1, 0, varint(7)) + length_delimited(2, b"the blob") + field(3, 0, varint(1)) + field(5, 0, varint(2))
+    assert pe.extract_envelope_blob(payload) == b"the blob"
+
+
+def test_the_last_blob_wins_when_it_is_repeated():
+    payload = length_delimited(2, b"first") + length_delimited(2, b"second")
+    assert pe.extract_envelope_blob(payload) == b"second"
+
+
+def test_fields_the_envelope_does_not_know_are_skipped():
+    payload = (
+        field(7, 1, b"\x00" * 8)
+        + field(8, 5, b"\x00" * 4)
+        + length_delimited(9, b"other")
+        + length_delimited(2, b"blob")
+    )
+    assert pe.extract_envelope_blob(payload) == b"blob"
+
+
+def test_a_blob_field_of_the_wrong_type_is_not_a_blob():
+    assert pe.extract_envelope_blob(field(2, 0, varint(5))) is None
+
+
+def test_an_empty_envelope_or_blob_gives_nothing_to_decode():
+    assert pe.extract_envelope_blob(b"") is None
+    assert pe.extract_envelope_blob(length_delimited(2, b"")) == b""
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b"/XYZ5\\1\r\n1-0:1.8.0(1*kWh)\r\n!ABCD\r\n",
+        b"\x7e\xa0\x2a\x00\x02\x00\x23\x03\x13\x7e",
+        b"\x00",
+        b"\x80",
+        b"\x80" * 11,
+        field(2, 2, varint(50) + b"short"),
+        field(2, 2),
+        field(1, 0),
+        field(7, 1, b"\x00" * 4),
+        field(7, 5, b"\x00" * 2),
+        field(7, 3),
+        varint((2**29) << 3),
+    ],
+    ids=[
+        "text", "dlms-frame", "field-zero", "key-eof", "key-too-long", "length-overrun", "no-length",
+        "no-value", "short-64", "short-32", "group", "field-number-too-large",
+    ],
+)
+def test_data_that_is_not_a_message_gives_none(payload):
+    assert pe.extract_envelope_blob(payload) is None
+
+
 # -------------------------------- decompression -------------------------------
 
 

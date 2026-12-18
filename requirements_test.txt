@@ -1,5 +1,4 @@
 homeassistant>=2026.3.0
 pytest>=8.3
 paho-mqtt>=2.0.0
-protobuf>=6.32.0
 pytest-cov>=5.0
