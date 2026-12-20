@@ -20,6 +20,7 @@ For Tibber Pulse IR devices, see [marq24/ha-tibber-pulse-local](https://github.c
 - Optional built-in Tibber Cloud forwarding per Pulse (Tibber app, firmware updates and cloud features keep working)
 - Dynamic entity creation: only OBIS codes actually observed are added
 - Multiple language translation modules
+- [Blueprint](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md) for EV charger load balancing against the main fuse
 - Robust binary parsers:
   - Protobuf + zlib (P1 / DSMR)
   - DLMS/COSEM DataNotification (HAN meters)
@@ -391,6 +392,15 @@ If you specify the **exact device ID** (e.g. `tibber-pulse-<your device id>/publ
 This reduces CPU usage slightly and may be beneficial on low‑power systems.
 
 You can adjust the topic pattern in the integration options if needed.
+
+## Automation examples
+
+### EV charger load balancing
+The blueprint **EV charger load balancing** uses the phase currents of your Pulse to set the current limit of an EV charger, so that the house and the car together never exceed the main fuse. It works with single- and three-phase chargers.
+
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmrhedstrom%2Fha-tibber-pulse-mqtt%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ftibber_pulse_mqtt%2Fev_charger_load_balancing.yaml)
+
+See [EV charger load balancing](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md) for what you need, how it works and its settings.
 
 ## Multiple devices
 Each Pulse unit becomes a distinct Device in HA.  

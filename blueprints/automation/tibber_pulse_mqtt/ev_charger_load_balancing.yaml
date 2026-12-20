@@ -1,0 +1,345 @@
+blueprint:
+  name: EV charger load balancing
+  description: >
+    Keeps the main fuse from being overloaded by an EV charger. While the car
+    is charging, the limit is lowered at once when the main meter shows that a
+    phase the car draws current on is above the fuse minus the safety margin.
+    It is never lowered while the car is not charging, or for an overload on a
+    phase the car does not use, to keep calls to the charger to a minimum. It
+    is raised to what the most loaded phase leaves room for: the main fuse
+    minus the safety margin minus the household load, which is the main meter
+    current minus the charger current. The room must last for the whole
+    stability time, so the limit is not raised for a load that only dips for
+    a moment. Raising takes every
+    phase with a charger sensor into account, since a charger can switch from
+    one to three phases. Only the phases with a charger current sensor are
+    used, so a single-phase charger only gets the sensor of the phase it is
+    connected to. Main meter phases that do not exist, as on a single-phase
+    meter, are left empty. Charging is paused when less than the minimum
+    charge current is available, or when the main meter stops reporting while
+    the car is charging.
+  domain: automation
+  source_url: https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/blueprints/automation/tibber_pulse_mqtt/ev_charger_load_balancing.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    main_meter:
+      name: Main meter
+      icon: mdi:meter-electric
+      description: The phase currents of the main meter.
+      input:
+        mains_l1:
+          name: Main meter current L1
+          description: >
+            The current on phase L1 of the main meter, such as the Current L1
+            sensor of your Pulse. Leave empty if the meter has no such phase.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: current
+        mains_l2:
+          name: Main meter current L2
+          description: >
+            The current on phase L2 of the main meter, such as the Current L2
+            sensor of your Pulse. Leave empty if the meter has no such phase.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: current
+        mains_l3:
+          name: Main meter current L3
+          description: >
+            The current on phase L3 of the main meter, such as the Current L3
+            sensor of your Pulse. Leave empty if the meter has no such phase.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: current
+    charger:
+      name: Charger
+      icon: mdi:ev-station
+      description: The charger's phase currents and the entity that sets its current limit.
+      input:
+        charger_l1:
+          name: Charger current L1
+          description: >
+            The current the charger draws on the same phase as main meter L1.
+            Leave empty if the charger is not connected to this phase.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: current
+        charger_l2:
+          name: Charger current L2
+          description: >
+            The current the charger draws on the same phase as main meter L2.
+            Leave empty if the charger is not connected to this phase.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: current
+        charger_l3:
+          name: Charger current L3
+          description: >
+            The current the charger draws on the same phase as main meter L3.
+            Leave empty if the charger is not connected to this phase.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: current
+        limit_entity:
+          name: Charger max current
+          description: Number entity that sets the charger current limit for all phases.
+          selector:
+            entity:
+              filter:
+                - domain: number
+    limits:
+      name: Main fuse and limits
+      icon: mdi:fuse
+      input:
+        fuse:
+          name: Main fuse size (A)
+          default: "16"
+          selector:
+            select:
+              options: ["10", "16", "20", "25", "35", "50", "63"]
+        margin:
+          name: Safety margin
+          default: 1
+          selector:
+            number:
+              min: 0
+              max: 5
+              step: 0.5
+              unit_of_measurement: A
+        min_charge:
+          name: Minimum charge current
+          description: Below this the charger is set to 0 (paused). 6 A is the standard minimum.
+          default: 6
+          selector:
+            number:
+              min: 1
+              max: 16
+              unit_of_measurement: A
+    advanced:
+      name: Advanced
+      icon: mdi:tune
+      collapsed: true
+      input:
+        charging_threshold:
+          name: Charging detection threshold
+          description: >
+            The car counts as charging when any charger phase is above this. The limit
+            is only lowered while the car is charging.
+          default: 0.5
+          selector:
+            number:
+              min: 0.1
+              max: 5
+              step: 0.1
+              unit_of_measurement: A
+        up_delay:
+          name: Stability time for increases
+          description: >
+            The room for a higher limit must last this long. The limit is only raised
+            to what the household load left room for during the whole time.
+            Decreases at overload are always applied immediately.
+          default: 60
+          selector:
+            number:
+              min: 0
+              max: 600
+              unit_of_measurement: s
+        stale_after:
+          name: Main meter data timeout
+          description: Charging is paused if none of the main meter phases has updated within this time while the car is charging.
+          default: 120
+          selector:
+            number:
+              min: 10
+              max: 600
+              unit_of_measurement: s
+
+# Queued, so that a decrease waits for a pending increase instead of being
+# dropped. An overload ends that wait at once, see the increase below.
+mode: queued
+max: 3
+max_exceeded: silent
+
+# A state trigger does not accept an empty entity, so the meter phases are
+# matched on their state_changed events instead. An empty phase matches none.
+trigger_variables:
+  trigger_mains_l1: !input mains_l1
+  trigger_mains_l2: !input mains_l2
+  trigger_mains_l3: !input mains_l3
+
+triggers:
+  - trigger: event
+    event_type: state_changed
+    event_data:
+      entity_id: "{{ trigger_mains_l1 }}"
+  - trigger: event
+    event_type: state_changed
+    event_data:
+      entity_id: "{{ trigger_mains_l2 }}"
+  - trigger: event
+    event_type: state_changed
+    event_data:
+      entity_id: "{{ trigger_mains_l3 }}"
+  - trigger: time_pattern
+    seconds: "/30"
+
+variables:
+  fuse_input: !input fuse
+  fuse: "{{ fuse_input | int }}"
+  margin: !input margin
+  min_charge: !input min_charge
+  charging_threshold: !input charging_threshold
+  up_delay: !input up_delay
+  stale_after: !input stale_after
+  limit_entity: !input limit_entity
+  m1: !input mains_l1
+  m2: !input mains_l2
+  m3: !input mains_l3
+  c1: !input charger_l1
+  c2: !input charger_l2
+  c3: !input charger_l3
+  mains_entities: "{{ [m1, m2, m3] }}"
+  charger_entities: "{{ [c1, c2, c3] }}"
+  current_limit: "{{ states(limit_entity) | float(0) }}"
+  max_a: "{{ [state_attr(limit_entity, 'max') | float(fuse), fuse] | min }}"
+  # Phases with a charger current sensor; only these are taken into account.
+  phases: >
+    {% set ns = namespace(p=[]) %}
+    {% for i in range(3) if charger_entities[i] %}
+      {% set ns.p = ns.p + [i] %}
+    {% endfor %}
+    {{ ns.p }}
+  phase_mains: >
+    {% set ns = namespace(m=[]) %}
+    {% for i in phases %}
+      {% set ns.m = ns.m + [mains_entities[i]] %}
+    {% endfor %}
+    {{ ns.m }}
+  # Every main meter phase in use has a number, and at least one of them is recent.
+  meter_ok: >
+    {% set s = expand(phase_mains) %}
+    {{ phase_mains | count > 0
+       and s | count == phase_mains | count
+       and s | rejectattr('state', 'is_number') | list | count == 0
+       and (now() - (s | map(attribute='last_updated') | max)).total_seconds() < stale_after }}
+  # Highest charger phase current. A charger that switches between one and
+  # three phases draws on one of them at least.
+  draw: >
+    {% set c = charger_entities | select | map('states') | map('float', 0) | list %}
+    {{ c | max if c | count > 0 else 0 }}
+  charging: "{{ draw > charging_threshold }}"
+  # How far the most loaded phase the car draws current on is above the fuse
+  # minus the margin. Measured by the main meter, so it does not depend on when
+  # the charger reports. An overload on a phase the car does not use, such as
+  # the other phases of a three-phase charger that charges on one phase, is not
+  # helped by a lower limit.
+  excess: >
+    {% set ns = namespace(v=0) %}
+    {% for i in phases if states(charger_entities[i]) | float(0) > charging_threshold %}
+      {% set ns.v = [ns.v, (states(mains_entities[i]) | float(0)) - (fuse - margin)] | max %}
+    {% endfor %}
+    {{ ns.v }}
+  # Lowering while the car is not charging changes nothing at the fuse and only
+  # costs calls to the charger, which a cloud service may start to refuse.
+  decrease: "{{ charging and (not meter_ok or excess > 0) }}"
+  # Room for the charger on the most loaded phase. Charger readings that are
+  # out of step with the main meter make this wrong for a while, which is why
+  # it is only used to raise the limit, never to lower it.
+  estimate: >
+    {% set ns = namespace(v=[]) %}
+    {% for i in phases %}
+      {% set mains = states(mains_entities[i]) | float(fuse) %}
+      {% set ch = [states(charger_entities[i]) | float(0), current_limit] | min %}
+      {% set house = [mains - ch, 0] | max %}
+      {% set ns.v = ns.v + [fuse - margin - house] %}
+    {% endfor %}
+    {{ ns.v | min if ns.v | count > 0 else -1 }}
+  target: >
+    {% if not meter_ok %}
+      0
+    {% elif excess > 0 %}
+      {# Lowered from what the car draws, not from the limit: while the car has
+         not yet followed a decrease, the same overload gives the same target
+         instead of lowering again at every meter reading. While the car is not
+         charging this is 0, so the limit is not raised during an overload. #}
+      {% set t = ([draw - excess, current_limit] | min) | round(0, 'floor') %}
+      {{ 0 if t < min_charge else t | int }}
+    {% else %}
+      {% set t = estimate | round(0, 'floor') %}
+      {{ 0 if t < min_charge else ([t, max_a] | min) | int }}
+    {% endif %}
+
+conditions:
+  - condition: template
+    value_template: >
+      {{ (decrease and target < current_limit)
+         or (not decrease and target > current_limit) }}
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ decrease }}"
+    then:
+      # A queued decrease runs after the limit may have changed: never send a
+      # value the limit already has.
+      - condition: template
+        value_template: "{{ target < states(limit_entity) | float(0) }}"
+      - action: number.set_value
+        target:
+          entity_id: "{{ limit_entity }}"
+        data:
+          value: "{{ target }}"
+    else:
+      # An increase waits for the stability time and is given up as soon as the
+      # household load leaves less room than the target on any phase. The next
+      # meter reading then starts over with a lower target. An overload on a
+      # phase the car charges on always leaves less room than the target, so it
+      # ends the wait at once and a queued decrease runs.
+      - condition: template
+        value_template: "{{ target > states(limit_entity) | float(0) }}"
+      - wait_template: >
+          {% set limit = states(limit_entity) | float(0) %}
+          {% set ns = namespace(short=false) %}
+          {% for i in phases %}
+            {% set mains = states(mains_entities[i]) | float(fuse) %}
+            {% set ch = [states(charger_entities[i]) | float(0), limit] | min %}
+            {% if fuse - margin - ([mains - ch, 0] | max) < target %}
+              {% set ns.short = true %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.short }}
+        timeout:
+          seconds: "{{ up_delay }}"
+        continue_on_timeout: true
+      # Raised only if the room lasted, no earlier run has raised the limit
+      # meanwhile, and the main meter still reports.
+      - condition: template
+        value_template: >
+          {% set s = expand(phase_mains) %}
+          {{ not wait.completed
+             and target > states(limit_entity) | float(0)
+             and (now() - (s | map(attribute='last_updated') | max)).total_seconds() < stale_after }}
+      - action: number.set_value
+        target:
+          entity_id: "{{ limit_entity }}"
+        data:
+          value: "{{ target }}"
