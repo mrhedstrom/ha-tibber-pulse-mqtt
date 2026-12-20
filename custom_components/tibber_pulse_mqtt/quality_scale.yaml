@@ -79,9 +79,7 @@ rules:
   docs-data-update:
     status: todo
     comment: The README does not yet explain how and when data is updated (push over MQTT).
-  docs-examples:
-    status: todo
-    comment: The README has no automation examples yet.
+  docs-examples: done
   docs-known-limitations:
     status: todo
     comment: The README has no list of known limitations yet.
