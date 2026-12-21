@@ -740,5 +740,25 @@
         }
       }
     }
+  },
+  "exceptions": {
+    "ha_mqtt_unavailable": {
+      "message": "Home Assistantin MQTT-integraatio ei ole käytettävissä. Home Assistant yrittää uudelleen, kunnes se on."
+    },
+    "broker_unreachable": {
+      "message": "Ulkoiseen MQTT-välityspalvelimeen {host}:{port} ei saada yhteyttä: {error}"
+    },
+    "broker_no_answer": {
+      "message": "Ulkoinen MQTT-välityspalvelin {host}:{port} ei vastannut {timeout} sekunnin kuluessa."
+    },
+    "broker_login_rejected": {
+      "message": "Ulkoinen MQTT-välityspalvelin {host}:{port} hylkäsi käyttäjätunnuksen tai salasanan."
+    },
+    "broker_invalid_settings": {
+      "message": "Ulkoisen MQTT-välityspalvelimen asetukset ovat virheelliset: {error}"
+    },
+    "broker_tls_error": {
+      "message": "TLS-virhe ulkoisen MQTT-välityspalvelimen kanssa: {error}"
+    }
   }
 }

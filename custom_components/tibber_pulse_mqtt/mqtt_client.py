@@ -11,7 +11,19 @@ from homeassistant.components import mqtt as ha_mqtt
 from homeassistant.exceptions import ConfigEntryNotReady
 import paho.mqtt.client as paho
 
+from .const import DOMAIN
+
 _LOGGER = logging.getLogger(__name__)
+
+# How long to wait for the broker to accept or refuse a connection (CONNACK).
+BROKER_ANSWER_TIMEOUT = 10.0
+
+# CONNACK return codes for a bad user name or password, and for not authorized
+CONNACK_AUTH_FAILED = (4, 5)
+
+
+class BrokerAuthError(Exception):
+    """The broker refused the user name or password."""
 
 MessageCallback = Callable[[str, bytes], None]  # topic, payload
 
@@ -143,7 +155,9 @@ class HAMQTTBridge:
         - Filter messages locally to ensure they match the original pattern.
         """
         if not await ha_mqtt.async_wait_for_mqtt_client(self.hass):
-            raise ConfigEntryNotReady("The MQTT integration of Home Assistant is not available")
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN, translation_key="ha_mqtt_unavailable"
+            )
 
         needs_filter = _has_extended_plus(topic)
         subscribe_topic = _derive_subscribe_topic(topic) if needs_filter else topic
@@ -223,6 +237,9 @@ class ExternalMQTTClient:
         self._filter_regex = _compile_topic_regex(self.topic) if self._needs_filter else None
 
         self._client = paho.Client(client_id=self.client_id)
+        # The broker's first answer is handled by start(); later ones go to the hub.
+        self._first_answer = threading.Event()
+        self._first_return_code: Optional[int] = None
         if self.username:
             self._client.username_pw_set(self.username, self.password)
         if self.tls:
@@ -254,19 +271,26 @@ class ExternalMQTTClient:
 
     def _on_connect(self, client, userdata, flags, rc, properties=None):
         code = int(rc)
+        # start() waits for the first answer and raises if it is a refusal, so the hub
+        # is only told about the answers after that.
+        first = not self._first_answer.is_set()
+        if first:
+            self._first_return_code = code
+            self._first_answer.set()
         if code != 0:
             # Every reconnect attempt ends here while the broker refuses; the hub logs
             # the lost connection and a refused login once.
             _LOGGER.debug("[Ext MQTT] The broker refused the connection (rc=%s)", code)
-            self._notify(self._on_connection, False)
-            # CONNACK 4 = bad user name or password, 5 = not authorized
-            if code in (4, 5):
-                self._notify(self._on_auth_failed)
+            if not first:
+                self._notify(self._on_connection, False)
+                if code in CONNACK_AUTH_FAILED:
+                    self._notify(self._on_auth_failed)
             return
         _LOGGER.debug("[Ext MQTT] Connected, subscribing to %s (derived=%s)",
                      self.topic, self._subscribe_topic)
         client.subscribe(self._subscribe_topic, qos=1)
-        self._notify(self._on_connection, True)
+        if not first:
+            self._notify(self._on_connection, True)
 
     def _on_disconnect(self, client, userdata, *args):
         self._notify(self._on_connection, False)
@@ -330,13 +354,33 @@ class ExternalMQTTClient:
 
         return host, port
 
-    def start(self):
+    def start(self, timeout: float = BROKER_ANSWER_TIMEOUT) -> None:
+        """Connect and wait until the broker accepts the connection.
+
+        Blocking, so run it in the executor. Raises ValueError for invalid settings,
+        OSError when the broker cannot be reached, refuses the connection
+        (ConnectionRefusedError) or does not answer in time (TimeoutError), and
+        BrokerAuthError when it refuses the user name or password. The client is
+        stopped before any of these is raised. Once connected, paho reconnects by
+        itself and the hub is told when the connection comes or goes.
+        """
         host, port = self._endpoint()
         self._client.connect(host, port, keepalive=60)
         self._thread = threading.Thread(target=self._client.loop_forever, daemon=True)
         self._thread.start()
+        try:
+            if not self._first_answer.wait(timeout):
+                raise TimeoutError(f"No answer from the MQTT broker within {timeout:.0f} s")
+            code = self._first_return_code
+            if code in CONNACK_AUTH_FAILED:
+                raise BrokerAuthError(f"The broker refused the user name or password (rc={code})")
+            if code != 0:
+                raise ConnectionRefusedError(f"The broker refused the connection (rc={code})")
+        except BaseException:
+            self.stop()
+            raise
 
-    def check_connection(self, timeout: float = 10.0) -> int:
+    def check_connection(self, timeout: float = BROKER_ANSWER_TIMEOUT) -> int:
         """Connect once and return the broker's CONNACK return code (0 means accepted).
 
         Blocking, so run it in the executor. It is meant for a client that is thrown

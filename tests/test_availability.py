@@ -238,22 +238,38 @@ def client(monkeypatch):
     return external
 
 
-def test_the_client_reports_a_working_connection_and_subscribes(client):
+@pytest.fixture
+def started(client):
+    """A client whose first connection was accepted, which start() waits for."""
     client._on_connect(client._client, None, {}, 0)
-    assert client.events == [("connection", True)]
-    assert client._client.subscribed == [client._subscribe_topic]
+    client._client.subscribed.clear()
+    return client
+
+
+@pytest.mark.parametrize("code", [0, 3, 5])
+def test_the_first_answer_is_left_to_start(client, code):
+    """start() raises when the first answer is a refusal, so the hub hears nothing."""
+    client._on_connect(client._client, None, {}, code)
+    assert client.events == []
+    assert client._client.subscribed == ([client._subscribe_topic] if code == 0 else [])
+
+
+def test_the_client_reports_a_working_connection_and_subscribes(started):
+    started._on_connect(started._client, None, {}, 0)
+    assert started.events == [("connection", True)]
+    assert started._client.subscribed == [started._subscribe_topic]
 
 
 @pytest.mark.parametrize("code", [4, 5])
-def test_a_refused_user_name_or_password_is_reported_as_an_auth_failure(client, code):
-    client._on_connect(client._client, None, {}, code)
-    assert client.events == [("connection", False), ("auth_failed",)]
-    assert client._client.subscribed == []
+def test_a_refused_user_name_or_password_is_reported_as_an_auth_failure(started, code):
+    started._on_connect(started._client, None, {}, code)
+    assert started.events == [("connection", False), ("auth_failed",)]
+    assert started._client.subscribed == []
 
 
-def test_another_refusal_is_not_an_auth_failure(client):
-    client._on_connect(client._client, None, {}, 3)
-    assert client.events == [("connection", False)]
+def test_another_refusal_is_not_an_auth_failure(started):
+    started._on_connect(started._client, None, {}, 3)
+    assert started.events == [("connection", False)]
 
 
 def test_reconnect_attempts_leave_the_logging_to_the_hub(client, caplog):

@@ -28,7 +28,7 @@ from .cloud_forwarder import (
     config_from_subentry,
     receive_topic_for,
 )
-from .mqtt_client import ExternalMQTTClient, topics_overlap
+from .mqtt_client import CONNACK_AUTH_FAILED, ExternalMQTTClient, topics_overlap
 from .util.status import status_get
 from .const import (
     DOMAIN,
@@ -173,8 +173,7 @@ def _check_external_broker(hass: HomeAssistant, data: Dict[str, Any]) -> str | N
         return "unknown"
     if return_code == 0:
         return None
-    # CONNACK 4 = bad user name or password, 5 = not authorized
-    return "invalid_auth" if return_code in (4, 5) else "cannot_connect"
+    return "invalid_auth" if return_code in CONNACK_AUTH_FAILED else "cannot_connect"
 
 
 def _topic_overlaps_entry(

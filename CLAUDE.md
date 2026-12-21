@@ -188,6 +188,8 @@ The manifest declares `"quality_scale": "silver"` and `quality_scale.yaml` recor
   - Entities become unavailable when the data stops (`SensorManager` timers, broker connection), and the first loss and the recovery are each logged once, at info level. Retries, such as paho's reconnect attempts, are not logged again above debug level.
   - Something that cannot be undone on unload, such as an HTTP view, is registered once in `async_setup`, not per entry. The hub is stopped only when the platforms were unloaded.
   - Rules that hassfest does not check are checked in tests where possible; put such checks in `tests/test_quality_scale.py`.
+  - Setup only succeeds once the broker has accepted the connection (`ExternalMQTTClient.start` waits for CONNACK). A rejected login raises `ConfigEntryAuthFailed`, a broker that is down or silent `ConfigEntryNotReady`.
+  - Exceptions shown to the user are raised with `translation_domain=DOMAIN`, a literal `translation_key` and a dict literal of `translation_placeholders`, with the message under `exceptions` in `strings.json` and every locale (checked by `tests/test_quality_scale.py`).
   - Login problems start a reauthentication (`async_step_reauth`). A new setup or options field is added to the README parameter tables, in `strings.json` and in every locale.
 
 ## CHANGELOG.md
