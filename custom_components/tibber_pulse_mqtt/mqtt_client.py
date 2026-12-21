@@ -255,13 +255,15 @@ class ExternalMQTTClient:
     def _on_connect(self, client, userdata, flags, rc, properties=None):
         code = int(rc)
         if code != 0:
-            _LOGGER.warning("[Ext MQTT] The broker refused the connection (rc=%s)", code)
+            # Every reconnect attempt ends here while the broker refuses; the hub logs
+            # the lost connection and a refused login once.
+            _LOGGER.debug("[Ext MQTT] The broker refused the connection (rc=%s)", code)
             self._notify(self._on_connection, False)
             # CONNACK 4 = bad user name or password, 5 = not authorized
             if code in (4, 5):
                 self._notify(self._on_auth_failed)
             return
-        _LOGGER.info("[Ext MQTT] Connected, subscribing to %s (derived=%s)",
+        _LOGGER.debug("[Ext MQTT] Connected, subscribing to %s (derived=%s)",
                      self.topic, self._subscribe_topic)
         client.subscribe(self._subscribe_topic, qos=1)
         self._notify(self._on_connection, True)

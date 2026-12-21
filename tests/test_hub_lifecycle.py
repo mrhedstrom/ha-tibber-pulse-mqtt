@@ -209,7 +209,7 @@ def make_entry(**extra):
     return entry
 
 
-def make_integration_hass(forwarded: list, unloaded: list, reloaded: list):
+def make_integration_hass(forwarded: list, unloaded: list, reloaded: list, *, unload_ok: bool = True):
     hass = FakeHass()
 
     async def forward(entry, platforms):
@@ -217,7 +217,7 @@ def make_integration_hass(forwarded: list, unloaded: list, reloaded: list):
 
     async def unload(entry, platforms):
         unloaded.append(platforms)
-        return True
+        return unload_ok
 
     async def reload(entry_id):
         reloaded.append(entry_id)
@@ -225,13 +225,17 @@ def make_integration_hass(forwarded: list, unloaded: list, reloaded: list):
     hass.config_entries = SimpleNamespace(
         async_forward_entry_setups=forward, async_unload_platforms=unload, async_reload=reload
     )
-    hass.http = SimpleNamespace(register_view=lambda view: None)
+    hass.views = []
+    hass.http = SimpleNamespace(register_view=hass.views.append)
     hass.services = SimpleNamespace(has_service=lambda *args: False)
     return hass
 
 
-def test_async_setup_accepts_yaml_less_setup():
-    assert run(integration.async_setup(FakeHass(), {})) is True
+def test_async_setup_registers_the_download_view_once():
+    """A view cannot be removed, so it is registered once and not with every entry."""
+    hass = make_integration_hass([], [], [])
+    assert run(integration.async_setup(hass, {})) is True
+    assert [type(view) for view in hass.views] == [integration.RawCaptureDownloadView]
 
 
 def test_setup_entry_starts_the_hub_and_forwards_the_platforms(monkeypatch):
@@ -255,6 +259,8 @@ def test_setup_entry_starts_the_hub_and_forwards_the_platforms(monkeypatch):
 
     assert Hub.started and isinstance(entry.runtime_data, Hub)
     assert forwarded == [integration.PLATFORMS]
+    # Reloading an entry must not add another route for the download view
+    assert hass.views == []
 
 
 def test_unload_unloads_the_platforms_and_stops_the_hub():
@@ -269,6 +275,20 @@ def test_unload_unloads_the_platforms_and_stops_the_hub():
 
     assert run(integration.async_unload_entry(hass, entry)) is True
     assert unloaded == [integration.PLATFORMS] and stopped == [True]
+
+
+def test_a_failed_unload_keeps_the_hub_running():
+    """Entities that could not be unloaded still need their hub."""
+    stopped: list = []
+
+    async def stop():
+        stopped.append(True)
+
+    hass = make_integration_hass([], [], [], unload_ok=False)
+    entry = make_entry(runtime_data=SimpleNamespace(async_stop=stop))
+
+    assert run(integration.async_unload_entry(hass, entry)) is False
+    assert stopped == []
 
 
 def test_unload_without_a_started_hub_only_unloads_the_platforms():

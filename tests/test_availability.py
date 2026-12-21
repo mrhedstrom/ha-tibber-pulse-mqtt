@@ -83,7 +83,8 @@ def test_a_silent_pulse_becomes_unavailable_and_is_logged_once(manager, silence_
         manager._pulse_silent(DEV)  # a second timer firing must not log again
     assert available(manager) == [False]
     messages = [r for r in caplog.records if "has not sent anything" in r.getMessage()]
-    assert len(messages) == 1 and messages[0].levelno == logging.WARNING
+    # Quality scale rule log-when-unavailable: once, at info level
+    assert len(messages) == 1 and messages[0].levelno == logging.INFO
     assert DEV in messages[0].getMessage()
 
 
@@ -175,7 +176,7 @@ def test_the_hub_logs_a_lost_connection_once_and_tells_the_sensors(tmp_path, mon
         hub._on_broker_connection(True)
     assert hub.broker_connected is True
     assert hub.sensor_manager.calls == [False, True]
-    assert [r.levelno for r in caplog.records if "MQTT broker" in r.getMessage()] == [logging.WARNING, logging.INFO]
+    assert [r.levelno for r in caplog.records if "MQTT broker" in r.getMessage()] == [logging.INFO, logging.INFO]
 
 
 def test_the_hub_remembers_a_lost_connection_before_the_sensors_exist(tmp_path, monkeypatch):
@@ -188,6 +189,21 @@ def test_a_refused_password_starts_reauthentication(tmp_path, monkeypatch):
     hub = make_hub(tmp_path, monkeypatch)
     hub._on_broker_auth_failed()
     assert hub.entry.reauth_started == 1
+
+
+def test_a_login_refused_at_every_attempt_is_logged_once_until_it_works(tmp_path, monkeypatch, caplog):
+    hub = make_hub(tmp_path, monkeypatch)
+    with caplog.at_level(logging.INFO):
+        for _ in range(3):  # paho tries again and again
+            hub._on_broker_connection(False)
+            hub._on_broker_auth_failed()
+        hub._on_broker_connection(True)
+        hub._on_broker_connection(False)
+        hub._on_broker_auth_failed()
+    refused = [r for r in caplog.records if "rejected the user name or password" in r.getMessage()]
+    assert len(refused) == 2
+    # Home Assistant runs one reauthentication however often it is asked
+    assert hub.entry.reauth_started == 4
 
 
 # ------------------------------- external client -------------------------------
@@ -238,6 +254,14 @@ def test_a_refused_user_name_or_password_is_reported_as_an_auth_failure(client, 
 def test_another_refusal_is_not_an_auth_failure(client):
     client._on_connect(client._client, None, {}, 3)
     assert client.events == [("connection", False)]
+
+
+def test_reconnect_attempts_leave_the_logging_to_the_hub(client, caplog):
+    """Every attempt ends in _on_connect; only the hub logs, once per change."""
+    with caplog.at_level(logging.INFO, logger=mqtt_client.__name__):
+        for code in (3, 5, 3, 0):
+            client._on_connect(client._client, None, {}, code)
+    assert caplog.records == []
 
 
 def test_a_dropped_connection_is_reported(client):

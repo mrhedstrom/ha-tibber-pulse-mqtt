@@ -2,10 +2,9 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
@@ -13,6 +12,9 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
 from .const import SUBENTRY_TYPE_CLOUD_FORWARDING
+
+if TYPE_CHECKING:
+    from .coordinator import TibberPulseConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,7 +24,7 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: TibberPulseConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add one forwarding switch per Tibber Cloud forwarding."""
