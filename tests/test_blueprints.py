@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -22,7 +23,7 @@ from homeassistant.components.blueprint.models import Blueprint, BlueprintInputs
 from homeassistant.core import Event, HomeAssistant, ServiceCall  # noqa: E402
 from homeassistant.setup import async_setup_component  # noqa: E402
 from homeassistant.helpers import frame, template  # noqa: E402
-from homeassistant.util import yaml as yaml_util  # noqa: E402
+from homeassistant.util import dt as dt_util, yaml as yaml_util  # noqa: E402
 
 BLUEPRINT = (
     Path(__file__).parent.parent
@@ -80,6 +81,9 @@ def _automation(inputs: dict[str, Any] | None = None) -> dict[str, Any]:
 
 # A short stability time, so that the automation tests run in real time.
 STABILITY = 0.5
+
+# The timer of the blueprint's time pattern trigger, which follows the wall clock.
+TIME_PATTERN_TIMER = "homeassistant.components.homeassistant.triggers.time_pattern.async_track_time_change"
 
 
 def _run_automation(
@@ -155,7 +159,13 @@ def _run_automation(
             frame._hass.hass = None  # noqa: SLF001
         return sources, calls
 
-    return asyncio.run(runner())
+    # A time pattern run that starts while Home Assistant starts up is awaited by
+    # async_block_till_done, so it sets the limit from the initial states before the
+    # first change, and the result would depend on the time of day. The tests drive
+    # the automation by state changes only; the trigger itself is checked in the
+    # configuration test.
+    with patch(TIME_PATTERN_TIMER, return_value=lambda: None):
+        return asyncio.run(runner())
 
 
 def _evaluate(
@@ -494,7 +504,7 @@ def test_charger_phase_without_meter_phase_pauses_while_charging() -> None:
 
 
 # The blueprint set up as a real automation: which meter phases trigger it.
-# The time pattern can also run it, so the runs are told apart by their source.
+# The runs are told apart by their source; _run_automation leaves the time pattern out.
 
 
 @pytest.mark.parametrize("phase", [0, 1, 2], ids=["L1", "L2", "L3"])
@@ -571,6 +581,27 @@ def test_load_that_rises_during_the_stability_time_lowers_the_increase(tmp_path:
     )
 
     assert [value for _, value in calls] == [7]
+
+
+def test_the_wall_clock_does_not_change_the_result(tmp_path: Path) -> None:
+    # The test above failed now and then: when the clock passed :00 or :30 during
+    # startup, a time pattern run raised the limit to the 10 A of the initial states.
+    # Here the time pattern fires as soon as it is set up, as it did then.
+    def fire_at_once(hass: HomeAssistant, action: Callable[..., Any], **_: Any) -> Callable[[], None]:
+        hass.loop.call_soon(action, dt_util.now())
+        return lambda: None
+
+    with patch(TIME_PATTERN_TIMER, fire_at_once):
+        sources, calls = _run_automation(
+            tmp_path,
+            SINGLE_PHASE,
+            {MAINS[0]: "5", CHARGER[0]: "0"},
+            [(0, MAINS[0], "4"), (STABILITY / 2, MAINS[0], "8")],
+            settle=2 * STABILITY,
+        )
+
+    assert [value for _, value in calls] == [7]
+    assert not any("time pattern" in source for source in sources)
 
 
 def test_load_that_only_dips_does_not_raise(tmp_path: Path) -> None:
