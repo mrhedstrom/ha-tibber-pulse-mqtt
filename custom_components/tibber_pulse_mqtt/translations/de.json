@@ -75,7 +75,8 @@
     "error": {
       "cannot_connect": "Verbindung zum MQTT-Broker fehlgeschlagen. Prüfe Host, Port und TLS-Einstellungen.",
       "invalid_auth": "Der MQTT-Broker hat den Benutzernamen oder das Passwort abgelehnt.",
-      "mqtt_unavailable": "Die MQTT-Integration von Home Assistant ist nicht eingerichtet oder nicht verfügbar. Richte sie zuerst ein."
+      "mqtt_unavailable": "Die MQTT-Integration von Home Assistant ist nicht eingerichtet oder nicht verfügbar. Richte sie zuerst ein.",
+      "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
     },
     "abort": {
       "already_configured": "Ein Eintrag für diesen MQTT-Broker hört bereits ein überschneidendes Topic ab, sodass dieselben Nachrichten doppelt empfangen würden.",
@@ -244,7 +245,8 @@
         "storage_failed": "Die Zertifikate konnten nicht gespeichert werden. Prüfe das Home-Assistant-Protokoll.",
         "invalid_settings": "Eine der erweiterten Einstellungen ist ungültig. Prüfe Adresse, Port und Topics (Topics dürfen weder + noch # enthalten).",
         "cannot_connect": "Verbindung zur Tibber Cloud nicht möglich. Prüfe Adresse, Port und Internetverbindung sowie, dass keine andere Bridge denselben Pulse verwendet.",
-        "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört."
+        "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört.",
+        "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
       },
       "abort": {
         "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
@@ -527,7 +529,8 @@
           "storage_failed": "Die Zertifikate konnten nicht gespeichert werden. Prüfe das Home-Assistant-Protokoll.",
           "invalid_settings": "Eine der erweiterten Einstellungen ist ungültig. Prüfe Adresse, Port und Topics (Topics dürfen weder + noch # enthalten).",
           "cannot_connect": "Verbindung zur Tibber Cloud nicht möglich. Prüfe Adresse, Port und Internetverbindung sowie, dass keine andere Bridge denselben Pulse verwendet.",
-          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört."
+          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört.",
+          "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
         },
         "abort": {
           "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
@@ -563,7 +566,8 @@
           "storage_failed": "Die Zertifikate konnten nicht gespeichert werden. Prüfe das Home-Assistant-Protokoll.",
           "invalid_settings": "Eine der erweiterten Einstellungen ist ungültig. Prüfe Adresse, Port und Topics (Topics dürfen weder + noch # enthalten).",
           "cannot_connect": "Verbindung zur Tibber Cloud nicht möglich. Prüfe Adresse, Port und Internetverbindung sowie, dass keine andere Bridge denselben Pulse verwendet.",
-          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört."
+          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört.",
+          "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
         },
         "abort": {
           "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut."
@@ -597,7 +601,8 @@
           "storage_failed": "Die Zertifikate konnten nicht gespeichert werden. Prüfe das Home-Assistant-Protokoll.",
           "invalid_settings": "Eine der erweiterten Einstellungen ist ungültig. Prüfe Adresse, Port und Topics (Topics dürfen weder + noch # enthalten).",
           "cannot_connect": "Verbindung zur Tibber Cloud nicht möglich. Prüfe Adresse, Port und Internetverbindung sowie, dass keine andere Bridge denselben Pulse verwendet.",
-          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört."
+          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört.",
+          "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
         },
         "abort": {
           "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut."
@@ -631,7 +636,8 @@
           "storage_failed": "Die Zertifikate konnten nicht gespeichert werden. Prüfe das Home-Assistant-Protokoll.",
           "invalid_settings": "Eine der erweiterten Einstellungen ist ungültig. Prüfe Adresse, Port und Topics (Topics dürfen weder + noch # enthalten).",
           "cannot_connect": "Verbindung zur Tibber Cloud nicht möglich. Prüfe Adresse, Port und Internetverbindung sowie, dass keine andere Bridge denselben Pulse verwendet.",
-          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört."
+          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört.",
+          "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
         },
         "abort": {
           "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut."
@@ -665,7 +671,8 @@
           "storage_failed": "Die Zertifikate konnten nicht gespeichert werden. Prüfe das Home-Assistant-Protokoll.",
           "invalid_settings": "Eine der erweiterten Einstellungen ist ungültig. Prüfe Adresse, Port und Topics (Topics dürfen weder + noch # enthalten).",
           "cannot_connect": "Verbindung zur Tibber Cloud nicht möglich. Prüfe Adresse, Port und Internetverbindung sowie, dass keine andere Bridge denselben Pulse verwendet.",
-          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört."
+          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört.",
+          "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
         },
         "abort": {
           "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut."
@@ -722,7 +729,8 @@
           "storage_failed": "Die Zertifikate konnten nicht gespeichert werden. Prüfe das Home-Assistant-Protokoll.",
           "invalid_settings": "Eine der erweiterten Einstellungen ist ungültig. Prüfe Adresse, Port und Topics (Topics dürfen weder + noch # enthalten).",
           "cannot_connect": "Verbindung zur Tibber Cloud nicht möglich. Prüfe Adresse, Port und Internetverbindung sowie, dass keine andere Bridge denselben Pulse verwendet.",
-          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört."
+          "auth_failed": "Die Tibber Cloud hat das Zertifikat abgelehnt. Prüfe, ob es zu diesem Pulse gehört.",
+          "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
         },
         "abort": {
           "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",

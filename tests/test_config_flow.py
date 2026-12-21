@@ -105,6 +105,18 @@ def test_ha_mqtt_flow_shows_an_error_when_mqtt_is_unavailable(monkeypatch):
     assert suggested[CONF_SUBSCRIBE] == "custom/topic"
 
 
+def test_ha_mqtt_flow_can_recover_once_mqtt_is_set_up(monkeypatch):
+    flow = make_flow(mqtt_available=False, monkeypatch=monkeypatch)
+    assert run(flow.async_step_user(user_input()))["errors"] == {"base": "mqtt_unavailable"}
+
+    async def mqtt_ready(_hass):
+        return True
+
+    monkeypatch.setattr(config_flow.ha_mqtt, "async_wait_for_mqtt_client", mqtt_ready)
+    result = run(flow.async_step_user(user_input()))
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+
+
 def test_ha_mqtt_flow_aborts_for_the_same_topic(monkeypatch):
     entries = [existing_entry(**{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC})]
     flow = make_flow(entries, monkeypatch=monkeypatch)
@@ -140,7 +152,7 @@ def test_external_entry_is_created_after_a_working_connection_test(monkeypatch):
     assert flow.checked[0][CONF_HOST] == "broker.local"
 
 
-@pytest.mark.parametrize("error", ["cannot_connect", "invalid_auth"])
+@pytest.mark.parametrize("error", ["cannot_connect", "invalid_auth", "unknown"])
 def test_external_flow_shows_the_connection_error_and_keeps_the_input(monkeypatch, error):
     flow = make_flow(monkeypatch=monkeypatch, check_result=error)
     start_external(flow)
@@ -157,8 +169,9 @@ def test_external_flow_shows_the_connection_error_and_keeps_the_input(monkeypatc
     assert suggested["username"] == "me"
 
 
-def test_external_flow_can_recover_after_an_error(monkeypatch):
-    flow = make_flow(monkeypatch=monkeypatch, check_result="cannot_connect")
+@pytest.mark.parametrize("error", ["cannot_connect", "invalid_auth", "unknown"])
+def test_external_flow_can_recover_after_an_error(monkeypatch, error):
+    flow = make_flow(monkeypatch=monkeypatch, check_result=error)
     start_external(flow)
     assert run(flow.async_step_external_broker(dict(EXTERNAL)))["errors"]
     monkeypatch.setattr(config_flow, "_check_external_broker", lambda _hass, _data: None)
@@ -288,6 +301,12 @@ def test_connection_test_maps_connack_codes(fake_paho, return_code, expected):
 def test_connection_test_reports_unreachable_brokers(fake_paho, error):
     fake_paho.connect_error = error
     assert check() == "cannot_connect"
+
+
+def test_connection_test_reports_an_unexpected_error_as_unknown(fake_paho, caplog):
+    fake_paho.connect_error = RuntimeError("unexpected")
+    assert check() == "unknown"
+    assert "Unexpected error while testing the external MQTT broker" in caplog.text
 
 
 def test_connection_test_rejects_invalid_settings(fake_paho):

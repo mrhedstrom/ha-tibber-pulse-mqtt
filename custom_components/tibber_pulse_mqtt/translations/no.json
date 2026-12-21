@@ -75,7 +75,8 @@
     "error": {
       "cannot_connect": "Kunne ikke koble til MQTT-megleren. Kontroller vert, port og TLS-innstillinger.",
       "invalid_auth": "MQTT-megleren avviste brukernavnet eller passordet.",
-      "mqtt_unavailable": "MQTT-integrasjonen i Home Assistant er ikke satt opp eller ikke tilgjengelig. Sett den opp først."
+      "mqtt_unavailable": "MQTT-integrasjonen i Home Assistant er ikke satt opp eller ikke tilgjengelig. Sett den opp først.",
+      "unknown": "Uventet feil. Detaljene står i Home Assistant-loggen."
     },
     "abort": {
       "already_configured": "En oppføring for denne MQTT-megleren lytter allerede til et emne som overlapper dette, så de samme meldingene ville bli mottatt to ganger.",
@@ -244,7 +245,8 @@
         "storage_failed": "Sertifikatene kunne ikke lagres. Se Home Assistants logg.",
         "invalid_settings": "En av de avanserte innstillingene er ugyldig. Kontroller adresse, port og topics (topics kan ikke inneholde + eller #).",
         "cannot_connect": "Kunne ikke koble til Tibber Cloud. Kontroller adresse, port og internettilkobling, og at ingen annen bro bruker samme Pulse.",
-        "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen."
+        "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen.",
+        "unknown": "Uventet feil. Detaljene står i Home Assistant-loggen."
       },
       "abort": {
         "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen.",
@@ -527,7 +529,8 @@
           "storage_failed": "Sertifikatene kunne ikke lagres. Se Home Assistants logg.",
           "invalid_settings": "En av de avanserte innstillingene er ugyldig. Kontroller adresse, port og topics (topics kan ikke inneholde + eller #).",
           "cannot_connect": "Kunne ikke koble til Tibber Cloud. Kontroller adresse, port og internettilkobling, og at ingen annen bro bruker samme Pulse.",
-          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen."
+          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen.",
+          "unknown": "Uventet feil. Detaljene står i Home Assistant-loggen."
         },
         "abort": {
           "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen.",
@@ -563,7 +566,8 @@
           "storage_failed": "Sertifikatene kunne ikke lagres. Se Home Assistants logg.",
           "invalid_settings": "En av de avanserte innstillingene er ugyldig. Kontroller adresse, port og topics (topics kan ikke inneholde + eller #).",
           "cannot_connect": "Kunne ikke koble til Tibber Cloud. Kontroller adresse, port og internettilkobling, og at ingen annen bro bruker samme Pulse.",
-          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen."
+          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen.",
+          "unknown": "Uventet feil. Detaljene står i Home Assistant-loggen."
         },
         "abort": {
           "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen."
@@ -597,7 +601,8 @@
           "storage_failed": "Sertifikatene kunne ikke lagres. Se Home Assistants logg.",
           "invalid_settings": "En av de avanserte innstillingene er ugyldig. Kontroller adresse, port og topics (topics kan ikke inneholde + eller #).",
           "cannot_connect": "Kunne ikke koble til Tibber Cloud. Kontroller adresse, port og internettilkobling, og at ingen annen bro bruker samme Pulse.",
-          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen."
+          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen.",
+          "unknown": "Uventet feil. Detaljene står i Home Assistant-loggen."
         },
         "abort": {
           "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen."
@@ -631,7 +636,8 @@
           "storage_failed": "Sertifikatene kunne ikke lagres. Se Home Assistants logg.",
           "invalid_settings": "En av de avanserte innstillingene er ugyldig. Kontroller adresse, port og topics (topics kan ikke inneholde + eller #).",
           "cannot_connect": "Kunne ikke koble til Tibber Cloud. Kontroller adresse, port og internettilkobling, og at ingen annen bro bruker samme Pulse.",
-          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen."
+          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen.",
+          "unknown": "Uventet feil. Detaljene står i Home Assistant-loggen."
         },
         "abort": {
           "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen."
@@ -665,7 +671,8 @@
           "storage_failed": "Sertifikatene kunne ikke lagres. Se Home Assistants logg.",
           "invalid_settings": "En av de avanserte innstillingene er ugyldig. Kontroller adresse, port og topics (topics kan ikke inneholde + eller #).",
           "cannot_connect": "Kunne ikke koble til Tibber Cloud. Kontroller adresse, port og internettilkobling, og at ingen annen bro bruker samme Pulse.",
-          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen."
+          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen.",
+          "unknown": "Uventet feil. Detaljene står i Home Assistant-loggen."
         },
         "abort": {
           "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen."
@@ -722,7 +729,8 @@
           "storage_failed": "Sertifikatene kunne ikke lagres. Se Home Assistants logg.",
           "invalid_settings": "En av de avanserte innstillingene er ugyldig. Kontroller adresse, port og topics (topics kan ikke inneholde + eller #).",
           "cannot_connect": "Kunne ikke koble til Tibber Cloud. Kontroller adresse, port og internettilkobling, og at ingen annen bro bruker samme Pulse.",
-          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen."
+          "auth_failed": "Tibber Cloud avviste sertifikatet. Kontroller at det hører til denne Pulsen.",
+          "unknown": "Uventet feil. Detaljene står i Home Assistant-loggen."
         },
         "abort": {
           "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen.",

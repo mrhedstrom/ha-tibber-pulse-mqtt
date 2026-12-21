@@ -453,6 +453,9 @@ async def async_test_connection(hass, config: CloudForwardingConfig) -> Optional
     except (ssl.SSLError, OSError, ValueError):
         # The credentials could not be loaded, e.g. the stored files are gone.
         return "certificate_invalid"
+    except Exception:  # noqa: BLE001 - shown as "unknown"; staged credentials are then discarded
+        _LOGGER.exception("Unexpected error while testing the connection to Tibber Cloud")
+        return "unknown"
     return None
 
 

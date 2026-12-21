@@ -75,7 +75,8 @@
     "error": {
       "cannot_connect": "Kan geen verbinding maken met de MQTT-broker. Controleer host, poort en TLS-instellingen.",
       "invalid_auth": "De MQTT-broker heeft de gebruikersnaam of het wachtwoord geweigerd.",
-      "mqtt_unavailable": "De MQTT-integratie van Home Assistant is niet ingesteld of niet beschikbaar. Stel deze eerst in."
+      "mqtt_unavailable": "De MQTT-integratie van Home Assistant is niet ingesteld of niet beschikbaar. Stel deze eerst in.",
+      "unknown": "Onverwachte fout. De details staan in het Home Assistant-logboek."
     },
     "abort": {
       "already_configured": "Een item voor deze MQTT-broker luistert al naar een overlappend topic, waardoor dezelfde berichten twee keer zouden worden ontvangen.",
@@ -244,7 +245,8 @@
         "storage_failed": "De certificaten konden niet worden opgeslagen. Controleer het Home Assistant-logboek.",
         "invalid_settings": "Een van de geavanceerde instellingen is ongeldig. Controleer adres, poort en topics (topics mogen geen + of # bevatten).",
         "cannot_connect": "Kan geen verbinding maken met Tibber Cloud. Controleer adres, poort en internetverbinding, en dat geen andere bridge dezelfde Pulse gebruikt.",
-        "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort."
+        "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort.",
+        "unknown": "Onverwachte fout. De details staan in het Home Assistant-logboek."
       },
       "abort": {
         "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
@@ -527,7 +529,8 @@
           "storage_failed": "De certificaten konden niet worden opgeslagen. Controleer het Home Assistant-logboek.",
           "invalid_settings": "Een van de geavanceerde instellingen is ongeldig. Controleer adres, poort en topics (topics mogen geen + of # bevatten).",
           "cannot_connect": "Kan geen verbinding maken met Tibber Cloud. Controleer adres, poort en internetverbinding, en dat geen andere bridge dezelfde Pulse gebruikt.",
-          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort."
+          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort.",
+          "unknown": "Onverwachte fout. De details staan in het Home Assistant-logboek."
         },
         "abort": {
           "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
@@ -563,7 +566,8 @@
           "storage_failed": "De certificaten konden niet worden opgeslagen. Controleer het Home Assistant-logboek.",
           "invalid_settings": "Een van de geavanceerde instellingen is ongeldig. Controleer adres, poort en topics (topics mogen geen + of # bevatten).",
           "cannot_connect": "Kan geen verbinding maken met Tibber Cloud. Controleer adres, poort en internetverbinding, en dat geen andere bridge dezelfde Pulse gebruikt.",
-          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort."
+          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort.",
+          "unknown": "Onverwachte fout. De details staan in het Home Assistant-logboek."
         },
         "abort": {
           "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw."
@@ -597,7 +601,8 @@
           "storage_failed": "De certificaten konden niet worden opgeslagen. Controleer het Home Assistant-logboek.",
           "invalid_settings": "Een van de geavanceerde instellingen is ongeldig. Controleer adres, poort en topics (topics mogen geen + of # bevatten).",
           "cannot_connect": "Kan geen verbinding maken met Tibber Cloud. Controleer adres, poort en internetverbinding, en dat geen andere bridge dezelfde Pulse gebruikt.",
-          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort."
+          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort.",
+          "unknown": "Onverwachte fout. De details staan in het Home Assistant-logboek."
         },
         "abort": {
           "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw."
@@ -631,7 +636,8 @@
           "storage_failed": "De certificaten konden niet worden opgeslagen. Controleer het Home Assistant-logboek.",
           "invalid_settings": "Een van de geavanceerde instellingen is ongeldig. Controleer adres, poort en topics (topics mogen geen + of # bevatten).",
           "cannot_connect": "Kan geen verbinding maken met Tibber Cloud. Controleer adres, poort en internetverbinding, en dat geen andere bridge dezelfde Pulse gebruikt.",
-          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort."
+          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort.",
+          "unknown": "Onverwachte fout. De details staan in het Home Assistant-logboek."
         },
         "abort": {
           "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw."
@@ -665,7 +671,8 @@
           "storage_failed": "De certificaten konden niet worden opgeslagen. Controleer het Home Assistant-logboek.",
           "invalid_settings": "Een van de geavanceerde instellingen is ongeldig. Controleer adres, poort en topics (topics mogen geen + of # bevatten).",
           "cannot_connect": "Kan geen verbinding maken met Tibber Cloud. Controleer adres, poort en internetverbinding, en dat geen andere bridge dezelfde Pulse gebruikt.",
-          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort."
+          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort.",
+          "unknown": "Onverwachte fout. De details staan in het Home Assistant-logboek."
         },
         "abort": {
           "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw."
@@ -722,7 +729,8 @@
           "storage_failed": "De certificaten konden niet worden opgeslagen. Controleer het Home Assistant-logboek.",
           "invalid_settings": "Een van de geavanceerde instellingen is ongeldig. Controleer adres, poort en topics (topics mogen geen + of # bevatten).",
           "cannot_connect": "Kan geen verbinding maken met Tibber Cloud. Controleer adres, poort en internetverbinding, en dat geen andere bridge dezelfde Pulse gebruikt.",
-          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort."
+          "auth_failed": "Tibber Cloud heeft het certificaat geweigerd. Controleer of het bij deze Pulse hoort.",
+          "unknown": "Onverwachte fout. De details staan in het Home Assistant-logboek."
         },
         "abort": {
           "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",

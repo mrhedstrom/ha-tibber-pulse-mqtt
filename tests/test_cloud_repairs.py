@@ -255,7 +255,12 @@ def test_a_switched_off_forwarding_stays_off_after_a_certificate_replacement(tmp
 
 @pytest.mark.parametrize(
     "outcome, expected",
-    [(CloudAuthError("no"), "auth_failed"), (ConnectionError("down"), "cannot_connect"), (TimeoutError(), "cannot_connect")],
+    [
+        (CloudAuthError("no"), "auth_failed"),
+        (ConnectionError("down"), "cannot_connect"),
+        (TimeoutError(), "cannot_connect"),
+        (RuntimeError("unexpected"), "unknown"),
+    ],
 )
 def test_a_rejected_replacement_keeps_the_old_certificate_and_the_issue(tmp_path, env, outcome, expected):
     raise_issue(env)

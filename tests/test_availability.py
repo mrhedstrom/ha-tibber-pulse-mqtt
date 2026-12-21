@@ -352,7 +352,7 @@ def test_credentials_that_were_edited_in_the_options_are_replaced_there(monkeypa
     assert flow.updated["options"] == {"username": "new", "password": "new-secret", "log_obis": True}
 
 
-@pytest.mark.parametrize("error", ["invalid_auth", "cannot_connect"])
+@pytest.mark.parametrize("error", ["invalid_auth", "cannot_connect", "unknown"])
 def test_credentials_that_do_not_work_are_not_saved(monkeypatch, error):
     flow, _entry = reauth_flow(monkeypatch, check_result=error)
     result = run(flow.async_step_reauth_confirm({"username": "new", "password": "wrong"}))
@@ -365,3 +365,13 @@ def test_credentials_that_do_not_work_are_not_saved(monkeypatch, error):
         if key.description and "suggested_value" in key.description
     }
     assert suggested["username"] == "new"
+
+
+@pytest.mark.parametrize("error", ["invalid_auth", "cannot_connect", "unknown"])
+def test_reauthentication_can_be_finished_after_an_error(monkeypatch, error):
+    flow, _entry = reauth_flow(monkeypatch, check_result=error)
+    assert run(flow.async_step_reauth_confirm({"username": "new", "password": "wrong"}))["errors"] == {"base": error}
+    monkeypatch.setattr(config_flow, "_check_external_broker", lambda _hass, _data: None)
+    result = run(flow.async_step_reauth_confirm({"username": "new", "password": "right"}))
+    assert result["reason"] == "reauth_successful"
+    assert flow.updated["data_updates"] == {"username": "new", "password": "right"}

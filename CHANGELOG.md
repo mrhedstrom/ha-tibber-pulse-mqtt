@@ -18,6 +18,7 @@
 - Repairs about a hub, such as "Pulse can be forwarded to Tibber Cloud", are now removed together with the hub, also those an earlier version left behind. Opening such a repair no longer says that the integration is not running.
 - When two entries receive the same Pulse, for example Home Assistant MQTT and an external broker that is the same broker, the second entry no longer tries to create sensors the first one already has. Before, Home Assistant logged an error for every sensor. Now there is one warning per Pulse.
 - If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is retried automatically instead of failing until you reload the integration.
+- If testing a Tibber Cloud certificate fails with an unexpected error, when adding forwarding or in a Repairs dialog, the dialog now shows an error and lets you try again, and the certificate files that were being tested are removed. Before, the dialog stopped and the files stayed behind. The same applies to the connection test of an external MQTT broker. The details are written to the Home Assistant log.
 
 ## [0.6.3]
 

@@ -75,7 +75,8 @@
     "error": {
       "cannot_connect": "MQTT-brokeriin ei saatu yhteyttä. Tarkista isäntä, portti ja TLS-asetukset.",
       "invalid_auth": "MQTT-brokeri hylkäsi käyttäjätunnuksen tai salasanan.",
-      "mqtt_unavailable": "Home Assistantin MQTT-integraatiota ei ole otettu käyttöön tai se ei ole saatavilla. Ota se ensin käyttöön."
+      "mqtt_unavailable": "Home Assistantin MQTT-integraatiota ei ole otettu käyttöön tai se ei ole saatavilla. Ota se ensin käyttöön.",
+      "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
     },
     "abort": {
       "already_configured": "Tämän MQTT-brokerin merkintä kuuntelee jo päällekkäistä aihetta, joten samat viestit vastaanotettaisiin kahdesti.",
@@ -244,7 +245,8 @@
         "storage_failed": "Varmenteita ei voitu tallentaa. Tarkista Home Assistantin loki.",
         "invalid_settings": "Jokin lisäasetuksista on virheellinen. Tarkista osoite, portti ja topicit (topicit eivät saa sisältää merkkejä + tai #).",
         "cannot_connect": "Yhteyttä Tibber Cloudiin ei voitu muodostaa. Tarkista osoite, portti ja internetyhteys sekä se, ettei mikään toinen silta käytä samaa Pulsea.",
-        "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle."
+        "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle.",
+        "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
       },
       "abort": {
         "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
@@ -527,7 +529,8 @@
           "storage_failed": "Varmenteita ei voitu tallentaa. Tarkista Home Assistantin loki.",
           "invalid_settings": "Jokin lisäasetuksista on virheellinen. Tarkista osoite, portti ja topicit (topicit eivät saa sisältää merkkejä + tai #).",
           "cannot_connect": "Yhteyttä Tibber Cloudiin ei voitu muodostaa. Tarkista osoite, portti ja internetyhteys sekä se, ettei mikään toinen silta käytä samaa Pulsea.",
-          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle."
+          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle.",
+          "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
         },
         "abort": {
           "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
@@ -563,7 +566,8 @@
           "storage_failed": "Varmenteita ei voitu tallentaa. Tarkista Home Assistantin loki.",
           "invalid_settings": "Jokin lisäasetuksista on virheellinen. Tarkista osoite, portti ja topicit (topicit eivät saa sisältää merkkejä + tai #).",
           "cannot_connect": "Yhteyttä Tibber Cloudiin ei voitu muodostaa. Tarkista osoite, portti ja internetyhteys sekä se, ettei mikään toinen silta käytä samaa Pulsea.",
-          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle."
+          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle.",
+          "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
         },
         "abort": {
           "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen."
@@ -597,7 +601,8 @@
           "storage_failed": "Varmenteita ei voitu tallentaa. Tarkista Home Assistantin loki.",
           "invalid_settings": "Jokin lisäasetuksista on virheellinen. Tarkista osoite, portti ja topicit (topicit eivät saa sisältää merkkejä + tai #).",
           "cannot_connect": "Yhteyttä Tibber Cloudiin ei voitu muodostaa. Tarkista osoite, portti ja internetyhteys sekä se, ettei mikään toinen silta käytä samaa Pulsea.",
-          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle."
+          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle.",
+          "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
         },
         "abort": {
           "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen."
@@ -631,7 +636,8 @@
           "storage_failed": "Varmenteita ei voitu tallentaa. Tarkista Home Assistantin loki.",
           "invalid_settings": "Jokin lisäasetuksista on virheellinen. Tarkista osoite, portti ja topicit (topicit eivät saa sisältää merkkejä + tai #).",
           "cannot_connect": "Yhteyttä Tibber Cloudiin ei voitu muodostaa. Tarkista osoite, portti ja internetyhteys sekä se, ettei mikään toinen silta käytä samaa Pulsea.",
-          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle."
+          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle.",
+          "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
         },
         "abort": {
           "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen."
@@ -665,7 +671,8 @@
           "storage_failed": "Varmenteita ei voitu tallentaa. Tarkista Home Assistantin loki.",
           "invalid_settings": "Jokin lisäasetuksista on virheellinen. Tarkista osoite, portti ja topicit (topicit eivät saa sisältää merkkejä + tai #).",
           "cannot_connect": "Yhteyttä Tibber Cloudiin ei voitu muodostaa. Tarkista osoite, portti ja internetyhteys sekä se, ettei mikään toinen silta käytä samaa Pulsea.",
-          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle."
+          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle.",
+          "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
         },
         "abort": {
           "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen."
@@ -722,7 +729,8 @@
           "storage_failed": "Varmenteita ei voitu tallentaa. Tarkista Home Assistantin loki.",
           "invalid_settings": "Jokin lisäasetuksista on virheellinen. Tarkista osoite, portti ja topicit (topicit eivät saa sisältää merkkejä + tai #).",
           "cannot_connect": "Yhteyttä Tibber Cloudiin ei voitu muodostaa. Tarkista osoite, portti ja internetyhteys sekä se, ettei mikään toinen silta käytä samaa Pulsea.",
-          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle."
+          "auth_failed": "Tibber Cloud hylkäsi varmenteen. Tarkista, että se kuuluu tälle Pulselle.",
+          "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
         },
         "abort": {
           "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
