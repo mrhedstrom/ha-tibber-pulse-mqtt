@@ -13,6 +13,8 @@
           "save_raw_data": "Geanonimiseerde ruwe MQTT-gegevens opslaan om te delen"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT gebruikt de MQTT-integratie die al is ingesteld. Externe MQTT maakt verbinding met een eigen broker, die in de volgende stap wordt ingesteld.",
+          "subscribe_topic": "Het topic waarop de Pulse publiceert, zoals ingesteld in de Pulse. Een + komt overeen met elke Pulse, dus de standaardwaarde ontvangt elke Pulse die het standaardtopic gebruikt.",
           "debug_log_component": "Schakelt het debug-logniveau in voor deze integratie.",
           "log_missed_base64": "Indien ingeschakeld, worden gemiste/ongeldige payloads in Base64 gelogd voor diagnose.",
           "log_obis": "Indien ingeschakeld, worden geïnterpreteerde OBIS-codes in de logboeken opgenomen.",
@@ -29,6 +31,14 @@
           "password": "Wachtwoord",
           "client_id": "Client-ID",
           "tls": "TLS gebruiken"
+        },
+        "data_description": {
+          "host": "Hostnaam of IP-adres van de MQTT-broker.",
+          "port": "Poort van de broker, meestal 1883, of 8883 met TLS.",
+          "username": "Alleen nodig als de broker een login vereist.",
+          "password": "Alleen nodig als de broker een login vereist.",
+          "client_id": "Moet uniek zijn op de broker. Laat leeg om tibber-pulse-mqtt gevolgd door een getal te gebruiken.",
+          "tls": "Maak verbinding met de broker via TLS. De TLS-instellingen volgen in de volgende stap."
         }
       },
       "external_tls": {
@@ -40,6 +50,13 @@
           "keyfile": "Pad naar clientsleutel",
           "tls_version": "TLS-versie",
           "tls_insecure": "Onveilige TLS toestaan (verificatie overslaan)"
+        },
+        "data_description": {
+          "cafile": "Volledig pad naar het CA-certificaat van de broker. Alleen nodig voor een broker met een eigen certificaatautoriteit; laat leeg om de vertrouwde certificaten van het systeem te gebruiken.",
+          "certfile": "Volledig pad naar een clientcertificaat. Alleen nodig als de broker er een vereist, samen met de clientsleutel.",
+          "keyfile": "Volledig pad naar de privésleutel van het clientcertificaat.",
+          "tls_version": "Laagste TLS-versie die wordt geaccepteerd.",
+          "tls_insecure": "Slaat de controle van het certificaat van de broker over. Gebruik dit alleen op een netwerk dat je vertrouwt."
         }
       },
       "reauth_confirm": {
@@ -48,6 +65,10 @@
         "data": {
           "username": "Gebruikersnaam",
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "De gebruikersnaam die de broker nu accepteert.",
+          "password": "Het wachtwoord dat de broker nu accepteert. Het wordt getest voordat het wordt opgeslagen."
         }
       }
     },
@@ -78,6 +99,8 @@
           "save_raw_data": "Geanonimiseerde ruwe MQTT-gegevens opslaan om te delen"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT gebruikt de MQTT-integratie die al is ingesteld. Externe MQTT maakt verbinding met een eigen broker, die in de volgende stap wordt ingesteld.",
+          "subscribe_topic": "Het topic waarop de Pulse publiceert, zoals ingesteld in de Pulse. Een + komt overeen met elke Pulse, dus de standaardwaarde ontvangt elke Pulse die het standaardtopic gebruikt.",
           "debug_log_component": "Schakelt het debug-logniveau in voor deze integratie.",
           "log_missed_base64": "Indien ingeschakeld, worden gemiste/ongeldige payloads in Base64 gelogd voor diagnose.",
           "log_obis": "Indien ingeschakeld, worden geïnterpreteerde OBIS-codes in de logboeken opgenomen.",
@@ -94,6 +117,14 @@
           "password": "Wachtwoord",
           "client_id": "Client-ID",
           "tls": "TLS gebruiken"
+        },
+        "data_description": {
+          "host": "Hostnaam of IP-adres van de MQTT-broker.",
+          "port": "Poort van de broker, meestal 1883, of 8883 met TLS.",
+          "username": "Alleen nodig als de broker een login vereist.",
+          "password": "Alleen nodig als de broker een login vereist. Laat leeg om het opgeslagen wachtwoord te behouden.",
+          "client_id": "Moet uniek zijn op de broker. Laat leeg om tibber-pulse-mqtt gevolgd door een getal te gebruiken.",
+          "tls": "Maak verbinding met de broker via TLS. De TLS-instellingen volgen in de volgende stap."
         }
       },
       "external_tls_options": {
@@ -105,6 +136,13 @@
           "keyfile": "Pad naar clientsleutel",
           "tls_version": "TLS-versie",
           "tls_insecure": "Onveilige TLS toestaan (verificatie overslaan)"
+        },
+        "data_description": {
+          "cafile": "Volledig pad naar het CA-certificaat van de broker. Alleen nodig voor een broker met een eigen certificaatautoriteit; laat leeg om de vertrouwde certificaten van het systeem te gebruiken.",
+          "certfile": "Volledig pad naar een clientcertificaat. Alleen nodig als de broker er een vereist, samen met de clientsleutel.",
+          "keyfile": "Volledig pad naar de privésleutel van het clientcertificaat.",
+          "tls_version": "Laagste TLS-versie die wordt geaccepteerd.",
+          "tls_insecure": "Slaat de controle van het certificaat van de broker over. Gebruik dit alleen op een netwerk dat je vertrouwt."
         }
       }
     }
@@ -121,6 +159,9 @@
           "description": "Kies de Tibber Pulse die naar Tibber Cloud moet worden doorgestuurd. Alleen Pulse-apparaten die al een STATUS-bericht hebben verzonden, worden getoond.\n\n**Belangrijk:** Als er al een Mosquitto-bridge (of andere broker-bridge) naar Tibber Cloud is ingesteld voor deze Pulse, verwijder die dan eerst. Beide gebruiken dezelfde client-ID, waardoor Tibber Cloud steeds een van de twee verbindingen verbreekt.",
           "data": {
             "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "De Pulse waarvan de berichten naar Tibber Cloud worden doorgestuurd."
           }
         },
         "credentials": {

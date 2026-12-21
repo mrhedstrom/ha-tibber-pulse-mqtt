@@ -13,6 +13,8 @@
           "save_raw_data": "Save sanitized raw MQTT data for sharing"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT uses the MQTT integration that is already set up. External MQTT connects to a broker of its own, which is set up in the next step.",
+          "subscribe_topic": "The topic the Pulse publishes on, as set on the Pulse. A + matches any Pulse, so the default receives every Pulse that uses the standard topic.",
           "debug_log_component": "Turns on debug-level logging for this integration.",
           "log_missed_base64": "When enabled, missed/invalid payloads are logged in Base64 for diagnostics.",
           "log_obis": "When enabled, parsed OBIS codes are included in the logs.",
@@ -29,6 +31,14 @@
           "password": "Password",
           "client_id": "Client ID",
           "tls": "Use TLS"
+        },
+        "data_description": {
+          "host": "Host name or IP address of the MQTT broker.",
+          "port": "Port of the broker, usually 1883, or 8883 with TLS.",
+          "username": "Only needed if the broker requires a login.",
+          "password": "Only needed if the broker requires a login.",
+          "client_id": "Must be unique on the broker. Leave it empty to use tibber-pulse-mqtt followed by a number.",
+          "tls": "Connect to the broker with TLS. The TLS settings follow in the next step."
         }
       },
       "external_tls": {
@@ -40,6 +50,13 @@
           "keyfile": "Client key path",
           "tls_version": "TLS version",
           "tls_insecure": "Allow insecure TLS (skip verify)"
+        },
+        "data_description": {
+          "cafile": "Full path to the CA certificate of the broker. Only needed for a broker with its own certificate authority; leave it empty to use the trusted system certificates.",
+          "certfile": "Full path to a client certificate. Only needed if the broker requires one, together with the client key.",
+          "keyfile": "Full path to the private key of the client certificate.",
+          "tls_version": "Lowest TLS version to accept.",
+          "tls_insecure": "Skips the check of the broker's certificate. Use it only on a network you trust."
         }
       },
       "reauth_confirm": {
@@ -48,6 +65,10 @@
         "data": {
           "username": "Username",
           "password": "Password"
+        },
+        "data_description": {
+          "username": "The username the broker accepts now.",
+          "password": "The password the broker accepts now. It is tested before it is saved."
         }
       }
     },
@@ -78,6 +99,8 @@
           "save_raw_data": "Save sanitized raw MQTT data for sharing"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT uses the MQTT integration that is already set up. External MQTT connects to a broker of its own, which is set up in the next step.",
+          "subscribe_topic": "The topic the Pulse publishes on, as set on the Pulse. A + matches any Pulse, so the default receives every Pulse that uses the standard topic.",
           "debug_log_component": "Turns on debug-level logging for this integration.",
           "log_missed_base64": "When enabled, missed/invalid payloads are logged in Base64 for diagnostics.",
           "log_obis": "When enabled, parsed OBIS codes are included in the logs.",
@@ -94,6 +117,14 @@
           "password": "Password",
           "client_id": "Client ID",
           "tls": "Use TLS"
+        },
+        "data_description": {
+          "host": "Host name or IP address of the MQTT broker.",
+          "port": "Port of the broker, usually 1883, or 8883 with TLS.",
+          "username": "Only needed if the broker requires a login.",
+          "password": "Only needed if the broker requires a login. Leave it empty to keep the stored password.",
+          "client_id": "Must be unique on the broker. Leave it empty to use tibber-pulse-mqtt followed by a number.",
+          "tls": "Connect to the broker with TLS. The TLS settings follow in the next step."
         }
       },
       "external_tls_options": {
@@ -105,6 +136,13 @@
           "keyfile": "Client key path",
           "tls_version": "TLS version",
           "tls_insecure": "Allow insecure TLS (skip verify)"
+        },
+        "data_description": {
+          "cafile": "Full path to the CA certificate of the broker. Only needed for a broker with its own certificate authority; leave it empty to use the trusted system certificates.",
+          "certfile": "Full path to a client certificate. Only needed if the broker requires one, together with the client key.",
+          "keyfile": "Full path to the private key of the client certificate.",
+          "tls_version": "Lowest TLS version to accept.",
+          "tls_insecure": "Skips the check of the broker's certificate. Use it only on a network you trust."
         }
       }
     }
@@ -121,6 +159,9 @@
           "description": "Select the Tibber Pulse to forward to Tibber Cloud. Only Pulse devices that have already sent a STATUS message are listed.\n\n**Important:** If a Mosquitto bridge (or another broker bridge) to Tibber Cloud is already set up for this Pulse, remove it first. Both use the same client ID, so Tibber Cloud keeps disconnecting one of them.",
           "data": {
             "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "The Pulse whose messages are forwarded to Tibber Cloud."
           }
         },
         "credentials": {

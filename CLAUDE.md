@@ -141,6 +141,7 @@ All user-facing text (sensor enteties names, config/options flow labels, descrip
 - Update `strings.json` and every locale in `translations/` (da, de, en, fi, nl, no, sv) together, including both config-flow and options-flow entries where applicable.
 - Validate every translation JSON file after editing. `tests/test_translations.py` checks that all locales have the same keys as `strings.json`, that every flow error, abort, entity state and Repairs text exists, and that placeholders are valid.
 - Labels of fields the user copies from the Pulse setup page end with that page's field name in parentheses, for example "Client certificate (certificate)". The parenthesized name is identical in every language.
+- Every form field has a `data_description` next to its label, in config, options, reauth, subentry and fix flows, including fields in sections (quality scale rule config-flow; checked by `tests/test_translations.py`).
 - Subentry flows need `config_subentries` strings, form sections need `sections`, and every step id a fix flow shows needs its own `issues.<key>.fix_flow.step.<step_id>` entry.
 - When changing configuration help text, verify `strings.json` and every locale are in sync and contain no stale threshold values; do not only update README/CHANGELOG.
 - Blueprints in `blueprints/` cannot be translated: Home Assistant has no translation support for blueprints, so they are in English only.

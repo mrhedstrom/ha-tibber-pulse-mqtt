@@ -77,6 +77,34 @@ def test_no_translation_is_empty(translations):
     assert empty == []
 
 
+def form_steps(translations: dict):
+    """Every form step with fields: config, options, subentry and Repairs fix flows."""
+    blocks = {"config": translations["config"], "options": translations["options"]}
+    for name, block in translations["config_subentries"].items():
+        blocks[f"config_subentries.{name}"] = block
+    for name, issue in translations["issues"].items():
+        if "fix_flow" in issue:
+            blocks[f"issues.{name}.fix_flow"] = issue["fix_flow"]
+    for block_name, block in blocks.items():
+        for step_id, step in block.get("step", {}).items():
+            if "data" in step:
+                yield f"{block_name}.step.{step_id}", step
+            for section_id, section in step.get("sections", {}).items():
+                if "data" in section:
+                    yield f"{block_name}.step.{step_id}.sections.{section_id}", section
+
+
+def test_every_form_field_has_a_description(translations):
+    """Quality scale rule config-flow: every field explains what it is for."""
+    missing = [
+        f"{path}.{field}"
+        for path, step in form_steps(translations)
+        for field in step["data"]
+        if field not in step.get("data_description", {})
+    ]
+    assert missing == []
+
+
 def test_all_errors_and_aborts_of_the_flow_are_translated(translations):
     block = subentry_block(translations)
     assert FLOW_ERRORS <= set(block["error"])
