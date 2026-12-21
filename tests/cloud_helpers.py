@@ -6,7 +6,7 @@ import functools
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Callable, Optional
+from typing import Callable, Mapping, Optional
 
 import paho.mqtt.client as paho
 from cryptography import x509
@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from paho.mqtt.packettypes import PacketTypes
+from homeassistant.helpers.typing import Undefined
 from paho.mqtt.reasoncodes import ReasonCode
 
 # Fake IDs and topics; never use real device identifiers in tests.
@@ -49,6 +50,36 @@ class FakeHass:
 
     def async_create_task(self, coro):
         return asyncio.get_running_loop().create_task(coro)
+
+
+class FakeConfigEntries:
+    """Just enough of hass.config_entries for the hub's config flow.
+
+    Updates change the entry like Home Assistant does and report whether anything
+    changed; reloads are only recorded.
+    """
+
+    def __init__(self, entries=()) -> None:
+        self.entries = list(entries)
+        self.updates: list[dict] = []
+        self.reloads: list[str] = []
+
+    def async_entries(self, *args, **kwargs) -> list:
+        return list(self.entries)
+
+    def async_get_known_entry(self, entry_id: str):
+        return next(entry for entry in self.entries if entry.entry_id == entry_id)
+
+    def async_update_entry(self, entry, **changes) -> bool:
+        changes = {key: value for key, value in changes.items() if value is not Undefined}
+        changed = any(getattr(entry, key, None) != value for key, value in changes.items())
+        for key, value in changes.items():
+            setattr(entry, key, dict(value) if isinstance(value, Mapping) else value)
+        self.updates.append(changes)
+        return changed
+
+    def async_schedule_reload(self, entry_id: str) -> None:
+        self.reloads.append(entry_id)
 
 
 class FakeClient:

@@ -195,7 +195,7 @@ After restarting Home Assistant and configured pulse to send mqtt to local broke
 No YAML configuration is required.
 All configuration is done through the Home Assistant user interface.
 
-When you use **Home Assistant MQTT**, the MQTT integration must already be set up. When you use an **External MQTT** broker, the integration connects to the broker once before it saves the settings, so a wrong host, port, TLS setting or password is shown in the dialog instead of failing later. The same broker cannot be added twice with topics that overlap, for example `tibber-pulse-+/publish` together with `tibber-pulse-12345/publish`, because every message would arrive twice. The same applies when you change the topic in the options. To listen to another, separate topic, add a second entry with that topic.
+When you use **Home Assistant MQTT**, the MQTT integration must already be set up. When you use an **External MQTT** broker, the integration connects to the broker once before it saves the settings, so a wrong host, port, TLS setting or password is shown in the dialog instead of failing later. The same broker cannot be added twice with topics that overlap, for example `tibber-pulse-+/publish` together with `tibber-pulse-12345/publish`, because every message would arrive twice. The same applies when you change the topic with **Reconfigure**. To listen to another, separate topic, add a second entry with that topic.
 
 If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is retried automatically until it works. At start the integration waits up to 10 seconds for an external broker to accept the connection. If the broker rejects the username or password, Home Assistant asks for the new login with the **Reauthenticate** dialog instead of retrying.
 
@@ -225,9 +225,12 @@ Fields for **External MQTT**:
 | TLS version | TLS 1.2 | Lowest TLS version to accept. |
 | Allow insecure TLS | Off | Skips the check of the broker's certificate. Use it only on a network you trust. |
 
-### Options
+### Changing the settings
 
-Open **Settings → Devices & Services → Tibber Pulse MQTT → Configure** to change any setup parameter afterwards. The options have the same fields, defaults and meaning as the setup parameters above. Leave **Password** empty to keep the stored one. Saving reloads the integration. Tibber Cloud forwarding is not part of the options; it is added per Pulse as described in [Forward data to Tibber Cloud](#forward-data-to-tibber-cloud).
+- **Reconfigure** (in the ⋮ menu of the entry under **Settings → Devices & Services → Tibber Pulse MQTT**) changes the connection: broker mode, topic and the **External MQTT** fields. The dialogs have the same fields and defaults as the setup above and show the current values. A new connection is tested before it is saved, like during setup. Leave **Password** empty to keep the stored one.
+- **Configure** changes the options: debug logging, **Log missed payloads (Base64)**, **Show OBIS codes in log** and **Save sanitized raw MQTT data for sharing**.
+
+Saving reloads the integration. Tibber Cloud forwarding is not part of either; it is added per Pulse as described in [Forward data to Tibber Cloud](#forward-data-to-tibber-cloud).
 
 ### When data stops
 
@@ -391,7 +394,7 @@ This allows the integration to automatically detect and receive messages from *a
 If you specify the **exact device ID** (e.g. `tibber-pulse-<your device id>/publish`) instead of using a wildcard, the integration can skip the local filtering step.  
 This reduces CPU usage slightly and may be beneficial on low‑power systems.
 
-You can adjust the topic pattern in the integration options if needed.
+You can change the topic pattern with **Reconfigure** if needed.
 
 ## Automation examples
 

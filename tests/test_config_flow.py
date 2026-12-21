@@ -24,8 +24,9 @@ from custom_components.tibber_pulse_mqtt.const import (
     CONF_TLS,
     DEFAULT_TOPIC,
     DOMAIN,
+    OPTION_KEYS,
 )
-from tests.cloud_helpers import FakeHass, run
+from tests.cloud_helpers import FakeConfigEntries, FakeHass, run
 
 TOPIC = "tibber-pulse-+/publish"
 
@@ -35,7 +36,7 @@ TOPIC = "tibber-pulse-+/publish"
 
 def make_flow(entries=(), mqtt_available=True, monkeypatch=None, check_result=None):
     hass = FakeHass()
-    hass.config_entries = SimpleNamespace(async_entries=lambda *args, **kwargs: list(entries))
+    hass.config_entries = FakeConfigEntries(entries)
     flow = TibberLocalConfigFlow()
     flow.hass = hass
     flow.handler = DOMAIN
@@ -84,10 +85,16 @@ def test_ha_mqtt_entry_is_created_when_mqtt_is_available(monkeypatch):
     flow = make_flow(monkeypatch=monkeypatch)
     result = run(flow.async_step_user(user_input()))
     assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_BROKER_MODE] == "homeassistant"
+    assert result["title"] == "Tibber Pulse MQTT (HA MQTT)"
+    # The connection is entry data, the debug and capture flags are options
+    assert result["data"] == {CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC}
     # Debug flags are forced off when the master switch is off
-    assert result["data"]["log_missed_base64"] is False
-    assert result["data"]["log_obis"] is False
+    assert result["options"] == {
+        "debug_log_component": False,
+        "log_missed_base64": False,
+        "log_obis": False,
+        "save_raw_data": False,
+    }
 
 
 def test_ha_mqtt_flow_shows_an_error_when_mqtt_is_unavailable(monkeypatch):
@@ -148,7 +155,9 @@ def test_external_entry_is_created_after_a_working_connection_test(monkeypatch):
     assert start_external(flow)["step_id"] == "external_broker"
     result = run(flow.async_step_external_broker(dict(EXTERNAL)))
     assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_HOST] == "broker.local"
+    assert result["title"] == "Tibber Pulse MQTT (External MQTT)"
+    assert result["data"] == {CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: DEFAULT_TOPIC, **EXTERNAL}
+    assert set(result["options"]) == set(OPTION_KEYS)
     assert flow.checked[0][CONF_HOST] == "broker.local"
 
 
@@ -190,6 +199,9 @@ def test_external_flow_tests_the_connection_after_the_tls_step(monkeypatch):
     monkeypatch.setattr(config_flow, "_check_external_broker", lambda _hass, _data: None)
     result = run(flow.async_step_external_tls({"tls_version": "tlsv1.2", "tls_insecure": False}))
     assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Tibber Pulse MQTT (External MQTT TLS)"
+    assert result["data"]["tls_version"] == "tlsv1.2"
+    assert set(result["options"]) == set(OPTION_KEYS)
 
 
 def test_external_flow_aborts_for_the_same_broker_and_topic(monkeypatch):
@@ -432,78 +444,256 @@ def test_the_flow_starts_with_the_user_form_and_the_external_forms(monkeypatch):
     assert run(flow.async_step_external_tls())["step_id"] == "external_tls"
 
 
-# -------------------------------- options flow ---------------------------------
+# --------------------------------- reconfigure ---------------------------------
 
 
-def make_options_flow(**data):
-    entry = SimpleNamespace(
-        entry_id="e1",
-        data={
-            CONF_BROKER_MODE: "homeassistant",
-            CONF_SUBSCRIBE: DEFAULT_TOPIC,
-            "debug_log_component": True,
-            "log_missed_base64": True,
-            "log_obis": True,
-            "save_raw_data": False,
-            **data,
-        },
-        options={},
+FLAGS = {"debug_log_component": True, "log_missed_base64": False, "log_obis": True, "save_raw_data": False}
+BROKER = {
+    CONF_BROKER_MODE: "external",
+    CONF_SUBSCRIBE: DEFAULT_TOPIC,
+    CONF_HOST: "old.local",
+    CONF_PORT: 1883,
+    "username": "me",
+    "password": "secret",
+    CONF_TLS: False,
+}
+
+
+def stored_entry(title="Tibber Pulse MQTT (HA MQTT)", entry_id="e1", **data):
+    return SimpleNamespace(
+        entry_id=entry_id,
+        title=title,
+        source="user",
+        unique_id=None,
+        data=data or {CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC},
+        options=dict(FLAGS),
     )
-    flow = TibberLocalConfigFlow.async_get_options_flow(entry)
-    flow.hass = FakeHass()
-    flow.hass.config_entries = SimpleNamespace(async_entries=lambda *a, **k: [entry])
+
+
+def reconfigure_flow(monkeypatch, entry, others=(), **kwargs):
+    flow = make_flow([entry, *others], monkeypatch=monkeypatch, **kwargs)
+    flow.context = {"source": "reconfigure", "entry_id": entry.entry_id}
     return flow
 
 
-def defaults(result):
-    return {str(key): key.default() for key in result["data_schema"].schema if callable(getattr(key, "default", None))}
+def suggested(result):
+    return {
+        str(key): key.description["suggested_value"]
+        for key in result["data_schema"].schema
+        if key.description and "suggested_value" in key.description
+    }
 
 
-def test_options_flow_starts_with_the_current_settings():
+def test_reconfigure_starts_with_the_current_connection(monkeypatch):
+    entry = stored_entry(**{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "my/topic"})
+    result = run(reconfigure_flow(monkeypatch, entry).async_step_reconfigure())
+    assert result["step_id"] == "reconfigure"
+    assert suggested(result) == {CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "my/topic"}
+    # The debug flags are options, not part of the connection
+    assert {str(key) for key in result["data_schema"].schema} == {CONF_BROKER_MODE, CONF_SUBSCRIBE}
+
+
+def test_reconfigure_saves_a_new_topic_and_leaves_the_options_alone(monkeypatch):
+    entry = stored_entry()
+    flow = reconfigure_flow(monkeypatch, entry)
+    result = run(flow.async_step_reconfigure({CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "new/topic"}))
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == {CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "new/topic"}
+    assert entry.options == FLAGS
+    # The update listener reloads the changed entry; the flow does not reload it again
+    assert flow.hass.config_entries.reloads == []
+
+
+def test_reconfigure_without_changes_reloads_the_entry(monkeypatch):
+    entry = stored_entry()
+    flow = reconfigure_flow(monkeypatch, entry)
+    result = run(flow.async_step_reconfigure({CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC}))
+    assert result["reason"] == "reconfigure_successful"
+    assert flow.hass.config_entries.reloads == ["e1"]
+
+
+def test_reconfigure_needs_ha_mqtt(monkeypatch):
+    entry = stored_entry(**BROKER)
+    flow = reconfigure_flow(monkeypatch, entry, mqtt_available=False)
+    result = run(flow.async_step_reconfigure({CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "new/topic"}))
+    assert result["step_id"] == "reconfigure"
+    assert result["errors"] == {"base": "mqtt_unavailable"}
+    assert suggested(result)[CONF_SUBSCRIBE] == "new/topic"
+    assert flow.hass.config_entries.updates == []
+
+
+def test_reconfigure_back_to_ha_mqtt_drops_the_broker_settings(monkeypatch):
+    entry = stored_entry(title="Tibber Pulse MQTT (External MQTT)", **BROKER)
+    flow = reconfigure_flow(monkeypatch, entry)
+    run(flow.async_step_reconfigure({CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC}))
+    assert entry.data == {CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC}
+    assert entry.title == "Tibber Pulse MQTT (HA MQTT)"
+
+
+def test_reconfigure_tests_a_new_broker_before_it_is_saved(monkeypatch):
+    entry = stored_entry()
+    flow = reconfigure_flow(monkeypatch, entry, check_result="cannot_connect")
+    result = run(flow.async_step_reconfigure({CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: DEFAULT_TOPIC}))
+    assert result["step_id"] == "reconfigure_external_broker"
+    result = run(flow.async_step_reconfigure_external_broker(dict(EXTERNAL)))
+    assert result["step_id"] == "reconfigure_external_broker"
+    assert result["errors"] == {"base": "cannot_connect"}
+    assert suggested(result)[CONF_HOST] == "broker.local"
+    assert flow.hass.config_entries.updates == []
+
+    monkeypatch.setattr(config_flow, "_check_external_broker", lambda _hass, _data: None)
+    result = run(flow.async_step_reconfigure_external_broker(dict(EXTERNAL)))
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == {CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: DEFAULT_TOPIC, **EXTERNAL}
+    # A title the user has not changed follows the connection
+    assert entry.title == "Tibber Pulse MQTT (External MQTT)"
+
+
+def test_a_renamed_entry_keeps_its_title(monkeypatch):
+    entry = stored_entry(title="My meter")
+    flow = reconfigure_flow(monkeypatch, entry)
+    run(flow.async_step_reconfigure({CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: DEFAULT_TOPIC}))
+    run(flow.async_step_reconfigure_external_broker(dict(EXTERNAL)))
+    assert entry.title == "My meter"
+    assert entry.data[CONF_HOST] == "broker.local"
+
+
+def test_reconfigure_shows_the_stored_broker_but_never_the_password(monkeypatch):
+    entry = stored_entry(**BROKER)
+    flow = reconfigure_flow(monkeypatch, entry)
+    run(flow.async_step_reconfigure({CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: DEFAULT_TOPIC}))
+    result = run(flow.async_step_reconfigure_external_broker())
+    assert suggested(result)[CONF_HOST] == "old.local"
+    assert suggested(result)["username"] == "me"
+    assert "password" not in suggested(result)
+
+
+def test_an_empty_password_keeps_the_stored_one(monkeypatch):
+    entry = stored_entry(**BROKER)
+    flow = reconfigure_flow(monkeypatch, entry)
+    run(flow.async_step_reconfigure({CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: DEFAULT_TOPIC}))
+    run(flow.async_step_reconfigure_external_broker({**EXTERNAL, "username": "me", "password": ""}))
+    assert flow.checked[0]["password"] == "secret"
+    assert entry.data["password"] == "secret"
+    assert entry.data[CONF_HOST] == "broker.local"
+
+
+def test_without_a_user_name_the_stored_password_is_dropped(monkeypatch):
+    entry = stored_entry(**BROKER)
+    flow = reconfigure_flow(monkeypatch, entry)
+    run(flow.async_step_reconfigure({CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: DEFAULT_TOPIC}))
+    run(flow.async_step_reconfigure_external_broker({**EXTERNAL, "password": ""}))
+    assert "username" not in entry.data
+    assert "password" not in entry.data
+
+
+def test_reconfigure_tests_the_tls_settings_before_they_are_saved(monkeypatch):
+    entry = stored_entry(
+        title="Tibber Pulse MQTT (External MQTT TLS)",
+        **{**BROKER, CONF_TLS: True, "cafile": "/ssl/ca.pem", "tls_version": "tlsv1.3"},
+    )
+    flow = reconfigure_flow(monkeypatch, entry, check_result="cannot_connect")
+    run(flow.async_step_reconfigure({CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: DEFAULT_TOPIC}))
+    result = run(flow.async_step_reconfigure_external_broker({**EXTERNAL, CONF_TLS: True}))
+    assert result["step_id"] == "reconfigure_external_tls"
+    assert flow.checked == []  # Nothing to test before the TLS settings are known
+    result = run(flow.async_step_reconfigure_external_tls())
+    assert suggested(result)["cafile"] == "/ssl/ca.pem"
+    assert suggested(result)["tls_version"] == "tlsv1.3"
+
+    tls = {"tls_version": "tlsv1.2", "tls_insecure": False}
+    result = run(flow.async_step_reconfigure_external_tls(tls))
+    assert result["step_id"] == "reconfigure_external_tls"
+    assert result["errors"] == {"base": "cannot_connect"}
+    assert flow.hass.config_entries.updates == []
+
+    monkeypatch.setattr(config_flow, "_check_external_broker", lambda _hass, _data: None)
+    result = run(flow.async_step_reconfigure_external_tls(tls))
+    assert result["reason"] == "reconfigure_successful"
+    # A field left empty is removed, not kept from before
+    assert "cafile" not in entry.data
+    assert entry.data["tls_version"] == "tlsv1.2"
+    assert entry.title == "Tibber Pulse MQTT (External MQTT TLS)"
+
+
+# -------------------------------- options flow ---------------------------------
+
+
+def make_options_flow(**options):
+    entry = stored_entry()
+    entry.options = {**FLAGS, **options}
+    flow = TibberLocalConfigFlow.async_get_options_flow(entry)
+    flow.hass = FakeHass()
+    return flow
+
+
+def test_options_flow_shows_only_the_debug_and_capture_flags():
     result = run(make_options_flow().async_step_init())
     assert result["step_id"] == "init"
-    assert defaults(result)[CONF_SUBSCRIBE] == DEFAULT_TOPIC
-    assert defaults(result)["debug_log_component"] is True
+    assert {str(key) for key in result["data_schema"].schema} == set(OPTION_KEYS)
+    assert suggested(result) == FLAGS
 
 
-def test_options_flow_saves_ha_mqtt_settings_and_turns_dependent_debug_flags_off():
-    flow = make_options_flow()
-    result = run(flow.async_step_init({**user_input(topic="new/topic"), "debug_log_component": False}))
-    assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_SUBSCRIBE] == "new/topic"
-    assert result["data"]["log_obis"] is False
-    assert result["data"]["log_missed_base64"] is False
-
-
-def test_options_flow_walks_through_the_external_broker_and_tls_steps():
-    flow = make_options_flow(**{CONF_HOST: "old.local", "username": "me", "password": "secret", CONF_TLS: True})
-    assert run(flow.async_step_init(user_input("external")))["step_id"] == "external_broker_options"
-    form = run(flow.async_step_external_broker_options())
-    assert defaults(form)[CONF_HOST] == "old.local"
+def test_options_flow_saves_the_flags_and_turns_dependent_debug_flags_off():
     result = run(
-        flow.async_step_external_broker_options(
-            {CONF_HOST: "new.local", CONF_PORT: 8883, "username": "me", "password": "", CONF_TLS: True}
-        )
-    )
-    assert result["step_id"] == "external_tls_options"
-    assert defaults(run(flow.async_step_external_tls_options()))["tls_version"] == "tlsv1.2"
-    result = run(flow.async_step_external_tls_options({"tls_version": "tlsv1.3", "tls_insecure": False}))
-    assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_HOST] == "new.local"
-    assert result["data"]["password"] == "secret", "an empty password field keeps the stored one"
-    assert result["data"]["tls_version"] == "tlsv1.3"
-
-
-def test_options_flow_without_tls_ends_after_the_broker_step_and_drops_an_unset_password():
-    flow = make_options_flow(**{CONF_HOST: "old.local"})
-    run(flow.async_step_init(user_input("external")))
-    result = run(
-        flow.async_step_external_broker_options(
-            {CONF_HOST: "new.local", CONF_PORT: 1883, "password": "", CONF_TLS: False}
+        make_options_flow().async_step_init(
+            {"debug_log_component": False, "log_missed_base64": True, "log_obis": True, "save_raw_data": True}
         )
     )
     assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert "password" not in result["data"]
+    assert result["data"] == {
+        "debug_log_component": False,
+        "log_missed_base64": False,
+        "log_obis": False,
+        "save_raw_data": True,
+    }
+
+
+# ---------------------------------- migration ----------------------------------
+
+
+def old_entry(version=1, minor_version=1, data=None, options=None):
+    return SimpleNamespace(
+        entry_id="e1", version=version, minor_version=minor_version, data=data or {}, options=options or {}
+    )
+
+
+def migrate(entry):
+    hass = FakeHass()
+    hass.config_entries = FakeConfigEntries([entry])
+    return run(integration.async_migrate_entry(hass, entry)), hass.config_entries
+
+
+def test_migration_splits_the_connection_from_the_flags():
+    """Before 1.2 the options flow could change everything, and options override data."""
+    entry = old_entry(
+        data={**BROKER, "debug_log_component": False, "log_obis": False, "save_raw_data": True},
+        options={CONF_HOST: "edited.local", "password": "edited", "debug_log_component": True, "log_obis": True},
+    )
+    ok, entries = migrate(entry)
+    assert ok
+    assert entry.minor_version == 2
+    assert entry.data == {**BROKER, CONF_HOST: "edited.local", "password": "edited"}
+    assert entry.options == {"debug_log_component": True, "log_obis": True, "save_raw_data": True}
+
+
+def test_migration_of_an_entry_that_was_never_edited():
+    entry = old_entry(data={CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC, **FLAGS})
+    assert migrate(entry)[0]
+    assert entry.data == {CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC}
+    assert entry.options == FLAGS
+
+
+def test_a_migrated_entry_is_left_alone():
+    entry = old_entry(minor_version=2, data={CONF_BROKER_MODE: "homeassistant"})
+    ok, entries = migrate(entry)
+    assert ok and entries.updates == []
+
+
+def test_an_entry_from_a_newer_major_version_is_refused():
+    ok, entries = migrate(old_entry(version=2))
+    assert not ok and entries.updates == []
 
 
 # ------------------------------ overlapping topics -----------------------------
@@ -573,48 +763,42 @@ def test_overlap_is_only_checked_against_the_same_broker(monkeypatch):
         run(flow.async_step_external_broker({**EXTERNAL, CONF_HOST: "A"}))
 
 
-def options_flow_with_other_entry(other, **data):
-    flow = make_options_flow(**data)
-    flow.hass.config_entries = SimpleNamespace(async_entries=lambda *a, **k: [flow.entry, other])
-    return flow
-
-
-def test_options_flow_rejects_a_topic_that_overlaps_another_entry():
-    other = existing_entry(**{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "tibber-pulse-+/publish"})
-    other.entry_id = "other"
-    flow = options_flow_with_other_entry(other, **{CONF_SUBSCRIBE: "unrelated/topic"})
-    result = run(flow.async_step_init(user_input(topic="tibber-pulse-12345/publish")))
+def test_reconfigure_rejects_a_topic_that_overlaps_another_entry(monkeypatch):
+    other = stored_entry(entry_id="other", **{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "tibber-pulse-+/publish"})
+    entry = stored_entry(**{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "unrelated/topic"})
+    flow = reconfigure_flow(monkeypatch, entry, [other])
+    result = run(flow.async_step_reconfigure({CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "tibber-pulse-12345/publish"}))
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "reconfigure"
     assert result["errors"] == {"base": "topic_overlap"}
-    assert defaults(result)[CONF_SUBSCRIBE] == "tibber-pulse-12345/publish"  # the input is kept
+    assert suggested(result)[CONF_SUBSCRIBE] == "tibber-pulse-12345/publish"  # the input is kept
     # Another topic is accepted
-    result = run(flow.async_step_init(user_input(topic="somewhere/else")))
-    assert result["type"] == FlowResultType.CREATE_ENTRY
+    result = run(flow.async_step_reconfigure({CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "somewhere/else"}))
+    assert result["reason"] == "reconfigure_successful"
 
 
-def test_options_flow_does_not_compare_an_entry_with_itself():
-    flow = options_flow_with_other_entry(
-        existing_entry(**{CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: "x", CONF_HOST: "h", CONF_PORT: 1}),
-        **{CONF_SUBSCRIBE: "tibber-pulse-+/publish"},
+def test_reconfigure_does_not_compare_an_entry_with_itself(monkeypatch):
+    entry = stored_entry(**{CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "tibber-pulse-+/publish"})
+    flow = reconfigure_flow(monkeypatch, entry)
+    result = run(flow.async_step_reconfigure({CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: "tibber-pulse-12345/publish"}))
+    assert result["reason"] == "reconfigure_successful"
+
+
+def test_reconfigure_rejects_an_overlapping_topic_on_the_same_external_broker(monkeypatch):
+    other = stored_entry(
+        entry_id="other",
+        **{CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: "tibber-pulse-+/publish", CONF_HOST: "broker.local", CONF_PORT: 1883},
     )
-    result = run(flow.async_step_init(user_input(topic="tibber-pulse-12345/publish")))
-    assert result["type"] == FlowResultType.CREATE_ENTRY
-
-
-def test_options_flow_rejects_an_overlapping_topic_on_the_same_external_broker():
-    other = existing_entry(
-        **{CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: "tibber-pulse-+/publish", CONF_HOST: "broker.local", CONF_PORT: 1883}
-    )
-    other.entry_id = "other"
-    flow = options_flow_with_other_entry(other, **{CONF_HOST: "old.local", CONF_PORT: 1883})
-    assert run(flow.async_step_init(user_input("external", "tibber-pulse-12345/publish")))["step_id"] == "external_broker_options"
-    result = run(flow.async_step_external_broker_options({**EXTERNAL, "password": ""}))
-    assert result["step_id"] == "external_broker_options"
+    entry = stored_entry(**BROKER)
+    flow = reconfigure_flow(monkeypatch, entry, [other])
+    run(flow.async_step_reconfigure({CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: "tibber-pulse-12345/publish"}))
+    result = run(flow.async_step_reconfigure_external_broker({**EXTERNAL, "password": ""}))
+    assert result["step_id"] == "reconfigure_external_broker"
     assert result["errors"] == {"base": "topic_overlap"}
-    assert defaults(result)[CONF_HOST] == "broker.local"
-    result = run(flow.async_step_external_broker_options({**EXTERNAL, CONF_HOST: "elsewhere.local", "password": ""}))
-    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert suggested(result)[CONF_HOST] == "broker.local"
+    assert flow.checked == []
+    result = run(flow.async_step_reconfigure_external_broker({**EXTERNAL, CONF_HOST: "elsewhere.local", "password": ""}))
+    assert result["reason"] == "reconfigure_successful"
 
 
 def test_ignored_entries_do_not_block_a_topic():

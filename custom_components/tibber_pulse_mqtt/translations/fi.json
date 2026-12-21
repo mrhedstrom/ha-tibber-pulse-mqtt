@@ -59,57 +59,20 @@
           "tls_insecure": "Ohittaa välityspalvelimen varmenteen tarkistuksen. Käytä vain verkossa, johon luotat."
         }
       },
-      "reauth_confirm": {
-        "title": "Todenna MQTT-brokeri uudelleen",
-        "description": "MQTT-brokeri {host} hylkäsi käyttäjätunnuksen tai salasanan. Anna nykyiset tunnukset.",
-        "data": {
-          "username": "Käyttäjätunnus",
-          "password": "Salasana"
-        },
-        "data_description": {
-          "username": "Käyttäjätunnus, jonka välityspalvelin nyt hyväksyy.",
-          "password": "Salasana, jonka välityspalvelin nyt hyväksyy. Se testataan ennen tallennusta."
-        }
-      }
-    },
-    "error": {
-      "cannot_connect": "MQTT-brokeriin ei saatu yhteyttä. Tarkista isäntä, portti ja TLS-asetukset.",
-      "invalid_auth": "MQTT-brokeri hylkäsi käyttäjätunnuksen tai salasanan.",
-      "mqtt_unavailable": "Home Assistantin MQTT-integraatiota ei ole otettu käyttöön tai se ei ole saatavilla. Ota se ensin käyttöön.",
-      "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
-    },
-    "abort": {
-      "already_configured": "Tämän MQTT-brokerin merkintä kuuntelee jo päällekkäistä aihetta, joten samat viestit vastaanotettaisiin kahdesti.",
-      "reauth_successful": "Uudelleentodennus onnistui. Uusi käyttäjätunnus ja salasana on tallennettu."
-    }
-  },
-  "options": {
-    "error": {
-      "topic_overlap": "Toinen tämän MQTT-brokerin merkintä kuuntelee jo päällekkäistä aihetta, joten samat viestit vastaanotettaisiin kahdesti."
-    },
-    "step": {
-      "init": {
-        "title": "Tibber Pulse MQTT - Asetukset",
-        "description": "Muokkaa MQTT- ja vianmääritysvaihtoehtoja.",
+      "reconfigure": {
+        "title": "Tibber Pulse MQTT",
+        "description": "Muuta MQTT-yhteyttä. Uusi yhteys testataan ennen kuin se tallennetaan.",
         "data": {
           "broker_mode": "MQTT-välityspalvelimen tila",
-          "subscribe_topic": "MQTT-tilausaihe",
-          "debug_log_component": "Ota komponentin debug-loki käyttöön",
-          "log_missed_base64": "Kirjaa puuttuvat payloadit (Base64)",
-          "log_obis": "Näytä OBIS-koodit lokissa",
-          "save_raw_data": "Tallenna anonymisoidut MQTT-raakatiedot jaettavaksi"
+          "subscribe_topic": "MQTT-tilausaihe"
         },
         "data_description": {
           "broker_mode": "Home Assistant MQTT käyttää jo määritettyä MQTT-integraatiota. Ulkoinen MQTT yhdistää omaan välityspalvelimeen, joka määritetään seuraavassa vaiheessa.",
-          "subscribe_topic": "Aihe, johon Pulse julkaisee, kuten se on asetettu Pulsessa. + vastaa mitä tahansa Pulsea, joten oletusarvo vastaanottaa jokaisen Pulsen, joka käyttää vakioaihetta.",
-          "debug_log_component": "Ottaa käyttöön integraation debug-tasoisen lokituksen.",
-          "log_missed_base64": "Kun käytössä, virheelliset tai puuttuvat payloadit kirjataan Base64-muodossa diagnostiikkaa varten.",
-          "log_obis": "Kun käytössä, parsitut OBIS-koodit näytetään lokitiedoissa.",
-          "save_raw_data": "Aloittaa paikallisen tallennuksen STATUS-viestin ja vähintään neljän muun MQTT-viestin jälkeen ja tallentaa enintään 100 MQTT-viestiä yhteensä, STATUS-viestit mukaan lukien. Synteettinen laitetunnus korvaa alkuperäisen STATUS-viestissä ja aiheissa. Arkaluonteiset STATUS-kentät ja luettavat OBIS-tunnistetiedot poistetaan. Tuntemattomia payload-kuormia ei muuteta, ja ne voivat sisältää tunnistettavia tietoja, kuten mittarin tunnuksen. Tarkista kaappaus ennen sen jakamista."
+          "subscribe_topic": "Aihe, johon Pulse julkaisee, kuten se on asetettu Pulsessa. + vastaa mitä tahansa Pulsea, joten oletusarvo vastaanottaa jokaisen Pulsen, joka käyttää vakioaihetta."
         }
       },
-      "external_broker_options": {
-        "title": "Ulkoinen MQTT-välityspalvelin – Asetukset",
+      "reconfigure_external_broker": {
+        "title": "Ulkoinen MQTT-välityspalvelin",
         "description": "Muokkaa ulkoisen MQTT-välityspalvelimen yhteystietoja.",
         "data": {
           "host": "MQTT-isäntä",
@@ -128,8 +91,8 @@
           "tls": "Yhdistä välityspalvelimeen TLS:llä. TLS-asetukset annetaan seuraavassa vaiheessa."
         }
       },
-      "external_tls_options": {
-        "title": "Ulkoinen MQTT TLS – Asetukset",
+      "reconfigure_external_tls": {
+        "title": "Ulkoinen MQTT TLS",
         "description": "Muokkaa ulkoisen välityspalvelimen TLS-asetuksia.",
         "data": {
           "cafile": "CA-tiedoston polku",
@@ -144,6 +107,49 @@
           "keyfile": "Täydellinen polku asiakasvarmenteen yksityiseen avaimeen.",
           "tls_version": "Alin hyväksyttävä TLS-versio.",
           "tls_insecure": "Ohittaa välityspalvelimen varmenteen tarkistuksen. Käytä vain verkossa, johon luotat."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Todenna MQTT-brokeri uudelleen",
+        "description": "MQTT-brokeri {host} hylkäsi käyttäjätunnuksen tai salasanan. Anna nykyiset tunnukset.",
+        "data": {
+          "username": "Käyttäjätunnus",
+          "password": "Salasana"
+        },
+        "data_description": {
+          "username": "Käyttäjätunnus, jonka välityspalvelin nyt hyväksyy.",
+          "password": "Salasana, jonka välityspalvelin nyt hyväksyy. Se testataan ennen tallennusta."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "MQTT-brokeriin ei saatu yhteyttä. Tarkista isäntä, portti ja TLS-asetukset.",
+      "invalid_auth": "MQTT-brokeri hylkäsi käyttäjätunnuksen tai salasanan.",
+      "mqtt_unavailable": "Home Assistantin MQTT-integraatiota ei ole otettu käyttöön tai se ei ole saatavilla. Ota se ensin käyttöön.",
+      "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista.",
+      "topic_overlap": "Toinen tämän MQTT-brokerin merkintä kuuntelee jo päällekkäistä aihetta, joten samat viestit vastaanotettaisiin kahdesti."
+    },
+    "abort": {
+      "already_configured": "Tämän MQTT-brokerin merkintä kuuntelee jo päällekkäistä aihetta, joten samat viestit vastaanotettaisiin kahdesti.",
+      "reauth_successful": "Uudelleentodennus onnistui. Uusi käyttäjätunnus ja salasana on tallennettu."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tibber Pulse MQTT - Asetukset",
+        "description": "Vianmäärityslokit ja raakadatan tallennus. Muuta MQTT-yhteyttä valitsemalla merkinnän valikosta Määritä uudelleen.",
+        "data": {
+          "debug_log_component": "Ota komponentin debug-loki käyttöön",
+          "log_missed_base64": "Kirjaa puuttuvat payloadit (Base64)",
+          "log_obis": "Näytä OBIS-koodit lokissa",
+          "save_raw_data": "Tallenna anonymisoidut MQTT-raakatiedot jaettavaksi"
+        },
+        "data_description": {
+          "debug_log_component": "Ottaa käyttöön integraation debug-tasoisen lokituksen.",
+          "log_missed_base64": "Kun käytössä, virheelliset tai puuttuvat payloadit kirjataan Base64-muodossa diagnostiikkaa varten.",
+          "log_obis": "Kun käytössä, parsitut OBIS-koodit näytetään lokitiedoissa.",
+          "save_raw_data": "Aloittaa paikallisen tallennuksen STATUS-viestin ja vähintään neljän muun MQTT-viestin jälkeen ja tallentaa enintään 100 MQTT-viestiä yhteensä, STATUS-viestit mukaan lukien. Synteettinen laitetunnus korvaa alkuperäisen STATUS-viestissä ja aiheissa. Arkaluonteiset STATUS-kentät ja luettavat OBIS-tunnistetiedot poistetaan. Tuntemattomia payload-kuormia ei muuteta, ja ne voivat sisältää tunnistettavia tietoja, kuten mittarin tunnuksen. Tarkista kaappaus ennen sen jakamista."
         }
       }
     }

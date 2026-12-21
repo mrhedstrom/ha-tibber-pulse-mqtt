@@ -59,57 +59,20 @@
           "tls_insecure": "Hoppar över kontrollen av brokerns certifikat. Använd det bara i ett nätverk du litar på."
         }
       },
-      "reauth_confirm": {
-        "title": "Autentisera MQTT-brokern igen",
-        "description": "MQTT-brokern {host} avvisade användarnamnet eller lösenordet. Ange de nuvarande.",
-        "data": {
-          "username": "Användarnamn",
-          "password": "Lösenord"
-        },
-        "data_description": {
-          "username": "Användarnamnet som brokern godtar nu.",
-          "password": "Lösenordet som brokern godtar nu. Det testas innan det sparas."
-        }
-      }
-    },
-    "error": {
-      "cannot_connect": "Det gick inte att ansluta till MQTT-brokern. Kontrollera värd, port och TLS-inställningar.",
-      "invalid_auth": "MQTT-brokern nekade användarnamnet eller lösenordet.",
-      "mqtt_unavailable": "MQTT-integrationen i Home Assistant är inte konfigurerad eller inte tillgänglig. Konfigurera den först.",
-      "unknown": "Oväntat fel. Detaljerna finns i Home Assistants logg."
-    },
-    "abort": {
-      "already_configured": "En post för den här MQTT-brokern lyssnar redan på ett ämne som överlappar detta, så samma meddelanden skulle tas emot två gånger.",
-      "reauth_successful": "Autentiseringen lyckades. Det nya användarnamnet och lösenordet är sparade."
-    }
-  },
-  "options": {
-    "error": {
-      "topic_overlap": "En annan post för den här MQTT-brokern lyssnar redan på ett ämne som överlappar detta, så samma meddelanden skulle tas emot två gånger."
-    },
-    "step": {
-      "init": {
-        "title": "Tibber Pulse MQTT - Alternativ",
-        "description": "Ändra MQTT- och felsökningsalternativ.",
+      "reconfigure": {
+        "title": "Tibber Pulse MQTT",
+        "description": "Ändra MQTT-anslutningen. Den nya anslutningen testas innan den sparas.",
         "data": {
           "broker_mode": "MQTT-brokerläge",
-          "subscribe_topic": "MQTT subscribe-topic",
-          "debug_log_component": "Aktivera debugloggning för komponenten",
-          "log_missed_base64": "Logga missade payloads (Base64)",
-          "log_obis": "Visa OBIS-koder i logg",
-          "save_raw_data": "Spara sanerade råa MQTT-data för delning"
+          "subscribe_topic": "MQTT subscribe-topic"
         },
         "data_description": {
           "broker_mode": "Home Assistant MQTT använder MQTT-integrationen som redan är konfigurerad. Extern MQTT ansluter till en egen broker, som konfigureras i nästa steg.",
-          "subscribe_topic": "Topic som Pulsen publicerar på, så som det är inställt i Pulsen. Ett + matchar alla Pulse-enheter, så standardvärdet tar emot varje Pulse som använder standardtopic.",
-          "debug_log_component": "Slår på loggnivån debug för denna integration.",
-          "log_missed_base64": "När aktiverat loggas missade/ogiltiga payloads i Base64 för felsökning.",
-          "log_obis": "När aktiverat visas tolkade OBIS-koder i loggarna.",
-          "save_raw_data": "Startar en lokal inspelning efter ett STATUS-meddelande och minst fyra andra MQTT-meddelanden och sparar därefter högst 100 MQTT-meddelanden totalt, inklusive STATUS. Ett syntetiskt enhets-ID ersätter originalet i STATUS och ämnen. Känsliga STATUS-fält och läsbar OBIS-information maskeras, men ogenomskinliga payloads ändras inte och kan innehålla identifierande information, till exempel mätar-ID. Granska inspelningen innan du delar den."
+          "subscribe_topic": "Topic som Pulsen publicerar på, så som det är inställt i Pulsen. Ett + matchar alla Pulse-enheter, så standardvärdet tar emot varje Pulse som använder standardtopic."
         }
       },
-      "external_broker_options": {
-        "title": "Extern MQTT-broker - Alternativ",
+      "reconfigure_external_broker": {
+        "title": "Extern MQTT-broker",
         "description": "Redigera anslutningsuppgifter för din externa MQTT-broker.",
         "data": {
           "host": "MQTT-host",
@@ -128,8 +91,8 @@
           "tls": "Anslut till brokern med TLS. TLS-inställningarna kommer i nästa steg."
         }
       },
-      "external_tls_options": {
-        "title": "Extern MQTT TLS - Alternativ",
+      "reconfigure_external_tls": {
+        "title": "Extern MQTT TLS",
         "description": "Redigera TLS-inställningar för extern broker.",
         "data": {
           "cafile": "Sökväg till CA-fil",
@@ -144,6 +107,49 @@
           "keyfile": "Fullständig sökväg till klientcertifikatets privata nyckel.",
           "tls_version": "Lägsta TLS-version som accepteras.",
           "tls_insecure": "Hoppar över kontrollen av brokerns certifikat. Använd det bara i ett nätverk du litar på."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Autentisera MQTT-brokern igen",
+        "description": "MQTT-brokern {host} avvisade användarnamnet eller lösenordet. Ange de nuvarande.",
+        "data": {
+          "username": "Användarnamn",
+          "password": "Lösenord"
+        },
+        "data_description": {
+          "username": "Användarnamnet som brokern godtar nu.",
+          "password": "Lösenordet som brokern godtar nu. Det testas innan det sparas."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Det gick inte att ansluta till MQTT-brokern. Kontrollera värd, port och TLS-inställningar.",
+      "invalid_auth": "MQTT-brokern nekade användarnamnet eller lösenordet.",
+      "mqtt_unavailable": "MQTT-integrationen i Home Assistant är inte konfigurerad eller inte tillgänglig. Konfigurera den först.",
+      "unknown": "Oväntat fel. Detaljerna finns i Home Assistants logg.",
+      "topic_overlap": "En annan post för den här MQTT-brokern lyssnar redan på ett ämne som överlappar detta, så samma meddelanden skulle tas emot två gånger."
+    },
+    "abort": {
+      "already_configured": "En post för den här MQTT-brokern lyssnar redan på ett ämne som överlappar detta, så samma meddelanden skulle tas emot två gånger.",
+      "reauth_successful": "Autentiseringen lyckades. Det nya användarnamnet och lösenordet är sparade."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tibber Pulse MQTT - Alternativ",
+        "description": "Felsökningsloggning och insamling av rådata. Välj Konfigurera om i postens meny för att ändra MQTT-anslutningen.",
+        "data": {
+          "debug_log_component": "Aktivera debugloggning för komponenten",
+          "log_missed_base64": "Logga missade payloads (Base64)",
+          "log_obis": "Visa OBIS-koder i logg",
+          "save_raw_data": "Spara sanerade råa MQTT-data för delning"
+        },
+        "data_description": {
+          "debug_log_component": "Slår på loggnivån debug för denna integration.",
+          "log_missed_base64": "När aktiverat loggas missade/ogiltiga payloads i Base64 för felsökning.",
+          "log_obis": "När aktiverat visas tolkade OBIS-koder i loggarna.",
+          "save_raw_data": "Startar en lokal inspelning efter ett STATUS-meddelande och minst fyra andra MQTT-meddelanden och sparar därefter högst 100 MQTT-meddelanden totalt, inklusive STATUS. Ett syntetiskt enhets-ID ersätter originalet i STATUS och ämnen. Känsliga STATUS-fält och läsbar OBIS-information maskeras, men ogenomskinliga payloads ändras inte och kan innehålla identifierande information, till exempel mätar-ID. Granska inspelningen innan du delar den."
         }
       }
     }

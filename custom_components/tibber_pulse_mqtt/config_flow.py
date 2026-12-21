@@ -207,12 +207,89 @@ def _topic_overlaps_entry(
     return False
 
 
+TITLE_HA_MQTT = "Tibber Pulse MQTT (HA MQTT)"
+TITLE_EXTERNAL = "Tibber Pulse MQTT (External MQTT)"
+TITLE_EXTERNAL_TLS = "Tibber Pulse MQTT (External MQTT TLS)"
+
+
+def _default_title(data: Dict[str, Any]) -> str:
+    """The title an entry gets for its connection, until the user renames it."""
+    if data.get(CONF_BROKER_MODE, "homeassistant") != "external":
+        return TITLE_HA_MQTT
+    return TITLE_EXTERNAL_TLS if data.get(CONF_TLS) else TITLE_EXTERNAL
+
+
+def _debug_flags(user_input: Dict[str, Any]) -> Dict[str, Any]:
+    """The debug and capture flags of a form, which are the entry options.
+
+    The dependent log flags are turned off when debug logging is off.
+    """
+    debug_enabled = bool(user_input.get(CONF_DEBUG_LOG_COMPONENT, DEFAULT_DEBUG_LOG_COMPONENT))
+    return {
+        CONF_DEBUG_LOG_COMPONENT: debug_enabled,
+        CONF_LOG_MISSED_BASE64: debug_enabled
+        and bool(user_input.get(CONF_LOG_MISSED_BASE64, DEFAULT_LOG_MISSED_BASE64)),
+        CONF_LOG_OBIS: debug_enabled and bool(user_input.get(CONF_LOG_OBIS, DEFAULT_LOG_OBIS)),
+        CONF_SAVE_RAW_DATA: bool(user_input.get(CONF_SAVE_RAW_DATA, DEFAULT_SAVE_RAW_DATA)),
+    }
+
+
+def _debug_flags_schema() -> Dict[Any, Any]:
+    return {
+        vol.Required(CONF_DEBUG_LOG_COMPONENT, default=DEFAULT_DEBUG_LOG_COMPONENT): _bool_toggle_selector(),
+        vol.Required(CONF_LOG_MISSED_BASE64, default=DEFAULT_LOG_MISSED_BASE64): _bool_toggle_selector(),
+        vol.Required(CONF_LOG_OBIS, default=DEFAULT_LOG_OBIS): _bool_toggle_selector(),
+        vol.Required(CONF_SAVE_RAW_DATA, default=DEFAULT_SAVE_RAW_DATA): _bool_toggle_selector(),
+    }
+
+
+def _connection_schema() -> Dict[Any, Any]:
+    return {
+        vol.Required(CONF_BROKER_MODE, default="homeassistant"): _broker_mode_selector(),
+        vol.Required(CONF_SUBSCRIBE, default=DEFAULT_TOPIC): _text_selector(),
+    }
+
+
+def _external_broker_schema() -> vol.Schema:
+    return vol.Schema({
+        vol.Required(CONF_HOST): _text_selector(),
+        vol.Required(CONF_PORT, default=DEFAULT_PORT): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=1, max=65535, mode=selector.NumberSelectorMode.BOX)
+        ),
+        vol.Optional(CONF_USERNAME): _text_selector(),
+        vol.Optional(CONF_PASSWORD): _password_selector(),
+        vol.Optional(CONF_CLIENT_ID): _text_selector(),
+        vol.Required(CONF_TLS, default=False): _bool_toggle_selector(),
+    })
+
+
+def _external_tls_schema() -> vol.Schema:
+    return vol.Schema({
+        vol.Optional(CONF_CAFILE): _text_selector(),
+        vol.Optional(CONF_CERTFILE): _text_selector(),
+        vol.Optional(CONF_KEYFILE): _text_selector(),
+        vol.Optional(CONF_TLS_VERSION, default="tlsv1.2"): _tls_version_selector(),
+        vol.Required(CONF_TLS_INSECURE, default=False): _bool_toggle_selector(),
+    })
+
+
+def _without_password(values: Dict[str, Any]) -> Dict[str, Any]:
+    """Form values to suggest: a password is never shown again."""
+    return {key: value for key, value in values.items() if key != CONF_PASSWORD}
+
+
 class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Initial configuration flow for the integration."""
+    """Set up, reconfigure and reauthenticate a hub.
+
+    The connection (broker mode, topic, broker settings) is entry data and is changed
+    with Reconfigure, which tests it first. The debug and capture flags are options.
+    """
     VERSION = 1
+    MINOR_VERSION = 2
 
     _cached_step1: Dict[str, Any]
     _cached_ext: Dict[str, Any]
+    _options: Dict[str, Any]
 
     def _abort_if_topic_overlaps(
         self, broker_mode: str, topic: str, host: str | None = None, port: Any = None
@@ -227,17 +304,44 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if _topic_overlaps_entry(self._async_current_entries(), broker_mode, topic, host, port):
             raise AbortFlow("already_configured")
 
+    def _overlaps_another_entry(
+        self, broker_mode: str, topic: str, host: Any = None, port: Any = None
+    ) -> bool:
+        """While reconfiguring: True if another entry on the same broker receives this topic."""
+        return _topic_overlaps_entry(
+            self._async_current_entries(),
+            broker_mode,
+            topic,
+            host,
+            port,
+            exclude_entry_id=self._get_reconfigure_entry().entry_id,
+        )
+
+    @callback
+    def _async_save_and_finish(
+        self, entry: config_entries.ConfigEntry, data: Dict[str, Any], title: str | None = None
+    ) -> FlowResult:
+        """Save new data and end the flow.
+
+        The update listener reloads a changed entry. An unchanged entry is reloaded
+        here, so a broker that works again is used at once. The flow does not reload
+        a changed entry itself, which would reload it twice.
+        """
+        unchanged = dict(entry.data) == data and title in (None, entry.title)
+        if title is None:
+            result = self.async_update_and_abort(entry, data=data)
+        else:
+            result = self.async_update_and_abort(entry, data=data, title=title)
+        if unchanged:
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return result
+
+    # ------------------------------------------------------------------ setup
+
     def _show_user_form(
         self, user_input: Optional[Dict[str, Any]] = None, errors: Optional[Dict[str, str]] = None
     ) -> FlowResult:
-        schema = vol.Schema({
-            vol.Required(CONF_BROKER_MODE, default="homeassistant"): _broker_mode_selector(),
-            vol.Required(CONF_SUBSCRIBE, default=DEFAULT_TOPIC): _text_selector(),
-            vol.Required(CONF_DEBUG_LOG_COMPONENT, default=DEFAULT_DEBUG_LOG_COMPONENT): _bool_toggle_selector(),
-            vol.Required(CONF_LOG_MISSED_BASE64, default=DEFAULT_LOG_MISSED_BASE64): _bool_toggle_selector(),
-            vol.Required(CONF_LOG_OBIS, default=DEFAULT_LOG_OBIS): _bool_toggle_selector(),
-            vol.Required(CONF_SAVE_RAW_DATA, default=DEFAULT_SAVE_RAW_DATA): _bool_toggle_selector(),
-        })
+        schema = vol.Schema({**_connection_schema(), **_debug_flags_schema()})
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(schema, user_input),
@@ -249,20 +353,11 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is None:
             return self._show_user_form()
 
-        # Normalize dependent debug flags: when master debug is OFF, force dependents to False
-        debug_enabled = bool(user_input.get(CONF_DEBUG_LOG_COMPONENT, DEFAULT_DEBUG_LOG_COMPONENT))
-        if not debug_enabled:
-            user_input[CONF_LOG_MISSED_BASE64] = False
-            user_input[CONF_LOG_OBIS] = False
-
+        self._options = _debug_flags(user_input)
         broker_mode = user_input.get(CONF_BROKER_MODE, "homeassistant")
         data = {
             CONF_BROKER_MODE: broker_mode,
             CONF_SUBSCRIBE: user_input.get(CONF_SUBSCRIBE, DEFAULT_TOPIC),
-            CONF_DEBUG_LOG_COMPONENT: debug_enabled,
-            CONF_LOG_MISSED_BASE64: user_input.get(CONF_LOG_MISSED_BASE64, DEFAULT_LOG_MISSED_BASE64),
-            CONF_LOG_OBIS: user_input.get(CONF_LOG_OBIS, DEFAULT_LOG_OBIS),
-            CONF_SAVE_RAW_DATA: user_input.get(CONF_SAVE_RAW_DATA, DEFAULT_SAVE_RAW_DATA),
         }
 
         if broker_mode == "homeassistant":
@@ -270,7 +365,7 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._abort_if_topic_overlaps("homeassistant", data[CONF_SUBSCRIBE])
             if not await ha_mqtt.async_wait_for_mqtt_client(self.hass):
                 return self._show_user_form(user_input, {"base": "mqtt_unavailable"})
-            return self.async_create_entry(title="Tibber Pulse MQTT (HA MQTT)", data=data)
+            return self.async_create_entry(title=_default_title(data), data=data, options=self._options)
 
         # For external broker, cache step 1 values and continue
         self._cached_step1 = {**data, CONF_BROKER_MODE: "external"}
@@ -279,19 +374,9 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def _show_external_broker_form(
         self, user_input: Optional[Dict[str, Any]] = None, errors: Optional[Dict[str, str]] = None
     ) -> FlowResult:
-        schema = vol.Schema({
-            vol.Required(CONF_HOST): _text_selector(),
-            vol.Required(CONF_PORT, default=DEFAULT_PORT): selector.NumberSelector(
-                selector.NumberSelectorConfig(min=1, max=65535, mode=selector.NumberSelectorMode.BOX)
-            ),
-            vol.Optional(CONF_USERNAME): _text_selector(),
-            vol.Optional(CONF_PASSWORD): _password_selector(),
-            vol.Optional(CONF_CLIENT_ID): _text_selector(),
-            vol.Required(CONF_TLS, default=False): _bool_toggle_selector(),
-        })
         return self.async_show_form(
             step_id="external_broker",
-            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            data_schema=self.add_suggested_values_to_schema(_external_broker_schema(), user_input),
             errors=errors,
         )
 
@@ -315,7 +400,7 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         error = await self.hass.async_add_executor_job(_check_external_broker, self.hass, data)
         if error:
             return self._show_external_broker_form(user_input, {"base": error})
-        return self.async_create_entry(title="Tibber Pulse MQTT (External MQTT)", data=data)
+        return self.async_create_entry(title=_default_title(data), data=data, options=self._options)
 
     async def async_step_external_tls(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
         """TLS-specific options for external broker."""
@@ -324,21 +409,108 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data = {**self._cached_step1, **self._cached_ext, **user_input}
             error = await self.hass.async_add_executor_job(_check_external_broker, self.hass, data)
             if not error:
-                return self.async_create_entry(title="Tibber Pulse MQTT (External MQTT TLS)", data=data)
+                return self.async_create_entry(title=_default_title(data), data=data, options=self._options)
             errors["base"] = error
 
-        schema = vol.Schema({
-            vol.Optional(CONF_CAFILE): _text_selector(),
-            vol.Optional(CONF_CERTFILE): _text_selector(),
-            vol.Optional(CONF_KEYFILE): _text_selector(),
-            vol.Optional(CONF_TLS_VERSION, default="tlsv1.2"): _tls_version_selector(),
-            vol.Required(CONF_TLS_INSECURE, default=False): _bool_toggle_selector(),
-        })
         return self.async_show_form(
             step_id="external_tls",
-            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            data_schema=self.add_suggested_values_to_schema(_external_tls_schema(), user_input),
             errors=errors,
         )
+
+    # ------------------------------------------------------------ reconfigure
+
+    async def async_step_reconfigure(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
+        """Change the connection. Nothing is saved before it has been tested."""
+        entry = self._get_reconfigure_entry()
+        errors: Dict[str, str] = {}
+
+        if user_input is not None:
+            broker_mode = user_input.get(CONF_BROKER_MODE, "homeassistant")
+            topic = user_input.get(CONF_SUBSCRIBE, DEFAULT_TOPIC)
+            if broker_mode == "external":
+                self._cached_step1 = {CONF_BROKER_MODE: "external", CONF_SUBSCRIBE: topic}
+                return await self.async_step_reconfigure_external_broker()
+            if self._overlaps_another_entry("homeassistant", topic):
+                errors["base"] = "topic_overlap"
+            elif not await ha_mqtt.async_wait_for_mqtt_client(self.hass):
+                errors["base"] = "mqtt_unavailable"
+            else:
+                return self._async_finish_reconfigure(
+                    {CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: topic}
+                )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(_connection_schema()), user_input or _effective_config(entry)
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reconfigure_external_broker(
+        self, user_input: Optional[Dict[str, Any]] = None
+    ) -> FlowResult:
+        """Reconfigure: external broker details. An empty password keeps the stored one."""
+        cfg = _effective_config(self._get_reconfigure_entry())
+        errors: Dict[str, str] = {}
+
+        if user_input is not None:
+            if not user_input.get(CONF_PASSWORD):
+                # The stored password is kept as long as there is a user name to go with it
+                user_input = _without_password(user_input)
+                if user_input.get(CONF_USERNAME) and cfg.get(CONF_PASSWORD):
+                    user_input[CONF_PASSWORD] = cfg[CONF_PASSWORD]
+            if self._overlaps_another_entry(
+                "external", self._cached_step1[CONF_SUBSCRIBE], user_input[CONF_HOST], user_input[CONF_PORT]
+            ):
+                errors["base"] = "topic_overlap"
+            elif user_input.get(CONF_TLS):
+                self._cached_ext = user_input
+                return await self.async_step_reconfigure_external_tls()
+            else:
+                data = {**self._cached_step1, **user_input}
+                error = await self.hass.async_add_executor_job(_check_external_broker, self.hass, data)
+                if error is None:
+                    return self._async_finish_reconfigure(data)
+                errors["base"] = error
+
+        return self.async_show_form(
+            step_id="reconfigure_external_broker",
+            data_schema=self.add_suggested_values_to_schema(
+                _external_broker_schema(), _without_password(user_input or cfg)
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reconfigure_external_tls(
+        self, user_input: Optional[Dict[str, Any]] = None
+    ) -> FlowResult:
+        """Reconfigure: TLS settings of the external broker."""
+        cfg = _effective_config(self._get_reconfigure_entry())
+        errors: Dict[str, str] = {}
+
+        if user_input is not None:
+            data = {**self._cached_step1, **self._cached_ext, **user_input}
+            error = await self.hass.async_add_executor_job(_check_external_broker, self.hass, data)
+            if error is None:
+                return self._async_finish_reconfigure(data)
+            errors["base"] = error
+
+        return self.async_show_form(
+            step_id="reconfigure_external_tls",
+            data_schema=self.add_suggested_values_to_schema(_external_tls_schema(), user_input or cfg),
+            errors=errors,
+        )
+
+    @callback
+    def _async_finish_reconfigure(self, data: Dict[str, Any]) -> FlowResult:
+        """Save the tested connection. A title the user has not changed follows it."""
+        entry = self._get_reconfigure_entry()
+        title = _default_title(data) if entry.title == _default_title(dict(entry.data)) else None
+        return self._async_save_and_finish(entry, data, title)
+
+    # ---------------------------------------------------------- reauthenticate
 
     async def async_step_reauth(self, entry_data: Dict[str, Any]) -> FlowResult:
         """The external broker refused the user name or password."""
@@ -359,11 +531,7 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _check_external_broker, self.hass, {**cfg, **credentials}
             )
             if error is None:
-                # Options override data, so a value that was edited there is replaced there
-                options = {key: credentials.get(key, value) for key, value in entry.options.items()}
-                return self.async_update_reload_and_abort(
-                    entry, data_updates=credentials, options=options
-                )
+                return self._async_save_and_finish(entry, {**entry.data, **credentials})
             errors["base"] = error
 
         schema = vol.Schema({
@@ -393,126 +561,23 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class TibberLocalOptionsFlow(config_entries.OptionsFlow):
-    """Multi-step options flow allowing changing all settings after initial setup."""
+    """The debug and capture flags. The connection is changed with Reconfigure."""
 
     def __init__(self, entry: TibberPulseConfigEntry) -> None:
         self.entry = entry
-        self._step1_cache: Dict[str, Any] = {}
-        self._ext_cache: Dict[str, Any] = {}
-
-    def _cfg(self) -> Dict[str, Any]:
-        """Return effective configuration for defaults."""
-        return _effective_config(self.entry)
-
-    def _overlaps(self, broker_mode: str, topic: str, host: Any = None, port: Any = None) -> bool:
-        """True if another entry on the same broker already receives this topic."""
-        return _topic_overlaps_entry(
-            self.hass.config_entries.async_entries(DOMAIN),
-            broker_mode,
-            topic,
-            host,
-            port,
-            exclude_entry_id=self.entry.entry_id,
-        )
-
-    def _init_form(self, cfg: Dict[str, Any], errors: Optional[Dict[str, str]] = None) -> FlowResult:
-        schema = vol.Schema({
-            vol.Required(CONF_BROKER_MODE, default=cfg.get(CONF_BROKER_MODE, "homeassistant")): _broker_mode_selector(),
-            vol.Required(CONF_SUBSCRIBE, default=cfg.get(CONF_SUBSCRIBE, DEFAULT_TOPIC)): _text_selector(),
-            vol.Required(CONF_DEBUG_LOG_COMPONENT, default=cfg.get(CONF_DEBUG_LOG_COMPONENT, DEFAULT_DEBUG_LOG_COMPONENT)): _bool_toggle_selector(),
-            vol.Required(CONF_LOG_MISSED_BASE64, default=cfg.get(CONF_LOG_MISSED_BASE64, DEFAULT_LOG_MISSED_BASE64)): _bool_toggle_selector(),
-            vol.Required(CONF_LOG_OBIS, default=cfg.get(CONF_LOG_OBIS, DEFAULT_LOG_OBIS)): _bool_toggle_selector(),
-            vol.Required(CONF_SAVE_RAW_DATA, default=cfg.get(CONF_SAVE_RAW_DATA, DEFAULT_SAVE_RAW_DATA)): _bool_toggle_selector(),
-        })
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
     async def async_step_init(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
-        """Options step 1: broker mode + common + debug (always visible), with normalization."""
-        cfg = self._cfg()
-
+        """The only options step; the update listener reloads the entry."""
         if user_input is not None:
-            # Normalize dependent flags if master debug is OFF
-            debug_enabled = bool(user_input.get(CONF_DEBUG_LOG_COMPONENT, cfg.get(CONF_DEBUG_LOG_COMPONENT, DEFAULT_DEBUG_LOG_COMPONENT)))
-            if not debug_enabled:
-                user_input[CONF_LOG_MISSED_BASE64] = False
-                user_input[CONF_LOG_OBIS] = False
+            return self.async_create_entry(title="", data=_debug_flags(user_input))
 
-            self._step1_cache = {
-                CONF_BROKER_MODE: user_input.get(CONF_BROKER_MODE, cfg.get(CONF_BROKER_MODE, "homeassistant")),
-                CONF_SUBSCRIBE: user_input.get(CONF_SUBSCRIBE, cfg.get(CONF_SUBSCRIBE, DEFAULT_TOPIC)),
-                CONF_DEBUG_LOG_COMPONENT: debug_enabled,
-                CONF_LOG_MISSED_BASE64: user_input.get(CONF_LOG_MISSED_BASE64, cfg.get(CONF_LOG_MISSED_BASE64, DEFAULT_LOG_MISSED_BASE64)),
-                CONF_LOG_OBIS: user_input.get(CONF_LOG_OBIS, cfg.get(CONF_LOG_OBIS, DEFAULT_LOG_OBIS)),
-                CONF_SAVE_RAW_DATA: user_input.get(CONF_SAVE_RAW_DATA, cfg.get(CONF_SAVE_RAW_DATA, DEFAULT_SAVE_RAW_DATA)),
-            }
-
-            if self._step1_cache[CONF_BROKER_MODE] == "external":
-                return await self.async_step_external_broker_options()
-
-            if self._overlaps("homeassistant", self._step1_cache[CONF_SUBSCRIBE]):
-                return self._init_form({**cfg, **user_input}, {"base": "topic_overlap"})
-
-            return self.async_create_entry(title="", data=self._step1_cache)
-
-        return self._init_form(cfg)
-
-    async def async_step_external_broker_options(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
-        """Options step 2: external broker details."""
-        cfg = self._cfg()
-
-        if user_input is not None:
-            # Preserve existing password if the field was left empty
-            provided_password = user_input.get(CONF_PASSWORD)
-            if provided_password in (None, ""):
-                if cfg.get(CONF_PASSWORD):
-                    user_input[CONF_PASSWORD] = cfg[CONF_PASSWORD]
-                else:
-                    user_input.pop(CONF_PASSWORD, None)
-
-            if self._overlaps(
-                "external", self._step1_cache[CONF_SUBSCRIBE], user_input[CONF_HOST], user_input[CONF_PORT]
-            ):
-                return self._external_broker_form({**cfg, **user_input}, {"base": "topic_overlap"})
-
-            self._ext_cache = user_input
-
-            if user_input.get(CONF_TLS):
-                return await self.async_step_external_tls_options()
-
-            options = {**self._step1_cache, **self._ext_cache}
-            return self.async_create_entry(title="", data=options)
-
-        return self._external_broker_form(cfg)
-
-    def _external_broker_form(self, cfg: Dict[str, Any], errors: Optional[Dict[str, str]] = None) -> FlowResult:
-        schema = vol.Schema({
-            vol.Required(CONF_HOST, default=cfg.get(CONF_HOST, "")): _text_selector(),
-            vol.Required(CONF_PORT, default=cfg.get(CONF_PORT, DEFAULT_PORT)): selector.NumberSelector(
-                selector.NumberSelectorConfig(min=1, max=65535, mode=selector.NumberSelectorMode.BOX)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(_debug_flags_schema()), dict(self.entry.options)
             ),
-            vol.Optional(CONF_USERNAME, default=cfg.get(CONF_USERNAME, "")): _text_selector(),
-            vol.Optional(CONF_PASSWORD): _password_selector(),  # masked input, no default shown
-            vol.Optional(CONF_CLIENT_ID, default=cfg.get(CONF_CLIENT_ID, "")): _text_selector(),
-            vol.Required(CONF_TLS, default=cfg.get(CONF_TLS, False)): _bool_toggle_selector(),
-        })
-        return self.async_show_form(step_id="external_broker_options", data_schema=schema, errors=errors)
+        )
 
-    async def async_step_external_tls_options(self, user_input: Optional[Dict[str, Any]] = None) -> FlowResult:
-        """Options step 3: TLS parameters for external broker."""
-        cfg = self._cfg()
-
-        if user_input is not None:
-            options = {**self._step1_cache, **self._ext_cache, **user_input}
-            return self.async_create_entry(title="", data=options)
-
-        schema = vol.Schema({
-            vol.Optional(CONF_CAFILE, default=cfg.get(CONF_CAFILE, "")): _text_selector(),
-            vol.Optional(CONF_CERTFILE, default=cfg.get(CONF_CERTFILE, "")): _text_selector(),
-            vol.Optional(CONF_KEYFILE, default=cfg.get(CONF_KEYFILE, "")): _text_selector(),
-            vol.Optional(CONF_TLS_VERSION, default=cfg.get(CONF_TLS_VERSION, "tlsv1.2")): _tls_version_selector(),
-            vol.Required(CONF_TLS_INSECURE, default=cfg.get(CONF_TLS_INSECURE, False)): _bool_toggle_selector(),
-        })
-        return self.async_show_form(step_id="external_tls_options", data_schema=schema)
 
 class CloudForwardingSubentryFlow(config_entries.ConfigSubentryFlow):
     """Add or reconfigure Tibber Cloud forwarding for one Pulse.

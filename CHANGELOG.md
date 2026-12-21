@@ -10,11 +10,13 @@
 - Every field in the setup, options and reauthentication dialogs, and the Pulse choice when adding Tibber Cloud forwarding, now has a short help text in all languages.
 
 ### Changed
+- The MQTT connection is now changed with **Reconfigure** in the menu of the entry, and a new connection is tested before it is saved, like during setup. **Configure** now only holds the debug logging and raw data capture settings. Existing entries are moved over automatically when you update, with the settings they have now.
 - Sensors now show **unavailable** when data stops, instead of keeping their last value for ever: the sensors of a Pulse that has been silent for 10 minutes, or of every Pulse when the connection to the MQTT broker is lost. They are available again with the next message, and each change is logged once. Automations and statistics that assumed the last value stays will now see `unavailable` in these cases.
 - The integration now meets the requirements of the Home Assistant integration quality scale **Silver**, including automated tests for every module. Home Assistant does not verify the level for custom integrations.
 - The integration no longer needs the protobuf package. It reads the Pulse message envelope itself, so a protobuf version that does not match can no longer stop it from starting.
 
 ### Fixed
+- **Save sanitized raw MQTT data for sharing** is now turned off once a capture is finished, also when it was turned on in the setup dialog. Before, only a setting turned on in the options was turned off.
 - Repairs about a hub, such as "Pulse can be forwarded to Tibber Cloud", are now removed together with the hub, also those an earlier version left behind. Opening such a repair no longer says that the integration is not running.
 - When two entries receive the same Pulse, for example Home Assistant MQTT and an external broker that is the same broker, the second entry no longer tries to create sensors the first one already has. Before, Home Assistant logged an error for every sensor. Now there is one warning per Pulse.
 - If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is retried automatically instead of failing until you reload the integration.
