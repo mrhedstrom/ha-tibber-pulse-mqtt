@@ -740,5 +740,25 @@
         }
       }
     }
+  },
+  "exceptions": {
+    "ha_mqtt_unavailable": {
+      "message": "Die MQTT-Integration von Home Assistant ist nicht verfügbar. Home Assistant versucht es erneut, bis sie verfügbar ist."
+    },
+    "broker_unreachable": {
+      "message": "Keine Verbindung zum externen MQTT-Broker unter {host}:{port}: {error}"
+    },
+    "broker_no_answer": {
+      "message": "Der externe MQTT-Broker unter {host}:{port} hat nicht innerhalb von {timeout} Sekunden geantwortet."
+    },
+    "broker_login_rejected": {
+      "message": "Der externe MQTT-Broker unter {host}:{port} hat den Benutzernamen oder das Passwort abgelehnt."
+    },
+    "broker_invalid_settings": {
+      "message": "Die Einstellungen des externen MQTT-Brokers sind ungültig: {error}"
+    },
+    "broker_tls_error": {
+      "message": "TLS-Fehler beim externen MQTT-Broker: {error}"
+    }
   }
 }

@@ -740,5 +740,25 @@
         }
       }
     }
+  },
+  "exceptions": {
+    "ha_mqtt_unavailable": {
+      "message": "MQTT-integrasjonen i Home Assistant er ikke tilgjengelig. Home Assistant prøver igjen til den er det."
+    },
+    "broker_unreachable": {
+      "message": "Kan ikke koble til den eksterne MQTT-megleren på {host}:{port}: {error}"
+    },
+    "broker_no_answer": {
+      "message": "Den eksterne MQTT-megleren på {host}:{port} svarte ikke innen {timeout} sekunder."
+    },
+    "broker_login_rejected": {
+      "message": "Den eksterne MQTT-megleren på {host}:{port} avviste brukernavnet eller passordet."
+    },
+    "broker_invalid_settings": {
+      "message": "Innstillingene for den eksterne MQTT-megleren er ugyldige: {error}"
+    },
+    "broker_tls_error": {
+      "message": "TLS-feil mot den eksterne MQTT-megleren: {error}"
+    }
   }
 }

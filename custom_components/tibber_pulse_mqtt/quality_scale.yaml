@@ -44,7 +44,10 @@ rules:
     comment: The flow connects to an external broker and checks that the MQTT integration is available before it creates the entry.
   test-before-setup:
     status: done
-    comment: Setup raises ConfigEntryNotReady or ConfigEntryError when HA MQTT or the external broker cannot be used.
+    comment: >-
+      Setup waits up to 10 seconds for the external broker to accept the connection (CONNACK).
+      It raises ConfigEntryAuthFailed when the broker rejects the login, ConfigEntryNotReady when
+      HA MQTT or the broker is unavailable or does not answer, and ConfigEntryError for invalid settings.
   unique-config-entry:
     status: done
     comment: The flow aborts with already_configured for the same broker mode, topic and broker address.

@@ -114,6 +114,9 @@ def test_the_bridge_publishes_raw_bytes_and_unsubscribes(ha_calls):
 
 
 class PahoStub:
+    # The CONNACK return code the broker answers with when the loop starts (None: no answer)
+    connack: int | None = 0
+
     def __init__(self, client_id=None, **kwargs) -> None:
         self.client_id = client_id
         self.calls: list = []
@@ -132,6 +135,11 @@ class PahoStub:
 
     def loop_forever(self) -> None:
         self.calls.append("loop_forever")
+        if self.connack is not None:
+            self.on_connect(self, None, {}, self.connack)
+
+    def subscribe(self, topic, qos=0) -> None:
+        self.calls.append(("subscribe", topic, qos))
 
     def disconnect(self) -> None:
         self.calls.append("disconnect")
@@ -275,9 +283,37 @@ def test_start_connects_and_stop_waits_for_the_thread(paho_stub):
     client.start()
     client._thread.join(timeout=5)
     assert ("connect", "broker.local", 1884, 60) in paho_stub[0].calls
+    assert ("subscribe", client._subscribe_topic, 1) in paho_stub[0].calls
+    assert "disconnect" not in paho_stub[0].calls
 
     client.stop()
     assert "disconnect" in paho_stub[0].calls
+
+
+@pytest.mark.parametrize(
+    ("connack", "error"),
+    [
+        (4, mqtt_client.BrokerAuthError),
+        (5, mqtt_client.BrokerAuthError),
+        (3, ConnectionRefusedError),
+        (None, TimeoutError),
+    ],
+)
+def test_start_waits_for_the_broker_and_stops_when_it_refuses(paho_stub, monkeypatch, connack, error):
+    monkeypatch.setattr(PahoStub, "connack", connack)
+    events = []
+    loop = SimpleNamespace(call_soon_threadsafe=lambda fn, *args: events.append(fn))
+    client = make_client(hass=SimpleNamespace(loop=loop), on_connection=lambda connected: None)
+    with pytest.raises(error):
+        client.start(timeout=0.2)
+    # The client is stopped, and the hub only hears about it through the error
+    assert paho_stub[0].calls[-1] == "disconnect"
+    assert not client._thread.is_alive()
+    assert events == []
+
+
+def test_the_default_wait_for_the_broker_is_ten_seconds():
+    assert mqtt_client.BROKER_ANSWER_TIMEOUT == 10.0
 
 
 def test_stop_before_start_only_disconnects(paho_stub):

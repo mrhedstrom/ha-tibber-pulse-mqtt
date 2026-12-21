@@ -9,12 +9,12 @@ from homeassistant.components import mqtt as ha_mqtt
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
-from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
 from .const import *
-from .mqtt_client import HAMQTTBridge, ExternalMQTTClient
+from .mqtt_client import BROKER_ANSWER_TIMEOUT, BrokerAuthError, HAMQTTBridge, ExternalMQTTClient
 from .dispatcher import TibberDispatcher
 from .cloud_certs import credentials_dir, credentials_root, remove_orphaned_credentials
 from .cloud_forwarder import (
@@ -95,16 +95,45 @@ class TibberLocalHub:
                 client.start()
                 return client
 
+            host = str(self.cfg.get(CONF_HOST, "127.0.0.1"))
+            port = str(self.cfg.get(CONF_PORT, DEFAULT_PORT))
             try:
+                # Waits until the broker accepts the connection, see ExternalMQTTClient.start
                 self._ext_mqtt = await self.hass.async_add_executor_job(_connect)
+            except BrokerAuthError as err:
+                # Home Assistant starts the reauthentication flow
+                raise ConfigEntryAuthFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="broker_login_rejected",
+                    translation_placeholders={"host": host, "port": port},
+                ) from err
             except ValueError as err:
-                raise ConfigEntryError(f"Invalid external MQTT broker settings: {err}") from err
+                raise ConfigEntryError(
+                    translation_domain=DOMAIN,
+                    translation_key="broker_invalid_settings",
+                    translation_placeholders={"error": str(err)},
+                ) from err
             except ssl.SSLError as err:
-                raise ConfigEntryError(f"External MQTT broker TLS error: {err}") from err
+                raise ConfigEntryError(
+                    translation_domain=DOMAIN,
+                    translation_key="broker_tls_error",
+                    translation_placeholders={"error": str(err)},
+                ) from err
+            except TimeoutError as err:
+                raise ConfigEntryNotReady(
+                    translation_domain=DOMAIN,
+                    translation_key="broker_no_answer",
+                    translation_placeholders={
+                        "host": host,
+                        "port": port,
+                        "timeout": f"{BROKER_ANSWER_TIMEOUT:.0f}",
+                    },
+                ) from err
             except OSError as err:
                 raise ConfigEntryNotReady(
-                    f"Cannot connect to the external MQTT broker at "
-                    f"{self.cfg.get(CONF_HOST, '127.0.0.1')}:{self.cfg.get(CONF_PORT, DEFAULT_PORT)}: {err}"
+                    translation_domain=DOMAIN,
+                    translation_key="broker_unreachable",
+                    translation_placeholders={"host": host, "port": port, "error": str(err)},
                 ) from err
             _LOGGER.info(
                 "Tibber Pulse MQTT listening via External MQTT on %s:%s topic=%s",

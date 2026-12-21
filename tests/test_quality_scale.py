@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import ast
+import json
+import string
 from pathlib import Path
 
 import pytest
@@ -84,3 +86,56 @@ def test_the_options_flow_factory_uses_the_typed_entry() -> None:
     ]
     assert factories, "async_get_options_flow not found"
     assert all(_annotation(factory, 1) == TYPED_ENTRY for factory in factories)
+
+
+# ---------------------------- translated exceptions ----------------------------
+
+
+def _translated_exceptions() -> list[tuple[str, int, ast.Call]]:
+    """Every call with translation_domain: the exceptions with a translated message."""
+    found = []
+    for path in sorted(COMPONENT.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and any(kw.arg == "translation_domain" for kw in node.keywords):
+                found.append((path.relative_to(COMPONENT).as_posix(), node.lineno, node))
+    return found
+
+
+def _keyword(call: ast.Call, name: str) -> ast.expr | None:
+    return next((kw.value for kw in call.keywords if kw.arg == name), None)
+
+
+def _exception_messages() -> dict[str, str]:
+    strings = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
+    return {key: value["message"] for key, value in strings.get("exceptions", {}).items()}
+
+
+def test_the_translated_exceptions_are_found() -> None:
+    """The check below must not pass by finding nothing."""
+    assert len(_translated_exceptions()) >= 6
+
+
+@pytest.mark.parametrize(
+    "call", [call for _, _, call in _translated_exceptions()], ids=[f"{f}:{n}" for f, n, _ in _translated_exceptions()]
+)
+def test_translated_exceptions_have_a_message_with_the_same_placeholders(call: ast.Call) -> None:
+    domain = _keyword(call, "translation_domain")
+    key = _keyword(call, "translation_key")
+    assert isinstance(domain, ast.Name) and domain.id == "DOMAIN"
+    assert isinstance(key, ast.Constant), "translation_key must be a string literal"
+    messages = _exception_messages()
+    assert key.value in messages, f"exceptions.{key.value} is missing in strings.json"
+
+    placeholders = _keyword(call, "translation_placeholders")
+    given: set[str] = set()
+    if placeholders is not None:
+        assert isinstance(placeholders, ast.Dict), "translation_placeholders must be a dict literal"
+        assert all(isinstance(name, ast.Constant) for name in placeholders.keys)
+        given = {name.value for name in placeholders.keys}
+    used = {field for _, field, _, _ in string.Formatter().parse(messages[key.value]) if field}
+    assert given == used
+
+
+def test_every_exception_message_is_used() -> None:
+    used = {_keyword(call, "translation_key").value for _, _, call in _translated_exceptions()}
+    assert set(_exception_messages()) == used

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from homeassistant.data_entry_flow import AbortFlow, FlowResultType
-from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
 
 from custom_components.tibber_pulse_mqtt import (
     async_setup_entry,
@@ -348,8 +348,9 @@ def test_setup_is_retried_when_ha_mqtt_is_unavailable(monkeypatch):
 
     monkeypatch.setattr(mqtt_client.ha_mqtt, "async_wait_for_mqtt_client", unavailable)
     hub = make_hub({CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC})
-    with pytest.raises(ConfigEntryNotReady):
+    with pytest.raises(ConfigEntryNotReady) as raised:
         run(hub.async_start())
+    assert raised.value.translation_key == "ha_mqtt_unavailable"
 
 
 class FailingClient:
@@ -363,20 +364,26 @@ class FailingClient:
 
 
 @pytest.mark.parametrize(
-    ("error", "expected"),
+    ("error", "expected", "key"),
     [
-        (ConnectionRefusedError("refused"), ConfigEntryNotReady),
-        (TimeoutError("timeout"), ConfigEntryNotReady),
-        (ValueError("MQTT host is empty"), ConfigEntryError),
-        (ssl.SSLError("bad certificate"), ConfigEntryError),
+        (ConnectionRefusedError("refused"), ConfigEntryNotReady, "broker_unreachable"),
+        (OSError("no route to host"), ConfigEntryNotReady, "broker_unreachable"),
+        (TimeoutError("timeout"), ConfigEntryNotReady, "broker_no_answer"),
+        (mqtt_client.BrokerAuthError("rc=5"), ConfigEntryAuthFailed, "broker_login_rejected"),
+        (ValueError("MQTT host is empty"), ConfigEntryError, "broker_invalid_settings"),
+        (ssl.SSLError("bad certificate"), ConfigEntryError, "broker_tls_error"),
     ],
 )
-def test_external_broker_errors_become_setup_errors(monkeypatch, error, expected):
+def test_external_broker_errors_become_setup_errors(monkeypatch, error, expected, key):
     FailingClient.error = error
     monkeypatch.setattr(coordinator, "ExternalMQTTClient", FailingClient)
     hub = make_hub({CONF_BROKER_MODE: "external", CONF_HOST: "broker.local"})
-    with pytest.raises(expected):
+    with pytest.raises(expected) as raised:
         run(hub.async_start())
+    # A refused login is not retried but starts the reauthentication
+    assert type(raised.value) is expected
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == key
     assert hub._ext_mqtt is None
 
 

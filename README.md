@@ -197,7 +197,7 @@ All configuration is done through the Home Assistant user interface.
 
 When you use **Home Assistant MQTT**, the MQTT integration must already be set up. When you use an **External MQTT** broker, the integration connects to the broker once before it saves the settings, so a wrong host, port, TLS setting or password is shown in the dialog instead of failing later. The same broker cannot be added twice with topics that overlap, for example `tibber-pulse-+/publish` together with `tibber-pulse-12345/publish`, because every message would arrive twice. The same applies when you change the topic in the options. To listen to another, separate topic, add a second entry with that topic.
 
-If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is retried automatically until it works.
+If the MQTT integration or the external broker is not available when Home Assistant starts, the setup is retried automatically until it works. At start the integration waits up to 10 seconds for an external broker to accept the connection. If the broker rejects the username or password, Home Assistant asks for the new login with the **Reauthenticate** dialog instead of retrying.
 
 ### Setup parameters
 
