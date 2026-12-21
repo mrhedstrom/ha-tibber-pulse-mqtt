@@ -73,16 +73,26 @@ rules:
     comment: CI measures coverage and fails if a module is below 95 percent (scripts/check_coverage.py). No file is left out of the measurement.
 
   # Gold
-  devices: done
+  devices:
+    status: todo
+    comment: >-
+      Each Pulse is a device identified by its Pulse ID, with model and software version from
+      STATUS. The hardware version from STATUS (Hw) is not set as hw_version yet.
   diagnostics:
     status: todo
     comment: There is no diagnostics.py platform with async_get_config_entry_diagnostics and redaction.
   discovery:
     status: exempt
-    comment: Pulses are not discoverable on the network. They are announced by the STATUS message on MQTT and offered through Repairs.
+    comment: >-
+      A Pulse sends no discovery message and is not discoverable on the network; it publishes on
+      the topic set on the Pulse, which the user enters at setup. Every Pulse that publishes on that
+      topic is added automatically once its messages are decoded (dynamic-devices). Repairs only
+      offers Tibber Cloud forwarding for a Pulse that is found, it does not set up the integration.
   discovery-update-info:
     status: exempt
-    comment: The integration connects to a broker, not to a device address that can change.
+    comment: >-
+      There is no discovery, and the integration connects to an MQTT broker, not to the address
+      of a device that can change.
   docs-data-update:
     status: todo
     comment: The README does not yet explain how and when data is updated (push over MQTT).
@@ -104,12 +114,28 @@ rules:
     comment: The README does not yet describe what the integration can be used for.
   dynamic-devices: done
   entity-category: done
-  entity-device-class: done
-  entity-disabled-by-default: done
-  entity-translations: done
+  entity-device-class:
+    status: todo
+    comment: >-
+      Frequency (Hz) has no device class, and reactive power and energy have none because their
+      units are VAr and VArh, which the reactive device classes do not accept (var, varh).
+  entity-disabled-by-default:
+    status: todo
+    comment: >-
+      sensor.py supports entity_registry_enabled_default from the OBIS metadata, but no entity is
+      disabled by default yet. Candidates are the reactive power and energy sensors.
+  entity-translations:
+    status: todo
+    comment: >-
+      Known OBIS codes, the connection sensor and the switch have translated names. A sensor for
+      an OBIS code without metadata gets a translation key that has no text, so it has no name of
+      its own.
   exception-translations:
     status: todo
-    comment: Errors are raised as plain ValueError and ConnectionError without translation keys.
+    comment: >-
+      The setup errors are translated (strings.json exceptions, checked by
+      tests/test_quality_scale.py). Other errors shown to the user, such as HomeAssistantError
+      from the forwarding switch, are not translated yet.
   icon-translations:
     status: todo
     comment: There is no icons.json.
