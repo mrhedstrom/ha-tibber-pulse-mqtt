@@ -184,8 +184,10 @@ The manifest declares `"quality_scale": "silver"` and `quality_scale.yaml` recor
 - Every module needs more than 95 percent test coverage. CI runs `scripts/check_coverage.py` and fails otherwise. New logic comes with tests in the same change.
 - No file is left out of the measurement. Never add an `omit` to `.coveragerc` to reach the limit, and prefer deleting unused code to testing it.
 - New code follows the rules already met:
-  - The hub is `entry.runtime_data`. Every platform sets `PARALLEL_UPDATES`.
-  - Entities become unavailable when the data stops (`SensorManager` timers, broker connection), and the first loss and the recovery are each logged once.
+  - The hub is `entry.runtime_data`, and every function Home Assistant calls with the entry types it as `TibberPulseConfigEntry` (checked by `tests/test_quality_scale.py`). Every platform sets `PARALLEL_UPDATES`.
+  - Entities become unavailable when the data stops (`SensorManager` timers, broker connection), and the first loss and the recovery are each logged once, at info level. Retries, such as paho's reconnect attempts, are not logged again above debug level.
+  - Something that cannot be undone on unload, such as an HTTP view, is registered once in `async_setup`, not per entry. The hub is stopped only when the platforms were unloaded.
+  - Rules that hassfest does not check are checked in tests where possible; put such checks in `tests/test_quality_scale.py`.
   - Login problems start a reauthentication (`async_step_reauth`). A new setup or options field is added to the README parameter tables, in `strings.json` and in every locale.
 
 ## CHANGELOG.md

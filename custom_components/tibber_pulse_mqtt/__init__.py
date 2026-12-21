@@ -3,9 +3,10 @@ import logging
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.typing import ConfigType
+
+    from .coordinator import TibberPulseConfigEntry
 
 from .const import DOMAIN, CONF_DEBUG_LOG_COMPONENT
 from .views import RawCaptureDownloadView
@@ -19,17 +20,15 @@ _LOGGER = logging.getLogger(__name__)
 PLATFORMS: list[str] = ["sensor", "switch"]
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    # Nothing to do for YAML setup; we use config entries.
+    """Set up what all entries share. There is no YAML configuration."""
+    # Once per start: a view cannot be removed, so registering it with every entry
+    # setup would add another route for the same URL at every reload.
+    hass.http.register_view(RawCaptureDownloadView(hass))
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> bool:
     from .coordinator import TibberLocalHub
-
-    # Register the raw capture download view for serving raw captures.
-    hass.http.register_view(
-        RawCaptureDownloadView(hass)
-    )
 
     # Register update listener (and ensure it is removed on unload).
     unsub_update = entry.add_update_listener(_update_listener)
@@ -57,27 +56,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def _update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def _update_listener(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> None:
     """Handle options/data updates from the config flow."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> bool:
     """Unload platforms and stop the hub cleanly."""
-    hub: TibberLocalHub | None = getattr(entry, "runtime_data", None)
+    hub = getattr(entry, "runtime_data", None)
 
     # First unload platforms (entities detach).
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
-    # Then stop the hub. Home Assistant drops entry.runtime_data on unload, so a fresh
-    # setup creates a fresh hub.
-    if hub:
+    # Then stop the hub. If a platform could not be unloaded, its entities are still
+    # there, so the hub keeps running for them and the entry stays loaded. Home
+    # Assistant drops entry.runtime_data on unload, so a fresh setup creates a fresh hub.
+    if ok and hub:
         await hub.async_stop()
 
     return ok
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> None:
     """Delete what the integration stored for a removed entry."""
     from homeassistant.helpers.storage import Store
 

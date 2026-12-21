@@ -4,7 +4,7 @@ import asyncio
 import logging
 import math
 from functools import partial
-from typing import Any, Callable, Dict
+from typing import TYPE_CHECKING, Any, Callable, Dict
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry
@@ -31,6 +31,9 @@ from .obis.full_db import (
     obis_meta,
     unit_aliases,
 )
+
+if TYPE_CHECKING:
+    from .coordinator import TibberPulseConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -181,9 +184,9 @@ def convert_unit_value(value, raw_unit: str | None, target_unit: str | None):
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: TibberPulseConfigEntry,
     async_add_entities: AddEntitiesCallback
-):
+) -> None:
     """Home Assistant platform bootstrap for Tibber Local sensors."""
     hub = entry.runtime_data
     manager = SensorManager(hass, entry, async_add_entities)
@@ -272,7 +275,7 @@ class SensorManager:
         if dev_id in self._silent:
             return
         self._silent.add(dev_id)
-        _LOGGER.warning(
+        _LOGGER.info(
             "Pulse %s has not sent anything for %d minutes, so its sensors are unavailable "
             "until it sends again",
             dev_id,

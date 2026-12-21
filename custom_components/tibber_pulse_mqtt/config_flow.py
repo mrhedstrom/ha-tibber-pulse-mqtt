@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import uuid
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -74,6 +74,9 @@ from .const import (
     DEFAULT_LOG_OBIS,
     DEFAULT_SAVE_RAW_DATA,
 )
+
+if TYPE_CHECKING:
+    from .coordinator import TibberPulseConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -374,7 +377,7 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     @staticmethod
-    def async_get_options_flow(entry: config_entries.ConfigEntry):
+    def async_get_options_flow(entry: TibberPulseConfigEntry) -> TibberLocalOptionsFlow:
         """Return the OptionsFlow for editing after initial setup."""
         return TibberLocalOptionsFlow(entry)
 
@@ -390,7 +393,7 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 class TibberLocalOptionsFlow(config_entries.OptionsFlow):
     """Multi-step options flow allowing changing all settings after initial setup."""
 
-    def __init__(self, entry: config_entries.ConfigEntry):
+    def __init__(self, entry: TibberPulseConfigEntry) -> None:
         self.entry = entry
         self._step1_cache: Dict[str, Any] = {}
         self._ext_cache: Dict[str, Any] = {}

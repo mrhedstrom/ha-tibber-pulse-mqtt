@@ -36,7 +36,7 @@ _LOGGER = logging.getLogger(__name__)
 CERTIFICATE_CHECK_INTERVAL = timedelta(hours=24)
 
 class TibberLocalHub:
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry):
+    def __init__(self, hass: HomeAssistant, entry: TibberPulseConfigEntry):
         self.hass = hass
         self.entry = entry
         self.cfg = {**entry.data, **entry.options}
@@ -55,6 +55,8 @@ class TibberLocalHub:
         self._unsub_broker_status: Callable[[], None] | None = None
         # Whether the MQTT broker connection is up; the sensors follow it
         self.broker_connected = True
+        # A refused login is logged once, until the broker accepts the connection again
+        self._auth_failure_logged = False
 
     async def async_start(self):
         # Start dispatcher first so workers/lifecycle are ready
@@ -274,13 +276,15 @@ class TibberLocalHub:
     @callback
     def _on_broker_connection(self, connected: bool) -> None:
         """The MQTT broker connection came or went. Log it once per change."""
+        if connected:
+            self._auth_failure_logged = False
         if connected == self.broker_connected:
             return
         self.broker_connected = connected
         if connected:
             _LOGGER.info("Tibber Pulse MQTT is connected to the MQTT broker again")
         else:
-            _LOGGER.warning(
+            _LOGGER.info(
                 "Tibber Pulse MQTT lost the connection to the MQTT broker, so the sensors are "
                 "unavailable until it is back"
             )
@@ -289,8 +293,14 @@ class TibberLocalHub:
 
     @callback
     def _on_broker_auth_failed(self) -> None:
-        """The external broker refused the user name or password: ask the user for new ones."""
-        _LOGGER.error("The external MQTT broker rejected the user name or password")
+        """The external broker refused the user name or password: ask the user for new ones.
+
+        paho tries again and again, so this runs at every attempt. Home Assistant starts
+        only one reauthentication; the log gets one line until the login works again.
+        """
+        if not self._auth_failure_logged:
+            self._auth_failure_logged = True
+            _LOGGER.error("The external MQTT broker rejected the user name or password")
         self.entry.async_start_reauth(self.hass)
 
     @callback
@@ -390,3 +400,7 @@ class TibberLocalHub:
             pass
         finally:
             self._ext_mqtt = None
+
+
+# The config entry of this integration, with the hub as its runtime data.
+type TibberPulseConfigEntry = ConfigEntry[TibberLocalHub]
