@@ -386,8 +386,9 @@ def test_the_form_is_redisplayed_with_what_the_user_typed(tmp_path, cloud):
         (TimeoutError("slow"), "cannot_connect"),
         (ssl.SSLError("bad"), "certificate_invalid"),
         (FileNotFoundError("gone"), "certificate_invalid"),
+        (RuntimeError("unexpected"), "unknown"),
     ],
-    ids=["rejected", "no-connection", "timeout", "tls-error", "file-gone"],
+    ids=["rejected", "no-connection", "timeout", "tls-error", "file-gone", "unexpected"],
 )
 def test_connection_failures_are_reported_and_nothing_is_stored(tmp_path, cloud, outcome, expected):
     cloud.outcome = outcome

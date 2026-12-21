@@ -75,7 +75,8 @@
     "error": {
       "cannot_connect": "Could not connect to the MQTT broker. Check host, port and TLS settings.",
       "invalid_auth": "The MQTT broker rejected the username or password.",
-      "mqtt_unavailable": "The MQTT integration of Home Assistant is not set up or not available. Set it up first."
+      "mqtt_unavailable": "The MQTT integration of Home Assistant is not set up or not available. Set it up first.",
+      "unknown": "Unexpected error. The Home Assistant log has the details."
     },
     "abort": {
       "already_configured": "An entry for this MQTT broker already listens to a topic that overlaps this one, so the same messages would be received twice.",
@@ -244,7 +245,8 @@
         "storage_failed": "The certificates could not be saved. Check the Home Assistant log.",
         "invalid_settings": "One of the advanced settings is invalid. Check the address, port and topics (topics must not contain + or #).",
         "cannot_connect": "Could not connect to Tibber Cloud. Check the address, port and internet connection, and that no other bridge uses the same Pulse.",
-        "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse."
+        "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse.",
+        "unknown": "Unexpected error. The Home Assistant log has the details."
       },
       "abort": {
         "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
@@ -527,7 +529,8 @@
           "storage_failed": "The certificates could not be saved. Check the Home Assistant log.",
           "invalid_settings": "One of the advanced settings is invalid. Check the address, port and topics (topics must not contain + or #).",
           "cannot_connect": "Could not connect to Tibber Cloud. Check the address, port and internet connection, and that no other bridge uses the same Pulse.",
-          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse."
+          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse.",
+          "unknown": "Unexpected error. The Home Assistant log has the details."
         },
         "abort": {
           "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
@@ -563,7 +566,8 @@
           "storage_failed": "The certificates could not be saved. Check the Home Assistant log.",
           "invalid_settings": "One of the advanced settings is invalid. Check the address, port and topics (topics must not contain + or #).",
           "cannot_connect": "Could not connect to Tibber Cloud. Check the address, port and internet connection, and that no other bridge uses the same Pulse.",
-          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse."
+          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse.",
+          "unknown": "Unexpected error. The Home Assistant log has the details."
         },
         "abort": {
           "entry_not_loaded": "The integration is not running. Wait until it has started and try again."
@@ -597,7 +601,8 @@
           "storage_failed": "The certificates could not be saved. Check the Home Assistant log.",
           "invalid_settings": "One of the advanced settings is invalid. Check the address, port and topics (topics must not contain + or #).",
           "cannot_connect": "Could not connect to Tibber Cloud. Check the address, port and internet connection, and that no other bridge uses the same Pulse.",
-          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse."
+          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse.",
+          "unknown": "Unexpected error. The Home Assistant log has the details."
         },
         "abort": {
           "entry_not_loaded": "The integration is not running. Wait until it has started and try again."
@@ -631,7 +636,8 @@
           "storage_failed": "The certificates could not be saved. Check the Home Assistant log.",
           "invalid_settings": "One of the advanced settings is invalid. Check the address, port and topics (topics must not contain + or #).",
           "cannot_connect": "Could not connect to Tibber Cloud. Check the address, port and internet connection, and that no other bridge uses the same Pulse.",
-          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse."
+          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse.",
+          "unknown": "Unexpected error. The Home Assistant log has the details."
         },
         "abort": {
           "entry_not_loaded": "The integration is not running. Wait until it has started and try again."
@@ -665,7 +671,8 @@
           "storage_failed": "The certificates could not be saved. Check the Home Assistant log.",
           "invalid_settings": "One of the advanced settings is invalid. Check the address, port and topics (topics must not contain + or #).",
           "cannot_connect": "Could not connect to Tibber Cloud. Check the address, port and internet connection, and that no other bridge uses the same Pulse.",
-          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse."
+          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse.",
+          "unknown": "Unexpected error. The Home Assistant log has the details."
         },
         "abort": {
           "entry_not_loaded": "The integration is not running. Wait until it has started and try again."
@@ -722,7 +729,8 @@
           "storage_failed": "The certificates could not be saved. Check the Home Assistant log.",
           "invalid_settings": "One of the advanced settings is invalid. Check the address, port and topics (topics must not contain + or #).",
           "cannot_connect": "Could not connect to Tibber Cloud. Check the address, port and internet connection, and that no other bridge uses the same Pulse.",
-          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse."
+          "auth_failed": "Tibber Cloud rejected the certificate. Check that it belongs to this Pulse.",
+          "unknown": "Unexpected error. The Home Assistant log has the details."
         },
         "abort": {
           "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",

@@ -168,6 +168,9 @@ def _check_external_broker(hass: HomeAssistant, data: Dict[str, Any]) -> str | N
     except (ValueError, OSError) as err:  # OSError covers TLS errors, timeouts and refused connections
         _LOGGER.debug("External MQTT broker connection test failed: %s", err)
         return "cannot_connect"
+    except Exception:  # noqa: BLE001 - shown as "unknown" so the user can try again
+        _LOGGER.exception("Unexpected error while testing the external MQTT broker")
+        return "unknown"
     if return_code == 0:
         return None
     # CONNACK 4 = bad user name or password, 5 = not authorized

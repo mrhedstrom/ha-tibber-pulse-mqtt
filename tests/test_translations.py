@@ -26,7 +26,10 @@ FLOW_ERRORS = {
     "invalid_settings",
     "cannot_connect",
     "auth_failed",
+    "unknown",
 }
+# Every error key the hub's config flow, including its reauthentication, can return.
+HUB_FLOW_ERRORS = {"cannot_connect", "invalid_auth", "mqtt_unavailable", "unknown"}
 FLOW_ABORTS = {"entry_not_loaded", "no_pulse_available", "reconfigure_successful"}
 
 # Fields that are copied from the Pulse setup page; their label ends with the page's field name.
@@ -109,6 +112,10 @@ def test_all_errors_and_aborts_of_the_flow_are_translated(translations):
     block = subentry_block(translations)
     assert FLOW_ERRORS <= set(block["error"])
     assert FLOW_ABORTS <= set(block["abort"])
+
+
+def test_all_errors_of_the_hub_flow_are_translated(translations):
+    assert HUB_FLOW_ERRORS <= set(translations["config"]["error"])
 
 
 def test_form_fields_match_the_translated_fields(translations):
