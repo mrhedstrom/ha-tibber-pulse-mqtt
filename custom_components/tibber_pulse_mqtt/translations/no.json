@@ -13,6 +13,8 @@
           "save_raw_data": "Lagre anonymiserte rå MQTT-data for deling"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT bruker MQTT-integrasjonen som allerede er satt opp. Ekstern MQTT kobler til en egen megler, som settes opp i neste steg.",
+          "subscribe_topic": "Topicen Pulsen publiserer på, slik den er innstilt i Pulsen. Et + matcher enhver Pulse, så standardverdien mottar alle Pulse-enheter som bruker standard-topic.",
           "debug_log_component": "Slår på debug-loggnivå for denne integrasjonen.",
           "log_missed_base64": "Når aktivert, logges manglende/ugyldige payloads i Base64 for diagnostikk.",
           "log_obis": "Når aktivert, inkluderes tolkede OBIS-koder i loggene.",
@@ -29,6 +31,14 @@
           "password": "Passord",
           "client_id": "Client ID",
           "tls": "Bruk TLS"
+        },
+        "data_description": {
+          "host": "Vertsnavn eller IP-adresse til MQTT-megleren.",
+          "port": "Meglerens port, vanligvis 1883, eller 8883 med TLS.",
+          "username": "Trengs bare hvis megleren krever innlogging.",
+          "password": "Trengs bare hvis megleren krever innlogging.",
+          "client_id": "Må være unik på megleren. La feltet stå tomt for å bruke tibber-pulse-mqtt etterfulgt av et tall.",
+          "tls": "Koble til megleren med TLS. TLS-innstillingene kommer i neste steg."
         }
       },
       "external_tls": {
@@ -40,6 +50,13 @@
           "keyfile": "Sti til klientnøkkel",
           "tls_version": "TLS-versjon",
           "tls_insecure": "Tillat usikker TLS (hopp over verifisering)"
+        },
+        "data_description": {
+          "cafile": "Full sti til meglerens CA-sertifikat. Trengs bare for en megler med egen sertifikatutsteder; la feltet stå tomt for å bruke systemets klarerte sertifikater.",
+          "certfile": "Full sti til et klientsertifikat. Trengs bare hvis megleren krever et, sammen med klientnøkkelen.",
+          "keyfile": "Full sti til klientsertifikatets private nøkkel.",
+          "tls_version": "Laveste TLS-versjon som godtas.",
+          "tls_insecure": "Hopper over kontrollen av meglerens sertifikat. Bruk det bare på et nettverk du stoler på."
         }
       },
       "reauth_confirm": {
@@ -48,6 +65,10 @@
         "data": {
           "username": "Brukernavn",
           "password": "Passord"
+        },
+        "data_description": {
+          "username": "Brukernavnet megleren godtar nå.",
+          "password": "Passordet megleren godtar nå. Det testes før det lagres."
         }
       }
     },
@@ -78,6 +99,8 @@
           "save_raw_data": "Lagre anonymiserte rå MQTT-data for deling"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT bruker MQTT-integrasjonen som allerede er satt opp. Ekstern MQTT kobler til en egen megler, som settes opp i neste steg.",
+          "subscribe_topic": "Topicen Pulsen publiserer på, slik den er innstilt i Pulsen. Et + matcher enhver Pulse, så standardverdien mottar alle Pulse-enheter som bruker standard-topic.",
           "debug_log_component": "Slår på debug-loggnivå for denne integrasjonen.",
           "log_missed_base64": "Når aktivert, logges manglende/ugyldige payloads i Base64 for diagnostikk.",
           "log_obis": "Når aktivert, inkluderes tolkede OBIS-koder i loggene.",
@@ -94,6 +117,14 @@
           "password": "Passord",
           "client_id": "Client ID",
           "tls": "Bruk TLS"
+        },
+        "data_description": {
+          "host": "Vertsnavn eller IP-adresse til MQTT-megleren.",
+          "port": "Meglerens port, vanligvis 1883, eller 8883 med TLS.",
+          "username": "Trengs bare hvis megleren krever innlogging.",
+          "password": "Trengs bare hvis megleren krever innlogging. La feltet stå tomt for å beholde det lagrede passordet.",
+          "client_id": "Må være unik på megleren. La feltet stå tomt for å bruke tibber-pulse-mqtt etterfulgt av et tall.",
+          "tls": "Koble til megleren med TLS. TLS-innstillingene kommer i neste steg."
         }
       },
       "external_tls_options": {
@@ -105,6 +136,13 @@
           "keyfile": "Sti til klientnøkkel",
           "tls_version": "TLS-versjon",
           "tls_insecure": "Tillat usikker TLS (hopp over verifisering)"
+        },
+        "data_description": {
+          "cafile": "Full sti til meglerens CA-sertifikat. Trengs bare for en megler med egen sertifikatutsteder; la feltet stå tomt for å bruke systemets klarerte sertifikater.",
+          "certfile": "Full sti til et klientsertifikat. Trengs bare hvis megleren krever et, sammen med klientnøkkelen.",
+          "keyfile": "Full sti til klientsertifikatets private nøkkel.",
+          "tls_version": "Laveste TLS-versjon som godtas.",
+          "tls_insecure": "Hopper over kontrollen av meglerens sertifikat. Bruk det bare på et nettverk du stoler på."
         }
       }
     }
@@ -121,6 +159,9 @@
           "description": "Velg Tibber Pulse som skal videresendes til Tibber Cloud. Bare Pulse-enheter som allerede har sendt en STATUS-melding vises.\n\n**Viktig:** Hvis en Mosquitto-bro (eller annen meglerbro) til Tibber Cloud allerede er satt opp for denne Pulsen, må du fjerne den først. Begge bruker samme klient-ID, så Tibber Cloud kobler hele tiden fra den ene forbindelsen.",
           "data": {
             "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "Pulsen som meldingene videresendes fra til Tibber Cloud."
           }
         },
         "credentials": {

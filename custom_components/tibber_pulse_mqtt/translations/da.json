@@ -13,6 +13,8 @@
           "save_raw_data": "Gem anonymiserede rå MQTT-data til deling"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT bruger den MQTT-integration, der allerede er sat op. Ekstern MQTT forbinder til en egen broker, som sættes op i næste trin.",
+          "subscribe_topic": "Det topic, Pulsen publicerer på, som indstillet i Pulsen. Et + matcher enhver Pulse, så standardværdien modtager alle Pulse-enheder, der bruger standard-topic.",
           "debug_log_component": "Slår debug-logniveau til for denne integration.",
           "log_missed_base64": "Når aktiveret, logges manglende/ugyldige payloads i Base64 til fejlfinding.",
           "log_obis": "Når aktiveret, medtages fortolkede OBIS-koder i loggene.",
@@ -29,6 +31,14 @@
           "password": "Adgangskode",
           "client_id": "Client ID",
           "tls": "Brug TLS"
+        },
+        "data_description": {
+          "host": "Værtsnavn eller IP-adresse på MQTT-brokeren.",
+          "port": "Brokerens port, normalt 1883, eller 8883 med TLS.",
+          "username": "Kun nødvendigt, hvis brokeren kræver login.",
+          "password": "Kun nødvendigt, hvis brokeren kræver login.",
+          "client_id": "Skal være unikt på brokeren. Lad feltet være tomt for at bruge tibber-pulse-mqtt efterfulgt af et tal.",
+          "tls": "Forbind til brokeren med TLS. TLS-indstillingerne følger i næste trin."
         }
       },
       "external_tls": {
@@ -40,6 +50,13 @@
           "keyfile": "Sti til klientnøgle",
           "tls_version": "TLS-version",
           "tls_insecure": "Tillad usikker TLS (spring verifikation over)"
+        },
+        "data_description": {
+          "cafile": "Fuld sti til brokerens CA-certifikat. Kun nødvendigt for en broker med egen certifikatudsteder; lad feltet være tomt for at bruge systemets betroede certifikater.",
+          "certfile": "Fuld sti til et klientcertifikat. Kun nødvendigt, hvis brokeren kræver et, sammen med klientnøglen.",
+          "keyfile": "Fuld sti til klientcertifikatets private nøgle.",
+          "tls_version": "Laveste TLS-version, der accepteres.",
+          "tls_insecure": "Springer kontrollen af brokerens certifikat over. Brug det kun på et netværk, du stoler på."
         }
       },
       "reauth_confirm": {
@@ -48,6 +65,10 @@
         "data": {
           "username": "Brugernavn",
           "password": "Adgangskode"
+        },
+        "data_description": {
+          "username": "Det brugernavn, brokeren accepterer nu.",
+          "password": "Den adgangskode, brokeren accepterer nu. Den testes, før den gemmes."
         }
       }
     },
@@ -78,6 +99,8 @@
           "save_raw_data": "Gem anonymiserede rå MQTT-data til deling"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT bruger den MQTT-integration, der allerede er sat op. Ekstern MQTT forbinder til en egen broker, som sættes op i næste trin.",
+          "subscribe_topic": "Det topic, Pulsen publicerer på, som indstillet i Pulsen. Et + matcher enhver Pulse, så standardværdien modtager alle Pulse-enheder, der bruger standard-topic.",
           "debug_log_component": "Slår debug-logniveau til for denne integration.",
           "log_missed_base64": "Når aktiveret, logges manglende/ugyldige payloads i Base64 til fejlfinding.",
           "log_obis": "Når aktiveret, medtages fortolkede OBIS-koder i loggene.",
@@ -94,6 +117,14 @@
           "password": "Adgangskode",
           "client_id": "Client ID",
           "tls": "Brug TLS"
+        },
+        "data_description": {
+          "host": "Værtsnavn eller IP-adresse på MQTT-brokeren.",
+          "port": "Brokerens port, normalt 1883, eller 8883 med TLS.",
+          "username": "Kun nødvendigt, hvis brokeren kræver login.",
+          "password": "Kun nødvendigt, hvis brokeren kræver login. Lad feltet være tomt for at beholde den gemte adgangskode.",
+          "client_id": "Skal være unikt på brokeren. Lad feltet være tomt for at bruge tibber-pulse-mqtt efterfulgt af et tal.",
+          "tls": "Forbind til brokeren med TLS. TLS-indstillingerne følger i næste trin."
         }
       },
       "external_tls_options": {
@@ -105,6 +136,13 @@
           "keyfile": "Sti til klientnøgle",
           "tls_version": "TLS-version",
           "tls_insecure": "Tillad usikker TLS (spring verifikation over)"
+        },
+        "data_description": {
+          "cafile": "Fuld sti til brokerens CA-certifikat. Kun nødvendigt for en broker med egen certifikatudsteder; lad feltet være tomt for at bruge systemets betroede certifikater.",
+          "certfile": "Fuld sti til et klientcertifikat. Kun nødvendigt, hvis brokeren kræver et, sammen med klientnøglen.",
+          "keyfile": "Fuld sti til klientcertifikatets private nøgle.",
+          "tls_version": "Laveste TLS-version, der accepteres.",
+          "tls_insecure": "Springer kontrollen af brokerens certifikat over. Brug det kun på et netværk, du stoler på."
         }
       }
     }
@@ -121,6 +159,9 @@
           "description": "Vælg den Tibber Pulse, der skal videresendes til Tibber Cloud. Kun Pulse-enheder, der allerede har sendt en STATUS-meddelelse, vises.\n\n**Vigtigt:** Hvis en Mosquitto-bridge (eller anden broker-bridge) til Tibber Cloud allerede er sat op for denne Pulse, skal du fjerne den først. Begge bruger samme klient-ID, så Tibber Cloud afbryder hele tiden den ene forbindelse.",
           "data": {
             "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "Den Pulse, hvis meddelelser videresendes til Tibber Cloud."
           }
         },
         "credentials": {

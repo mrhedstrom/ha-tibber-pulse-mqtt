@@ -13,6 +13,8 @@
           "save_raw_data": "Tallenna anonymisoidut MQTT-raakatiedot jaettavaksi"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT käyttää jo määritettyä MQTT-integraatiota. Ulkoinen MQTT yhdistää omaan välityspalvelimeen, joka määritetään seuraavassa vaiheessa.",
+          "subscribe_topic": "Aihe, johon Pulse julkaisee, kuten se on asetettu Pulsessa. + vastaa mitä tahansa Pulsea, joten oletusarvo vastaanottaa jokaisen Pulsen, joka käyttää vakioaihetta.",
           "debug_log_component": "Ottaa käyttöön integraation debug-tasoisen lokituksen.",
           "log_missed_base64": "Kun käytössä, virheelliset tai puuttuvat payloadit kirjataan Base64-muodossa diagnostiikkaa varten.",
           "log_obis": "Kun käytössä, parsitut OBIS-koodit näytetään lokitiedoissa.",
@@ -29,6 +31,14 @@
           "password": "Salasana",
           "client_id": "Client ID",
           "tls": "Käytä TLS:ää"
+        },
+        "data_description": {
+          "host": "MQTT-välityspalvelimen isäntänimi tai IP-osoite.",
+          "port": "Välityspalvelimen portti, yleensä 1883 tai TLS:n kanssa 8883.",
+          "username": "Tarvitaan vain, jos välityspalvelin vaatii kirjautumisen.",
+          "password": "Tarvitaan vain, jos välityspalvelin vaatii kirjautumisen.",
+          "client_id": "Täytyy olla yksilöllinen välityspalvelimella. Jätä tyhjäksi, jos haluat käyttää muotoa tibber-pulse-mqtt ja numero.",
+          "tls": "Yhdistä välityspalvelimeen TLS:llä. TLS-asetukset annetaan seuraavassa vaiheessa."
         }
       },
       "external_tls": {
@@ -40,6 +50,13 @@
           "keyfile": "Asiakasavaimen polku",
           "tls_version": "TLS-versio",
           "tls_insecure": "Salli epävarma TLS (ohita varmenne)"
+        },
+        "data_description": {
+          "cafile": "Täydellinen polku välityspalvelimen CA-varmenteeseen. Tarvitaan vain, jos välityspalvelimella on oma varmentaja; jätä tyhjäksi, jos haluat käyttää järjestelmän luotettuja varmenteita.",
+          "certfile": "Täydellinen polku asiakasvarmenteeseen. Tarvitaan vain, jos välityspalvelin vaatii sellaisen, yhdessä asiakasavaimen kanssa.",
+          "keyfile": "Täydellinen polku asiakasvarmenteen yksityiseen avaimeen.",
+          "tls_version": "Alin hyväksyttävä TLS-versio.",
+          "tls_insecure": "Ohittaa välityspalvelimen varmenteen tarkistuksen. Käytä vain verkossa, johon luotat."
         }
       },
       "reauth_confirm": {
@@ -48,6 +65,10 @@
         "data": {
           "username": "Käyttäjätunnus",
           "password": "Salasana"
+        },
+        "data_description": {
+          "username": "Käyttäjätunnus, jonka välityspalvelin nyt hyväksyy.",
+          "password": "Salasana, jonka välityspalvelin nyt hyväksyy. Se testataan ennen tallennusta."
         }
       }
     },
@@ -78,6 +99,8 @@
           "save_raw_data": "Tallenna anonymisoidut MQTT-raakatiedot jaettavaksi"
         },
         "data_description": {
+          "broker_mode": "Home Assistant MQTT käyttää jo määritettyä MQTT-integraatiota. Ulkoinen MQTT yhdistää omaan välityspalvelimeen, joka määritetään seuraavassa vaiheessa.",
+          "subscribe_topic": "Aihe, johon Pulse julkaisee, kuten se on asetettu Pulsessa. + vastaa mitä tahansa Pulsea, joten oletusarvo vastaanottaa jokaisen Pulsen, joka käyttää vakioaihetta.",
           "debug_log_component": "Ottaa käyttöön integraation debug-tasoisen lokituksen.",
           "log_missed_base64": "Kun käytössä, virheelliset tai puuttuvat payloadit kirjataan Base64-muodossa diagnostiikkaa varten.",
           "log_obis": "Kun käytössä, parsitut OBIS-koodit näytetään lokitiedoissa.",
@@ -94,6 +117,14 @@
           "password": "Salasana",
           "client_id": "Client ID",
           "tls": "Käytä TLS:ää"
+        },
+        "data_description": {
+          "host": "MQTT-välityspalvelimen isäntänimi tai IP-osoite.",
+          "port": "Välityspalvelimen portti, yleensä 1883 tai TLS:n kanssa 8883.",
+          "username": "Tarvitaan vain, jos välityspalvelin vaatii kirjautumisen.",
+          "password": "Tarvitaan vain, jos välityspalvelin vaatii kirjautumisen. Jätä tyhjäksi, jos haluat säilyttää tallennetun salasanan.",
+          "client_id": "Täytyy olla yksilöllinen välityspalvelimella. Jätä tyhjäksi, jos haluat käyttää muotoa tibber-pulse-mqtt ja numero.",
+          "tls": "Yhdistä välityspalvelimeen TLS:llä. TLS-asetukset annetaan seuraavassa vaiheessa."
         }
       },
       "external_tls_options": {
@@ -105,6 +136,13 @@
           "keyfile": "Asiakasavaimen polku",
           "tls_version": "TLS-versio",
           "tls_insecure": "Salli epävarma TLS (ohita varmenne)"
+        },
+        "data_description": {
+          "cafile": "Täydellinen polku välityspalvelimen CA-varmenteeseen. Tarvitaan vain, jos välityspalvelimella on oma varmentaja; jätä tyhjäksi, jos haluat käyttää järjestelmän luotettuja varmenteita.",
+          "certfile": "Täydellinen polku asiakasvarmenteeseen. Tarvitaan vain, jos välityspalvelin vaatii sellaisen, yhdessä asiakasavaimen kanssa.",
+          "keyfile": "Täydellinen polku asiakasvarmenteen yksityiseen avaimeen.",
+          "tls_version": "Alin hyväksyttävä TLS-versio.",
+          "tls_insecure": "Ohittaa välityspalvelimen varmenteen tarkistuksen. Käytä vain verkossa, johon luotat."
         }
       }
     }
@@ -121,6 +159,9 @@
           "description": "Valitse Tibber Pulse, jonka tiedot välitetään Tibber Cloudiin. Vain Pulse-laitteet, jotka ovat jo lähettäneet STATUS-viestin, näytetään.\n\n**Tärkeää:** Jos tälle Pulselle on jo määritetty Mosquitto-silta (tai muu brokerisilta) Tibber Cloudiin, poista se ensin. Molemmat käyttävät samaa asiakastunnusta (client ID), joten Tibber Cloud katkaisee jatkuvasti toisen yhteyksistä.",
           "data": {
             "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "Pulse, jonka viestit välitetään Tibber Cloudiin."
           }
         },
         "credentials": {
