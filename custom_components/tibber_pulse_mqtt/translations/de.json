@@ -59,57 +59,20 @@
           "tls_insecure": "Überspringt die Prüfung des Broker-Zertifikats. Nur in einem vertrauenswürdigen Netzwerk verwenden."
         }
       },
-      "reauth_confirm": {
-        "title": "MQTT-Broker erneut authentifizieren",
-        "description": "Der MQTT-Broker {host} hat den Benutzernamen oder das Passwort abgelehnt. Gib die aktuellen Zugangsdaten ein.",
-        "data": {
-          "username": "Benutzername",
-          "password": "Passwort"
-        },
-        "data_description": {
-          "username": "Der Benutzername, den der Broker jetzt akzeptiert.",
-          "password": "Das Passwort, das der Broker jetzt akzeptiert. Es wird vor dem Speichern getestet."
-        }
-      }
-    },
-    "error": {
-      "cannot_connect": "Verbindung zum MQTT-Broker fehlgeschlagen. Prüfe Host, Port und TLS-Einstellungen.",
-      "invalid_auth": "Der MQTT-Broker hat den Benutzernamen oder das Passwort abgelehnt.",
-      "mqtt_unavailable": "Die MQTT-Integration von Home Assistant ist nicht eingerichtet oder nicht verfügbar. Richte sie zuerst ein.",
-      "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
-    },
-    "abort": {
-      "already_configured": "Ein Eintrag für diesen MQTT-Broker hört bereits ein überschneidendes Topic ab, sodass dieselben Nachrichten doppelt empfangen würden.",
-      "reauth_successful": "Die erneute Authentifizierung war erfolgreich. Benutzername und Passwort sind gespeichert."
-    }
-  },
-  "options": {
-    "error": {
-      "topic_overlap": "Ein anderer Eintrag für diesen MQTT-Broker hört bereits ein überschneidendes Topic ab, sodass dieselben Nachrichten doppelt empfangen würden."
-    },
-    "step": {
-      "init": {
-        "title": "Tibber Pulse MQTT – Optionen",
-        "description": "MQTT- und Debug-Optionen bearbeiten.",
+      "reconfigure": {
+        "title": "Tibber Pulse MQTT",
+        "description": "Ändern Sie die MQTT-Verbindung. Die neue Verbindung wird getestet, bevor sie gespeichert wird.",
         "data": {
           "broker_mode": "MQTT-Broker-Modus",
-          "subscribe_topic": "MQTT-Subscribe-Topic",
-          "debug_log_component": "Debug-Logging für die Komponente aktivieren",
-          "log_missed_base64": "Fehlende Payloads protokollieren (Base64)",
-          "log_obis": "OBIS-Codes im Log anzeigen",
-          "save_raw_data": "Bereinigte MQTT-Rohdaten zum Teilen speichern"
+          "subscribe_topic": "MQTT-Subscribe-Topic"
         },
         "data_description": {
           "broker_mode": "Home Assistant MQTT nutzt die bereits eingerichtete MQTT-Integration. Externes MQTT verbindet sich mit einem eigenen Broker, der im nächsten Schritt eingerichtet wird.",
-          "subscribe_topic": "Das Topic, auf dem der Pulse veröffentlicht, wie im Pulse eingestellt. Ein + passt auf jeden Pulse, daher empfängt der Standardwert jeden Pulse, der das Standard-Topic verwendet.",
-          "debug_log_component": "Aktiviert das Debug-Loglevel für diese Integration.",
-          "log_missed_base64": "Wenn aktiviert, werden fehlende/ungültige Payloads zur Diagnose in Base64 protokolliert.",
-          "log_obis": "Wenn aktiviert, werden interpretierte OBIS-Codes in die Logs aufgenommen.",
-          "save_raw_data": "Startet nach einer STATUS-Nachricht und mindestens vier weiteren MQTT-Nachrichten eine lokale Aufzeichnung und speichert anschließend insgesamt bis zu 100 MQTT-Nachrichten, einschließlich STATUS. Eine synthetische Geräte-ID ersetzt die ursprüngliche ID in STATUS und Topics. Sensible STATUS-Felder und lesbare OBIS-Identifikationsdaten werden entfernt. Nicht erkannte Payloads bleiben unverändert und können identifizierende Informationen enthalten, z. B. die Zähler-ID. Prüfe die Aufzeichnung vor dem Teilen."
+          "subscribe_topic": "Das Topic, auf dem der Pulse veröffentlicht, wie im Pulse eingestellt. Ein + passt auf jeden Pulse, daher empfängt der Standardwert jeden Pulse, der das Standard-Topic verwendet."
         }
       },
-      "external_broker_options": {
-        "title": "Externer MQTT-Broker – Optionen",
+      "reconfigure_external_broker": {
+        "title": "Externer MQTT-Broker",
         "description": "Verbindungsdaten für deinen externen MQTT-Broker bearbeiten.",
         "data": {
           "host": "MQTT-Host",
@@ -128,8 +91,8 @@
           "tls": "Mit TLS zum Broker verbinden. Die TLS-Einstellungen folgen im nächsten Schritt."
         }
       },
-      "external_tls_options": {
-        "title": "Externe MQTT TLS – Optionen",
+      "reconfigure_external_tls": {
+        "title": "Externe MQTT TLS",
         "description": "TLS-Einstellungen für den externen Broker bearbeiten.",
         "data": {
           "cafile": "Pfad zur CA-Datei",
@@ -144,6 +107,49 @@
           "keyfile": "Vollständiger Pfad zum privaten Schlüssel des Client-Zertifikats.",
           "tls_version": "Niedrigste akzeptierte TLS-Version.",
           "tls_insecure": "Überspringt die Prüfung des Broker-Zertifikats. Nur in einem vertrauenswürdigen Netzwerk verwenden."
+        }
+      },
+      "reauth_confirm": {
+        "title": "MQTT-Broker erneut authentifizieren",
+        "description": "Der MQTT-Broker {host} hat den Benutzernamen oder das Passwort abgelehnt. Gib die aktuellen Zugangsdaten ein.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "username": "Der Benutzername, den der Broker jetzt akzeptiert.",
+          "password": "Das Passwort, das der Broker jetzt akzeptiert. Es wird vor dem Speichern getestet."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum MQTT-Broker fehlgeschlagen. Prüfe Host, Port und TLS-Einstellungen.",
+      "invalid_auth": "Der MQTT-Broker hat den Benutzernamen oder das Passwort abgelehnt.",
+      "mqtt_unavailable": "Die MQTT-Integration von Home Assistant ist nicht eingerichtet oder nicht verfügbar. Richte sie zuerst ein.",
+      "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll.",
+      "topic_overlap": "Ein anderer Eintrag für diesen MQTT-Broker hört bereits ein überschneidendes Topic ab, sodass dieselben Nachrichten doppelt empfangen würden."
+    },
+    "abort": {
+      "already_configured": "Ein Eintrag für diesen MQTT-Broker hört bereits ein überschneidendes Topic ab, sodass dieselben Nachrichten doppelt empfangen würden.",
+      "reauth_successful": "Die erneute Authentifizierung war erfolgreich. Benutzername und Passwort sind gespeichert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tibber Pulse MQTT – Optionen",
+        "description": "Debug-Protokollierung und Aufzeichnung von Rohdaten. Um die MQTT-Verbindung zu ändern, wählen Sie Neu konfigurieren im Menü des Eintrags.",
+        "data": {
+          "debug_log_component": "Debug-Logging für die Komponente aktivieren",
+          "log_missed_base64": "Fehlende Payloads protokollieren (Base64)",
+          "log_obis": "OBIS-Codes im Log anzeigen",
+          "save_raw_data": "Bereinigte MQTT-Rohdaten zum Teilen speichern"
+        },
+        "data_description": {
+          "debug_log_component": "Aktiviert das Debug-Loglevel für diese Integration.",
+          "log_missed_base64": "Wenn aktiviert, werden fehlende/ungültige Payloads zur Diagnose in Base64 protokolliert.",
+          "log_obis": "Wenn aktiviert, werden interpretierte OBIS-Codes in die Logs aufgenommen.",
+          "save_raw_data": "Startet nach einer STATUS-Nachricht und mindestens vier weiteren MQTT-Nachrichten eine lokale Aufzeichnung und speichert anschließend insgesamt bis zu 100 MQTT-Nachrichten, einschließlich STATUS. Eine synthetische Geräte-ID ersetzt die ursprüngliche ID in STATUS und Topics. Sensible STATUS-Felder und lesbare OBIS-Identifikationsdaten werden entfernt. Nicht erkannte Payloads bleiben unverändert und können identifizierende Informationen enthalten, z. B. die Zähler-ID. Prüfe die Aufzeichnung vor dem Teilen."
         }
       }
     }

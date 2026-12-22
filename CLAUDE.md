@@ -133,6 +133,8 @@ Convert units before entities receive values. Support Wh↔kWh, W↔kW, VArh↔k
 ### Config flow reload
 
 - Update listeners must only trigger a config entry reload. Do not manually stop or start the integration; HA already unloads and sets up on reload.
+- The connection (broker mode, topic, broker settings) is entry data, changed with Reconfigure and tested before it is saved. The options hold only the debug and capture flags (`OPTION_KEYS`). Changing where a setting is stored needs a new minor version and a step in `async_migrate_entry`.
+- The hub entry has an update listener, which subentry changes and the raw capture also rely on. Reconfigure and reauthentication therefore save with `async_update_and_abort`, not `async_update_reload_and_abort`, and reload only an entry that did not change (`_async_save_and_finish`).
 
 ## Translations
 

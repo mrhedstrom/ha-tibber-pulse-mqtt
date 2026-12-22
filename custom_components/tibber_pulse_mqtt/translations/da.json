@@ -59,57 +59,20 @@
           "tls_insecure": "Springer kontrollen af brokerens certifikat over. Brug det kun på et netværk, du stoler på."
         }
       },
-      "reauth_confirm": {
-        "title": "Godkend MQTT-brokeren igen",
-        "description": "MQTT-brokeren {host} afviste brugernavnet eller adgangskoden. Indtast de nuværende.",
-        "data": {
-          "username": "Brugernavn",
-          "password": "Adgangskode"
-        },
-        "data_description": {
-          "username": "Det brugernavn, brokeren accepterer nu.",
-          "password": "Den adgangskode, brokeren accepterer nu. Den testes, før den gemmes."
-        }
-      }
-    },
-    "error": {
-      "cannot_connect": "Kunne ikke oprette forbindelse til MQTT-brokeren. Kontroller vært, port og TLS-indstillinger.",
-      "invalid_auth": "MQTT-brokeren afviste brugernavnet eller adgangskoden.",
-      "mqtt_unavailable": "MQTT-integrationen i Home Assistant er ikke konfigureret eller ikke tilgængelig. Konfigurer den først.",
-      "unknown": "Uventet fejl. Detaljerne står i Home Assistant-loggen."
-    },
-    "abort": {
-      "already_configured": "En post for denne MQTT-broker lytter allerede til et emne, der overlapper dette, så de samme beskeder ville blive modtaget to gange.",
-      "reauth_successful": "Ny godkendelse lykkedes. Det nye brugernavn og den nye adgangskode er gemt."
-    }
-  },
-  "options": {
-    "error": {
-      "topic_overlap": "En anden post for denne MQTT-broker lytter allerede til et emne, der overlapper dette, så de samme beskeder ville blive modtaget to gange."
-    },
-    "step": {
-      "init": {
-        "title": "Tibber Pulse MQTT - Indstillinger",
-        "description": "Redigér MQTT- og fejlfindingstilvalg.",
+      "reconfigure": {
+        "title": "Tibber Pulse MQTT",
+        "description": "Skift MQTT-forbindelsen. Den nye forbindelse testes, før den gemmes.",
         "data": {
           "broker_mode": "MQTT-broker-tilstand",
-          "subscribe_topic": "MQTT subscribe-topic",
-          "debug_log_component": "Aktivér komponentens debug-logning",
-          "log_missed_base64": "Log manglende payloads (Base64)",
-          "log_obis": "Vis OBIS-koder i log",
-          "save_raw_data": "Gem anonymiserede rå MQTT-data til deling"
+          "subscribe_topic": "MQTT subscribe-topic"
         },
         "data_description": {
           "broker_mode": "Home Assistant MQTT bruger den MQTT-integration, der allerede er sat op. Ekstern MQTT forbinder til en egen broker, som sættes op i næste trin.",
-          "subscribe_topic": "Det topic, Pulsen publicerer på, som indstillet i Pulsen. Et + matcher enhver Pulse, så standardværdien modtager alle Pulse-enheder, der bruger standard-topic.",
-          "debug_log_component": "Slår debug-logniveau til for denne integration.",
-          "log_missed_base64": "Når aktiveret, logges manglende/ugyldige payloads i Base64 til fejlfinding.",
-          "log_obis": "Når aktiveret, medtages fortolkede OBIS-koder i loggene.",
-          "save_raw_data": "Starter en lokal optagelse efter en STATUS-meddelelse og mindst fire andre MQTT-meddelelser og gemmer derefter op til 100 MQTT-meddelelser i alt, inklusive STATUS. Et syntetisk enheds-id erstatter det oprindelige i STATUS og emner. Følsomme STATUS-felter og læsbare OBIS-identifikationsdata fjernes. Ukendte payloads forbliver uændrede og kan indeholde identificerende oplysninger, f.eks. målerens ID. Gennemgå optagelsen, før du deler den."
+          "subscribe_topic": "Det topic, Pulsen publicerer på, som indstillet i Pulsen. Et + matcher enhver Pulse, så standardværdien modtager alle Pulse-enheder, der bruger standard-topic."
         }
       },
-      "external_broker_options": {
-        "title": "Ekstern MQTT-broker - Indstillinger",
+      "reconfigure_external_broker": {
+        "title": "Ekstern MQTT-broker",
         "description": "Redigér forbindelsesoplysninger for din eksterne MQTT-broker.",
         "data": {
           "host": "MQTT-vært",
@@ -128,8 +91,8 @@
           "tls": "Forbind til brokeren med TLS. TLS-indstillingerne følger i næste trin."
         }
       },
-      "external_tls_options": {
-        "title": "Ekstern MQTT TLS - Indstillinger",
+      "reconfigure_external_tls": {
+        "title": "Ekstern MQTT TLS",
         "description": "Redigér TLS-indstillinger for den eksterne broker.",
         "data": {
           "cafile": "Sti til CA-fil",
@@ -144,6 +107,49 @@
           "keyfile": "Fuld sti til klientcertifikatets private nøgle.",
           "tls_version": "Laveste TLS-version, der accepteres.",
           "tls_insecure": "Springer kontrollen af brokerens certifikat over. Brug det kun på et netværk, du stoler på."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Godkend MQTT-brokeren igen",
+        "description": "MQTT-brokeren {host} afviste brugernavnet eller adgangskoden. Indtast de nuværende.",
+        "data": {
+          "username": "Brugernavn",
+          "password": "Adgangskode"
+        },
+        "data_description": {
+          "username": "Det brugernavn, brokeren accepterer nu.",
+          "password": "Den adgangskode, brokeren accepterer nu. Den testes, før den gemmes."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kunne ikke oprette forbindelse til MQTT-brokeren. Kontroller vært, port og TLS-indstillinger.",
+      "invalid_auth": "MQTT-brokeren afviste brugernavnet eller adgangskoden.",
+      "mqtt_unavailable": "MQTT-integrationen i Home Assistant er ikke konfigureret eller ikke tilgængelig. Konfigurer den først.",
+      "unknown": "Uventet fejl. Detaljerne står i Home Assistant-loggen.",
+      "topic_overlap": "En anden post for denne MQTT-broker lytter allerede til et emne, der overlapper dette, så de samme beskeder ville blive modtaget to gange."
+    },
+    "abort": {
+      "already_configured": "En post for denne MQTT-broker lytter allerede til et emne, der overlapper dette, så de samme beskeder ville blive modtaget to gange.",
+      "reauth_successful": "Ny godkendelse lykkedes. Det nye brugernavn og den nye adgangskode er gemt."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tibber Pulse MQTT - Indstillinger",
+        "description": "Fejlfindingslogning og indsamling af rådata. Vælg Omkonfigurer i postens menu for at ændre MQTT-forbindelsen.",
+        "data": {
+          "debug_log_component": "Aktivér komponentens debug-logning",
+          "log_missed_base64": "Log manglende payloads (Base64)",
+          "log_obis": "Vis OBIS-koder i log",
+          "save_raw_data": "Gem anonymiserede rå MQTT-data til deling"
+        },
+        "data_description": {
+          "debug_log_component": "Slår debug-logniveau til for denne integration.",
+          "log_missed_base64": "Når aktiveret, logges manglende/ugyldige payloads i Base64 til fejlfinding.",
+          "log_obis": "Når aktiveret, medtages fortolkede OBIS-koder i loggene.",
+          "save_raw_data": "Starter en lokal optagelse efter en STATUS-meddelelse og mindst fire andre MQTT-meddelelser og gemmer derefter op til 100 MQTT-meddelelser i alt, inklusive STATUS. Et syntetisk enheds-id erstatter det oprindelige i STATUS og emner. Følsomme STATUS-felter og læsbare OBIS-identifikationsdata fjernes. Ukendte payloads forbliver uændrede og kan indeholde identificerende oplysninger, f.eks. målerens ID. Gennemgå optagelsen, før du deler den."
         }
       }
     }

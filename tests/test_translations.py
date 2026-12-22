@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from custom_components.tibber_pulse_mqtt import config_flow
 from custom_components.tibber_pulse_mqtt.config_flow import CloudForwardingSubentryFlow
 from custom_components.tibber_pulse_mqtt.const import CLOUD_STATES
 
@@ -29,7 +30,7 @@ FLOW_ERRORS = {
     "unknown",
 }
 # Every error key the hub's config flow, including its reauthentication, can return.
-HUB_FLOW_ERRORS = {"cannot_connect", "invalid_auth", "mqtt_unavailable", "unknown"}
+HUB_FLOW_ERRORS = {"cannot_connect", "invalid_auth", "mqtt_unavailable", "topic_overlap", "unknown"}
 FLOW_ABORTS = {"entry_not_loaded", "no_pulse_available", "reconfigure_successful"}
 
 # Fields that are copied from the Pulse setup page; their label ends with the page's field name.
@@ -261,3 +262,31 @@ def test_ignorable_repairs_offer_a_menu_and_can_abort(translations):
         assert init["title"] and init["description"]
         assert set(init["menu_options"]) == options
         assert {"issue_ignored", "issue_unignored"} <= set(fix_flow["abort"])
+
+
+def _fields(schema: dict) -> set[str]:
+    return {str(key) for key in schema}
+
+
+# The fields of every form of the hub's config and options flows
+HUB_FORMS = {
+    "config.step.user": _fields({**config_flow._connection_schema(), **config_flow._debug_flags_schema()}),
+    "config.step.external_broker": _fields(config_flow._external_broker_schema().schema),
+    "config.step.external_tls": _fields(config_flow._external_tls_schema().schema),
+    "config.step.reconfigure": _fields(config_flow._connection_schema()),
+    "config.step.reconfigure_external_broker": _fields(config_flow._external_broker_schema().schema),
+    "config.step.reconfigure_external_tls": _fields(config_flow._external_tls_schema().schema),
+    "config.step.reauth_confirm": {"username", "password"},
+    "options.step.init": _fields(config_flow._debug_flags_schema()),
+}
+
+
+def test_the_hub_flows_have_exactly_the_translated_steps_and_fields(translations):
+    steps = {
+        f"{block}.step.{step_id}": step
+        for block in ("config", "options")
+        for step_id, step in translations[block]["step"].items()
+    }
+    assert set(steps) == set(HUB_FORMS)
+    for key, fields in HUB_FORMS.items():
+        assert set(steps[key]["data"]) == fields, key

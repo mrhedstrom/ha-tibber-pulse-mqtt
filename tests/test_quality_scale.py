@@ -176,3 +176,17 @@ def test_translated_exceptions_have_a_message_with_the_same_placeholders(call: a
 def test_every_exception_message_is_used() -> None:
     used = {_keyword(call, "translation_key").value for _, _, call in _translated_exceptions()}
     assert set(_exception_messages()) == used
+
+
+def test_the_hub_itself_can_be_reconfigured() -> None:
+    """Quality scale rule reconfiguration-flow.
+
+    hassfest looks for async_step_reconfigure anywhere in config_flow.py, so the
+    Tibber Cloud forwarding subentry flow would satisfy it on its own.
+    """
+    config_flow = _module("config_flow")
+    hub_flow = next(
+        node for node in config_flow.body if isinstance(node, ast.ClassDef) and node.name == "TibberLocalConfigFlow"
+    )
+    steps = {item.name for item in hub_flow.body if isinstance(item, ast.AsyncFunctionDef)}
+    assert "async_step_reconfigure" in steps

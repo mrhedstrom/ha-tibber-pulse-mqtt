@@ -22,7 +22,7 @@ from custom_components.tibber_pulse_mqtt.const import (
 )
 from custom_components.tibber_pulse_mqtt.coordinator import TibberLocalHub
 from custom_components.tibber_pulse_mqtt.sensor import SensorManager
-from tests.cloud_helpers import FakeHass, FakeStore, run
+from tests.cloud_helpers import FakeConfigEntries, FakeHass, FakeStore, run
 
 DEV = "cb8158ec4600"
 OTHER = "aabbccddeeff"
@@ -319,22 +319,17 @@ def reauth_flow(monkeypatch, check_result=None, options=None):
     )
     flow = TibberLocalConfigFlow()
     flow.hass = FakeHass()
+    flow.hass.config_entries = FakeConfigEntries([entry])
     flow.handler = DOMAIN
     flow.flow_id = "flow1"
     flow.context = {"source": "reauth", "entry_id": "e1"}
     flow.checked = []
-    flow.updated = {}
     flow._get_reauth_entry = lambda: entry
 
     def check(_hass, data):
         flow.checked.append(data)
         return check_result
 
-    def update(entry_, **kwargs):
-        flow.updated = kwargs
-        return {"type": FlowResultType.ABORT, "reason": "reauth_successful"}
-
-    flow.async_update_reload_and_abort = update
     monkeypatch.setattr(config_flow, "_check_external_broker", check)
     return flow, entry
 
@@ -353,19 +348,29 @@ def test_reauth_asks_for_credentials_and_suggests_the_current_user_name(monkeypa
 
 
 def test_new_credentials_are_tested_then_saved(monkeypatch):
-    flow, _entry = reauth_flow(monkeypatch)
+    flow, entry = reauth_flow(monkeypatch)
     result = run(flow.async_step_reauth_confirm({"username": "new", "password": "new-secret"}))
     assert result["reason"] == "reauth_successful"
     assert flow.checked[0]["username"] == "new" and flow.checked[0][CONF_HOST] == "broker.local"
-    assert flow.updated["data_updates"] == {"username": "new", "password": "new-secret"}
+    assert entry.data["username"] == "new" and entry.data["password"] == "new-secret"
+    assert entry.data[CONF_HOST] == "broker.local"
+    # The update listener reloads the changed entry; the flow does not reload it again
+    assert flow.hass.config_entries.reloads == []
 
 
-def test_credentials_that_were_edited_in_the_options_are_replaced_there(monkeypatch):
-    flow, _entry = reauth_flow(
-        monkeypatch, options={"username": "opt-old", "password": "opt-secret", "log_obis": True}
-    )
+def test_the_options_are_left_alone(monkeypatch):
+    flow, entry = reauth_flow(monkeypatch, options={"log_obis": True})
     run(flow.async_step_reauth_confirm({"username": "new", "password": "new-secret"}))
-    assert flow.updated["options"] == {"username": "new", "password": "new-secret", "log_obis": True}
+    assert entry.options == {"log_obis": True}
+    assert all("options" not in update for update in flow.hass.config_entries.updates)
+
+
+def test_unchanged_credentials_reload_the_entry(monkeypatch):
+    """The broker accepts the old login again, so nothing changes to trigger a reload."""
+    flow, entry = reauth_flow(monkeypatch)
+    result = run(flow.async_step_reauth_confirm({"username": "old", "password": "old-secret"}))
+    assert result["reason"] == "reauth_successful"
+    assert flow.hass.config_entries.reloads == ["e1"]
 
 
 @pytest.mark.parametrize("error", ["invalid_auth", "cannot_connect", "unknown"])
@@ -374,7 +379,7 @@ def test_credentials_that_do_not_work_are_not_saved(monkeypatch, error):
     result = run(flow.async_step_reauth_confirm({"username": "new", "password": "wrong"}))
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {"base": error}
-    assert flow.updated == {}
+    assert flow.hass.config_entries.updates == []
     suggested = {
         str(key): key.description["suggested_value"]
         for key in result["data_schema"].schema
@@ -385,9 +390,9 @@ def test_credentials_that_do_not_work_are_not_saved(monkeypatch, error):
 
 @pytest.mark.parametrize("error", ["invalid_auth", "cannot_connect", "unknown"])
 def test_reauthentication_can_be_finished_after_an_error(monkeypatch, error):
-    flow, _entry = reauth_flow(monkeypatch, check_result=error)
+    flow, entry = reauth_flow(monkeypatch, check_result=error)
     assert run(flow.async_step_reauth_confirm({"username": "new", "password": "wrong"}))["errors"] == {"base": error}
     monkeypatch.setattr(config_flow, "_check_external_broker", lambda _hass, _data: None)
     result = run(flow.async_step_reauth_confirm({"username": "new", "password": "right"}))
     assert result["reason"] == "reauth_successful"
-    assert flow.updated["data_updates"] == {"username": "new", "password": "right"}
+    assert entry.data["password"] == "right"

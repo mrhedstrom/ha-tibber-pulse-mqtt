@@ -14,8 +14,13 @@ rules:
     comment: The hub is in coordinator.py and the shared base entity in entity.py.
   config-flow-test-coverage:
     status: done
-    comment: config_flow.py has 100 percent test coverage. It covers the user flow, the options flow and the forwarding subentry flow, including errors that can be recovered from.
-  config-flow: done
+    comment: config_flow.py has 100 percent test coverage. It covers the user, reconfigure, reauthentication and options flows and the forwarding subentry flow, including errors that can be recovered from, and the entry migration.
+  config-flow:
+    status: done
+    comment: >-
+      The connection (broker mode, topic, broker settings) is entry data and is changed with
+      Reconfigure; the options hold only the debug and capture flags. Entries of older versions
+      are migrated (version 1.2). Every field has a data_description (tests/test_translations.py).
   dependency-transparency:
     status: done
     comment: paho-mqtt is open source, published on PyPI and built in public CI. The integration has no other requirements; the Pulse message format is read by its own code and described in pulse.proto in this repository. The requirement is a lower bound, not an exact pin, because Home Assistant's own MQTT integration pins paho-mqtt and a custom integration must not conflict with it.
@@ -143,8 +148,11 @@ rules:
       the Tibber Cloud connection sensor (per state) and switch. No entity sets an icon in code
       (tests/test_quality_scale.py).
   reconfiguration-flow:
-    status: todo
-    comment: Only the forwarding subentry can be reconfigured. The hub entry has no async_step_reconfigure.
+    status: done
+    comment: >-
+      The hub entry's connection is changed with async_step_reconfigure and tested before it is
+      saved. The forwarding subentry has its own reconfigure step. tests/test_quality_scale.py checks
+      that the hub flow itself has the step, which hassfest does not tell apart from the subentry's.
   repair-issues: done
   stale-devices:
     status: todo

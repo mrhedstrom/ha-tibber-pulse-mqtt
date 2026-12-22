@@ -29,6 +29,9 @@ DEFAULT_LOG_MISSED_BASE64 = False
 DEFAULT_LOG_OBIS = False
 DEFAULT_SAVE_RAW_DATA = False
 
+# The settings kept in the entry options; everything else (the connection) is entry data
+OPTION_KEYS = (CONF_DEBUG_LOG_COMPONENT, CONF_LOG_MISSED_BASE64, CONF_LOG_OBIS, CONF_SAVE_RAW_DATA)
+
 # Defaults
 DEFAULT_PORT = 1883
 DEFAULT_TLS_PORT = 8883

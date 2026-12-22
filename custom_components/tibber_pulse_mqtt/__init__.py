@@ -8,7 +8,7 @@ if TYPE_CHECKING:
 
     from .coordinator import TibberPulseConfigEntry
 
-from .const import DOMAIN, CONF_DEBUG_LOG_COMPONENT
+from .const import DOMAIN, CONF_DEBUG_LOG_COMPONENT, OPTION_KEYS
 from .views import RawCaptureDownloadView
 
 from homeassistant.helpers import config_validation as cv
@@ -24,6 +24,28 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # Once per start: a view cannot be removed, so registering it with every entry
     # setup would add another route for the same URL at every reload.
     hass.http.register_view(RawCaptureDownloadView(hass))
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> bool:
+    """Bring an entry stored by an older version up to date."""
+    if entry.version > 1:
+        # Stored by a newer version of the integration, which this one cannot read
+        return False
+
+    if entry.minor_version < 2:
+        # Before 1.2 the options flow could change every setting, so options override
+        # data. Since then the connection is entry data, changed with Reconfigure, and
+        # the options hold only the debug and capture flags.
+        merged = {**entry.data, **entry.options}
+        hass.config_entries.async_update_entry(
+            entry,
+            data={key: value for key, value in merged.items() if key not in OPTION_KEYS},
+            options={key: value for key, value in merged.items() if key in OPTION_KEYS},
+            minor_version=2,
+        )
+        _LOGGER.debug("Migrated entry %s to version 1.2", entry.entry_id)
+
     return True
 
 
