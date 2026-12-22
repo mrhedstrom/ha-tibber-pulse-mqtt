@@ -49,7 +49,8 @@ All paths below are under `custom_components/tibber_pulse_mqtt/`:
   - `dlms_cosem.py` – HAN, DLMS/COSEM
 - `obis/full_db.py` – all OBIS metadata and format-specific mappings; `obis/streaming.py` – OBIS stream handling
 - `sensor.py` – `SensorManager` creates and updates entities; also the Tibber Cloud connection sensor
-- `repairs.py`, `views.py`, `util/diagnostics.py` – repairs, HTTP views, diagnostics export
+- `repairs.py`, `views.py` – repairs, HTTP views
+- `diagnostics.py` – the diagnostics download; `util/diagnostics.py` – decoding counters and debug logging of missed payloads
 - `raw_capture.py` – collects payloads to share with developers; `raw_capture_manager.py` – user-friendly sharing workflow
 - Tibber Cloud forwarding:
   - `cloud_forwarder.py` – `CloudForwarder` (one paho client per Pulse), connection test, `CloudForwardingConfig`, shared helpers for staging and replacing credentials
@@ -193,6 +194,7 @@ The manifest declares `"quality_scale": "silver"` and `quality_scale.yaml` recor
   - Setup only succeeds once the broker has accepted the connection (`ExternalMQTTClient.start` waits for CONNACK). A rejected login raises `ConfigEntryAuthFailed`, a broker that is down or silent `ConfigEntryNotReady`.
   - Every Home Assistant error the integration raises (`HomeAssistantError` and its subclasses) is shown to the user, so it is raised with `translation_domain=DOMAIN`, a literal `translation_key` and a dict literal of `translation_placeholders`, with the message under `exceptions` in `strings.json` and every locale (checked by `tests/test_quality_scale.py`).
   - An OBIS code whose unit has a Home Assistant device class gets that device class in `obis/full_db.py`, with a unit and state class the device class accepts (checked by `tests/test_quality_scale.py`). A sensor for an OBIS code without metadata is named by the `unknown_obis` translation ("OBIS <code>"), never left without a name.
+  - Diagnostics (`diagnostics.py`) never contain anything that identifies the user or a Pulse: Pulse IDs and thing names are replaced by placeholders, the broker login and host are redacted, STATUS is limited to `SAFE_STATUS_KEYS` and sensitive OBIS values and device attributes are redacted. Firmware and model are kept. `tests/test_diagnostics.py` checks every raw capture.
   - Icons are set in `icons.json` by translation key, never with `_attr_icon` or an `icon` property (checked by `tests/test_quality_scale.py`). An entity without a device class, or with states, gets an icon there; one with a device class keeps the icon of its device class. Use only names from the Material Design Icons list, since hassfest checks the `mdi:` prefix but not the name.
   - Login problems start a reauthentication (`async_step_reauth`). A new setup or options field is added to the README parameter tables, in `strings.json` and in every locale.
 

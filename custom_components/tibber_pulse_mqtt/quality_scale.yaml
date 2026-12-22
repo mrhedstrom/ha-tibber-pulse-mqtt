@@ -85,8 +85,13 @@ rules:
       the model (hwmodel, else product, else "Pulse"), Build the software version and Hw the
       hardware version, the same for the OBIS sensors and the Tibber Cloud entities.
   diagnostics:
-    status: todo
-    comment: There is no diagnostics.py platform with async_get_config_entry_diagnostics and redaction.
+    status: done
+    comment: >-
+      diagnostics.py gives diagnostics for the entry and for each Pulse device. Pulse IDs and
+      thing names are replaced, the broker login and host and sensitive meter values redacted.
+      tests/test_diagnostics.py replays every raw capture and checks the result. The messages
+      themselves are not included: the sanitized raw capture (raw_capture.py) is the way to share
+      them, with the same STATUS fields kept.
   discovery:
     status: exempt
     comment: >-
