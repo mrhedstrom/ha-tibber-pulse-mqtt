@@ -127,7 +127,7 @@ Convert units before entities receive values. Support Wh↔kWh, W↔kW, VArh↔k
 ### Devices
 
 - Pulse ID is the primary `DeviceInfo` identifier. Meter serial from OBIS data may be exposed as a device attribute but never replaces Pulse ID.
-- STATUS fields `hwmodel`, `Build` and `Hw` populate device model and software version; when `hwmodel` is empty, use `Hw`.
+- The device model comes from `pulse_model()` in `util/status.py`: `hwmodel`, else `product`, else "Pulse". `Build` is the software version and `Hw` the hardware version. `Hw` is a hardware revision (such as `C` or `F`), never a model. Every entity of a Pulse describes the device with these same values.
 - Expose only the standard STATUS attributes already defined in the implementation, not every STATUS field.
 
 ### Config flow reload

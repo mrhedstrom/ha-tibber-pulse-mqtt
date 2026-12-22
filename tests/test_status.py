@@ -3,7 +3,7 @@ import json
 
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES, RawMessageCapture
 from custom_components.tibber_pulse_mqtt.sensor import ALLOWED_STATUS_ATTRIBUTES
-from custom_components.tibber_pulse_mqtt.util.status import filter_status, status_get
+from custom_components.tibber_pulse_mqtt.util.status import filter_status, pulse_model, status_get
 
 
 def test_status_get_ignores_key_case():
@@ -63,3 +63,12 @@ def test_status_helpers_accept_a_missing_status():
 
 def test_status_get_returns_none_when_no_name_matches():
     assert status_get({"Build": "1"}, "id", "hwmodel") is None
+
+
+def test_pulse_model_prefers_hwmodel_then_product_and_never_uses_the_hardware_revision():
+    assert pulse_model({"hwmodel": "TLC01", "product": "TGD01", "Hw": "C"}) == "TLC01"
+    assert pulse_model({"hwmodel": "", "product": "TGD01", "Hw": "C"}) == "TGD01"
+    assert pulse_model({"HWMODEL": "TLC01"}) == "TLC01"
+    assert pulse_model({"Hw": "F", "Build": "1.2.5"}) == "Pulse"
+    assert pulse_model({}) == "Pulse"
+    assert pulse_model(None) == "Pulse"

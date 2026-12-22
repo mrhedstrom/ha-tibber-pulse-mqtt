@@ -191,7 +191,7 @@ def test_only_pulses_without_forwarding_and_with_usable_topics_are_offered(tmp_p
     selector_config = list(result["data_schema"].schema.values())[0].config
     assert [(o["value"], o["label"]) for o in selector_config["options"]] == [
         ("free1", "P1 (free1)"),
-        ("model", "F (model)"),
+        ("model", "Pulse (model)"),  # Hw is a hardware revision, not a model
     ]
 
 

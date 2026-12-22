@@ -29,7 +29,7 @@ from .cloud_forwarder import (
     receive_topic_for,
 )
 from .mqtt_client import CONNACK_AUTH_FAILED, ExternalMQTTClient, topics_overlap
-from .util.status import status_get
+from .util.status import pulse_model
 from .const import (
     DOMAIN,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
@@ -614,8 +614,7 @@ class CloudForwardingSubentryFlow(config_entries.ConfigSubentryFlow):
 
     @staticmethod
     def _pulse_label(pulse_id: str, status: Dict[str, Any]) -> str:
-        model = status_get(status, "hwmodel", "Hw", "product") or "Pulse"
-        return f"{model} ({pulse_id})"
+        return f"{pulse_model(status)} ({pulse_id})"
 
     # ------------------------------- steps ------------------------------------
 
