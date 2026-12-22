@@ -1,9 +1,6 @@
 {
   "entity": {
     "sensor": {
-      "1-0_14_7_0": {
-        "default": "mdi:sine-wave"
-      },
       "1-0_3_8_0": {
         "default": "mdi:lightning-bolt-outline"
       },

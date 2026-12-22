@@ -166,3 +166,20 @@ def test_a_new_pulse_variant_gets_its_model_without_code_changes(status, model):
     assert info["name"] == f"Tibber {model} ({DEV})"
     assert info["hw_version"] == "Z"
     assert info["sw_version"] == "9.9.9"
+
+
+def test_a_known_obis_code_is_named_by_its_own_translation():
+    sensor = make("1-0:1.8.0")
+    assert sensor._attr_translation_key == "1-0_1_8_0"
+    assert not hasattr(sensor, "_attr_translation_placeholders")
+
+
+def test_an_obis_code_on_another_channel_uses_the_translation_of_channel_zero():
+    assert make("1-1:1.8.0")._attr_translation_key == "1-0_1_8_0"
+
+
+def test_an_unknown_obis_code_is_named_by_the_code():
+    """A code that obis/full_db.py does not know still gets a sensor, named after the code."""
+    sensor = make("1-0:99.99.9")
+    assert sensor._attr_translation_key == sensor_module.UNKNOWN_OBIS_TRANSLATION_KEY
+    assert sensor._attr_translation_placeholders == {"obis": "1-0:99.99.9"}

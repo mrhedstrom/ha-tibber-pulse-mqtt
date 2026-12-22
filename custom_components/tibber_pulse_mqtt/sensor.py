@@ -53,6 +53,19 @@ def _translation_key_for_obis(obis_code: str) -> str:
     """Return a translation key for the given OBIS code, always falling back to channel 0."""
     return _force_channel_zero(obis_code).replace(".", "_").replace(":", "_")
 
+# Translation of the name of a sensor for an OBIS code that obis/full_db.py does not know
+UNKNOWN_OBIS_TRANSLATION_KEY = "unknown_obis"
+
+
+def _name_for_obis(obis_code: str) -> tuple[str, dict[str, str] | None]:
+    """Return the translation key and placeholders that name the sensor of an OBIS code.
+
+    A code without metadata has no translation of its own, so it is named by the code itself.
+    """
+    if _metadata_for_obis(obis_code):
+        return _translation_key_for_obis(obis_code), None
+    return UNKNOWN_OBIS_TRANSLATION_KEY, {"obis": obis_code}
+
 def _force_channel_zero(obis_code: str) -> str:
     """Return the OBIS code with channel set to 0 (e.g., 1-0:1.8.0)."""
     medium_channel, rest = obis_code.split(":", 1)
@@ -517,7 +530,9 @@ class TibberSensor(TibberPulseEntity, SensorEntity):
         events: list[Dict[str, Any]] | None = None,
     ):
         self._attr_unique_id = unique_id
-        self._attr_translation_key = translation_key or _translation_key_for_obis(obis_code)
+        if translation_key is None:
+            translation_key, translation_placeholders = _name_for_obis(obis_code)
+        self._attr_translation_key = translation_key
         if translation_placeholders:
             self._attr_translation_placeholders = translation_placeholders
 

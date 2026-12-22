@@ -49,7 +49,7 @@ obis_meta = {
     "1-0:71.7.0": {"unit": "A", "device_class": SensorDeviceClass.CURRENT, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 1},
 
     # Frequency (Hz)
-    "1-0:14.7.0": {"unit": "Hz", "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
+    "1-0:14.7.0": {"unit": "Hz", "device_class": SensorDeviceClass.FREQUENCY, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
 
     # Identifiers & time
     "0-0:1.0.0": {"attribute_only": True, "attribute_name": "meter_datetime",},

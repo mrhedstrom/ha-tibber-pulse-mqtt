@@ -8,10 +8,12 @@ from pathlib import Path
 
 import pytest
 from homeassistant import exceptions as ha_exceptions
+from homeassistant.components.sensor import AMBIGUOUS_UNITS, DEVICE_CLASS_STATE_CLASSES, DEVICE_CLASS_UNITS
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 
 from custom_components.tibber_pulse_mqtt.coordinator import TibberLocalHub, TibberPulseConfigEntry
+from custom_components.tibber_pulse_mqtt.obis.full_db import obis_meta
 
 COMPONENT = Path(__file__).parent.parent / "custom_components" / "tibber_pulse_mqtt"
 TYPED_ENTRY = "TibberPulseConfigEntry"
@@ -87,6 +89,52 @@ def test_the_options_flow_factory_uses_the_typed_entry() -> None:
     ]
     assert factories, "async_get_options_flow not found"
     assert all(_annotation(factory, 1) == TYPED_ENTRY for factory in factories)
+
+
+# ------------------------------ entity device class ------------------------------
+
+# Codes whose unit Home Assistant has a device class for, but which have none yet: the reactive
+# device classes are added together with disabling these sensors by default.
+WITHOUT_DEVICE_CLASS_YET = {
+    "1-0:3.8.0", "1-0:4.8.0",
+    "1-0:3.7.0", "1-0:4.7.0", "1-0:23.7.0", "1-0:24.7.0",
+    "1-0:43.7.0", "1-0:44.7.0", "1-0:63.7.0", "1-0:64.7.0",
+}
+
+
+def _ha_unit(unit: str) -> str:
+    """The unit as Home Assistant reads it: it rewrites some spellings, such as VAr to var."""
+    return AMBIGUOUS_UNITS.get(unit, unit)
+
+
+def _device_classes_for(unit: str) -> set:
+    return {device_class for device_class, units in DEVICE_CLASS_UNITS.items() if _ha_unit(unit) in units}
+
+
+@pytest.mark.parametrize(
+    "obis_code", [code for code, meta in obis_meta.items() if meta.get("device_class")]
+)
+def test_device_classes_accept_the_unit_and_state_class(obis_code: str) -> None:
+    """Home Assistant ignores a device class whose unit or state class it does not accept."""
+    meta = obis_meta[obis_code]
+    device_class = meta["device_class"]
+    assert _ha_unit(meta["unit"]) in DEVICE_CLASS_UNITS[device_class]
+    if "state_class" in meta:
+        assert meta["state_class"] in DEVICE_CLASS_STATE_CLASSES[device_class]
+
+
+@pytest.mark.parametrize(
+    "obis_code",
+    [
+        code
+        for code, meta in obis_meta.items()
+        if meta.get("unit") and not meta.get("attribute_only") and _device_classes_for(meta["unit"])
+    ],
+)
+def test_a_unit_with_a_device_class_gets_one(obis_code: str) -> None:
+    """Quality scale rule entity-device-class."""
+    has_device_class = obis_meta[obis_code].get("device_class") is not None
+    assert has_device_class != (obis_code in WITHOUT_DEVICE_CLASS_YET)
 
 
 # ------------------------------- icon translations -------------------------------
