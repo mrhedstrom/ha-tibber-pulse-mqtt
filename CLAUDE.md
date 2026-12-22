@@ -192,6 +192,7 @@ The manifest declares `"quality_scale": "silver"` and `quality_scale.yaml` recor
   - Rules that hassfest does not check are checked in tests where possible; put such checks in `tests/test_quality_scale.py`.
   - Setup only succeeds once the broker has accepted the connection (`ExternalMQTTClient.start` waits for CONNACK). A rejected login raises `ConfigEntryAuthFailed`, a broker that is down or silent `ConfigEntryNotReady`.
   - Exceptions shown to the user are raised with `translation_domain=DOMAIN`, a literal `translation_key` and a dict literal of `translation_placeholders`, with the message under `exceptions` in `strings.json` and every locale (checked by `tests/test_quality_scale.py`).
+  - Icons are set in `icons.json` by translation key, never with `_attr_icon` or an `icon` property (checked by `tests/test_quality_scale.py`). An entity without a device class, or with states, gets an icon there; one with a device class keeps the icon of its device class. Use only names from the Material Design Icons list, since hassfest checks the `mdi:` prefix but not the name.
   - Login problems start a reauthentication (`async_step_reauth`). A new setup or options field is added to the README parameter tables, in `strings.json` and in every locale.
 
 ## CHANGELOG.md

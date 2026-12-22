@@ -3,6 +3,7 @@
 ## [0.7.0] - future release
 
 ### Added
+- Sensors without a standard icon, such as grid frequency, reactive power, power failures, voltage sags and swells and meter messages, now have icons of their own. The Tibber Cloud connection sensor shows its state with its icon, for example a lock when the certificate is rejected.
 - A blueprint for EV charger load balancing, which keeps the house and the car within the main fuse. See [**EV charger load balancing**](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md).
 - If an external MQTT broker rejects the username or password, for example after you changed it on the broker, Home Assistant now asks for the new login with the usual **Reauthenticate** dialog instead of leaving the integration without data.
 - The setup dialog tests the connection to an external MQTT broker before it saves. A wrong host, port, TLS setting or password is shown in the dialog and what you typed is kept. With Home Assistant MQTT, the dialog tells you if the MQTT integration is not set up.
