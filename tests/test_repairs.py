@@ -114,8 +114,10 @@ def test_a_meter_issue_is_resolved_through_the_capture_manager(tmp_path, env):
 
 def test_a_meter_issue_of_an_unloaded_entry_cannot_be_resolved(tmp_path, env):
     flow = meter_flow(tmp_path, env, None, {"entry_id": ENTRY_ID})
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as raised:
         run(flow.async_step_confirm({}))
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == "integration_not_loaded"
 
 
 # ------------------------- forwarding flows, rare paths -----------------------

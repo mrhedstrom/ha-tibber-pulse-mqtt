@@ -124,8 +124,11 @@ def test_switch_asks_the_hub_to_turn_forwarding_on_and_off():
 def test_switch_reports_a_forwarding_that_cannot_be_changed(error):
     hub = FakeCloudHub()
     hub.error = error
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as raised:
         run(TibberCloudForwardingSwitch(hub, SUBENTRY).async_turn_on())
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == "cloud_forwarding_change_failed"
+    assert raised.value.translation_placeholders == {"pulse_id": PULSE_ID, "error": str(error)}
 
 
 # ------------------------------- shared behaviour -------------------------------

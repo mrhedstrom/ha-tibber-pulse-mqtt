@@ -136,11 +136,11 @@ rules:
       an OBIS code without metadata gets a translation key that has no text, so it has no name of
       its own.
   exception-translations:
-    status: todo
+    status: done
     comment: >-
-      The setup errors are translated (strings.json exceptions, checked by
-      tests/test_quality_scale.py). Other errors shown to the user, such as HomeAssistantError
-      from the forwarding switch, are not translated yet.
+      Every Home Assistant error the integration raises (setup, forwarding switch, Repairs) has
+      its message under exceptions in strings.json and every locale. tests/test_quality_scale.py
+      checks that each raise is translated and that the placeholders match the message.
   icon-translations:
     status: done
     comment: >-

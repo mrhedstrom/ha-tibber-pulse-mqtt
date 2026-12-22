@@ -11,7 +11,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
-from .const import SUBENTRY_TYPE_CLOUD_FORWARDING
+from .const import DOMAIN, SUBENTRY_TYPE_CLOUD_FORWARDING
 
 if TYPE_CHECKING:
     from .coordinator import TibberPulseConfigEntry
@@ -64,5 +64,7 @@ class TibberCloudForwardingSwitch(TibberCloudEntity, SwitchEntity):
             await self._hub.async_set_cloud_enabled(self._pulse_id, enabled)
         except (KeyError, TypeError, ValueError) as err:
             raise HomeAssistantError(
-                f"Could not change Tibber Cloud forwarding for Pulse {self._pulse_id}: {err}"
+                translation_domain=DOMAIN,
+                translation_key="cloud_forwarding_change_failed",
+                translation_placeholders={"pulse_id": self._pulse_id, "error": str(err)},
             ) from err

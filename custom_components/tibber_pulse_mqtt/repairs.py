@@ -194,7 +194,8 @@ class CapturedMeterRepairFlow(RepairsFlow):
 
         if hub is None:
             raise HomeAssistantError(
-                "Integration is not loaded"
+                translation_domain=DOMAIN,
+                translation_key="integration_not_loaded",
             )
 
         await hub.dispatcher.capture_manager.async_resolve_captured_meter(
@@ -423,5 +424,7 @@ async def async_create_fix_flow(
             return flow_cls(data)
 
     raise HomeAssistantError(
-        f"Unsupported repair issue: {issue_id}"
+        translation_domain=DOMAIN,
+        translation_key="unsupported_repair_issue",
+        translation_placeholders={"issue_id": issue_id},
     )
