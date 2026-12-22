@@ -88,6 +88,43 @@ def test_the_options_flow_factory_uses_the_typed_entry() -> None:
     assert all(_annotation(factory, 1) == TYPED_ENTRY for factory in factories)
 
 
+# ------------------------------- icon translations -------------------------------
+
+
+def _icons() -> dict:
+    return json.loads((COMPONENT / "icons.json").read_text(encoding="utf-8"))
+
+
+def test_icons_belong_to_translated_entities_and_states() -> None:
+    """Quality scale rule icon-translations: icons.json only names keys that exist."""
+    entities = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))["entity"]
+    for platform, keys in _icons()["entity"].items():
+        for key, icon in keys.items():
+            assert key in entities.get(platform, {}), f"{platform}.{key} has no translation"
+            assert icon["default"].startswith("mdi:")
+            states = set(icon.get("state", {}))
+            known = set(entities[platform][key].get("state", {})) | ({"on", "off"} if platform == "switch" else set())
+            assert states <= known, f"{platform}.{key}: unknown states {states - known}"
+
+
+def test_every_state_of_the_connection_sensor_has_an_icon() -> None:
+    from custom_components.tibber_pulse_mqtt.const import CLOUD_STATES
+
+    assert set(_icons()["entity"]["sensor"]["cloud_connection"]["state"]) == set(CLOUD_STATES)
+
+
+def test_no_entity_sets_its_icon_in_code() -> None:
+    """Icons come from icons.json, so they are not set with _attr_icon or an icon property."""
+    found = []
+    for path in sorted(COMPONENT.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, (ast.Attribute, ast.Name)) and getattr(node, "attr", getattr(node, "id", "")) == "_attr_icon":
+                found.append(f"{path.name}:{node.lineno}")
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "icon":
+                found.append(f"{path.name}:{node.lineno}")
+    assert found == []
+
+
 # ---------------------------- translated exceptions ----------------------------
 
 

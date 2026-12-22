@@ -137,8 +137,11 @@ rules:
       tests/test_quality_scale.py). Other errors shown to the user, such as HomeAssistantError
       from the forwarding switch, are not translated yet.
   icon-translations:
-    status: todo
-    comment: There is no icons.json.
+    status: done
+    comment: >-
+      icons.json gives icons, by translation key, to the sensors that have no device class and to
+      the Tibber Cloud connection sensor (per state) and switch. No entity sets an icon in code
+      (tests/test_quality_scale.py).
   reconfiguration-flow:
     status: todo
     comment: Only the forwarding subentry can be reconfigured. The hub entry has no async_step_reconfigure.

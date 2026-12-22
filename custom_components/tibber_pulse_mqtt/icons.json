@@ -1,0 +1,109 @@
+{
+  "entity": {
+    "sensor": {
+      "1-0_14_7_0": {
+        "default": "mdi:sine-wave"
+      },
+      "1-0_3_8_0": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "1-0_4_8_0": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "1-0_3_7_0": {
+        "default": "mdi:flash-outline"
+      },
+      "1-0_4_7_0": {
+        "default": "mdi:flash-outline"
+      },
+      "1-0_23_7_0": {
+        "default": "mdi:flash-outline"
+      },
+      "1-0_24_7_0": {
+        "default": "mdi:flash-outline"
+      },
+      "1-0_43_7_0": {
+        "default": "mdi:flash-outline"
+      },
+      "1-0_44_7_0": {
+        "default": "mdi:flash-outline"
+      },
+      "1-0_63_7_0": {
+        "default": "mdi:flash-outline"
+      },
+      "1-0_64_7_0": {
+        "default": "mdi:flash-outline"
+      },
+      "0-0_96_7_9": {
+        "default": "mdi:power-plug-off-outline"
+      },
+      "0-0_96_7_21": {
+        "default": "mdi:flash-off-outline"
+      },
+      "1-0_32_32_0": {
+        "default": "mdi:trending-down"
+      },
+      "1-0_52_32_0": {
+        "default": "mdi:trending-down"
+      },
+      "1-0_72_32_0": {
+        "default": "mdi:trending-down"
+      },
+      "1-0_32_36_0": {
+        "default": "mdi:trending-up"
+      },
+      "1-0_52_36_0": {
+        "default": "mdi:trending-up"
+      },
+      "1-0_72_36_0": {
+        "default": "mdi:trending-up"
+      },
+      "1-0_99_97_0": {
+        "default": "mdi:clipboard-text-clock-outline"
+      },
+      "0-0_96_14_0": {
+        "default": "mdi:cash-clock"
+      },
+      "0-0_96_13_0": {
+        "default": "mdi:message-text-outline"
+      },
+      "0-0_96_13_1": {
+        "default": "mdi:message-alert-outline"
+      },
+      "0-0_24_2_1": {
+        "default": "mdi:counter"
+      },
+      "0-0_24_2_1_oil": {
+        "default": "mdi:oil"
+      },
+      "0-0_24_2_1_steam": {
+        "default": "mdi:kettle-steam-outline"
+      },
+      "0-0_24_2_1_heat_cost_allocator": {
+        "default": "mdi:radiator"
+      },
+      "0-0_24_2_1_compressed_air": {
+        "default": "mdi:air-filter"
+      },
+      "cloud_connection": {
+        "default": "mdi:cloud-outline",
+        "state": {
+          "connected": "mdi:cloud-check-outline",
+          "connecting": "mdi:cloud-sync-outline",
+          "disconnected": "mdi:cloud-off-outline",
+          "auth_failed": "mdi:cloud-lock-outline",
+          "invalid_certificate": "mdi:certificate-outline",
+          "disabled": "mdi:cloud-cancel-outline"
+        }
+      }
+    },
+    "switch": {
+      "cloud_forwarding": {
+        "default": "mdi:cloud-upload-outline",
+        "state": {
+          "off": "mdi:cloud-off-outline"
+        }
+      }
+    }
+  }
+}
