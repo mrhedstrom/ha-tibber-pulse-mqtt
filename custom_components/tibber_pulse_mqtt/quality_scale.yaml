@@ -123,19 +123,20 @@ rules:
   entity-device-class:
     status: todo
     comment: >-
-      Frequency (Hz) has no device class, and reactive power and energy have none because their
-      units are VAr and VArh, which the reactive device classes do not accept (var, varh).
+      Every OBIS code whose unit has a device class gets it, except reactive power and energy,
+      which get theirs together with being disabled by default. Home Assistant reads VAr and VArh
+      as var and varh, so the reactive device classes accept them. tests/test_quality_scale.py
+      checks the units and state classes.
   entity-disabled-by-default:
     status: todo
     comment: >-
       sensor.py supports entity_registry_enabled_default from the OBIS metadata, but no entity is
       disabled by default yet. Candidates are the reactive power and energy sensors.
   entity-translations:
-    status: todo
+    status: done
     comment: >-
       Known OBIS codes, the connection sensor and the switch have translated names. A sensor for
-      an OBIS code without metadata gets a translation key that has no text, so it has no name of
-      its own.
+      an OBIS code without metadata is named "OBIS <code>" by the translation unknown_obis.
   exception-translations:
     status: done
     comment: >-

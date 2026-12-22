@@ -444,6 +444,9 @@
           "invalid_certificate": "Ogiltigt certifikat",
           "disabled": "Av"
         }
+      },
+      "unknown_obis": {
+        "name": "OBIS {obis}"
       }
     },
     "switch": {

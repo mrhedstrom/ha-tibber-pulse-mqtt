@@ -444,6 +444,9 @@
           "invalid_certificate": "Ungültiges Zertifikat",
           "disabled": "Aus"
         }
+      },
+      "unknown_obis": {
+        "name": "OBIS {obis}"
       }
     },
     "switch": {
