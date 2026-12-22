@@ -319,6 +319,14 @@ Delete the forwarding for the Pulse on the integration page. The Pulse keeps wor
 | Could not connect when saving | Check the address (mqtt_url), the port (mqtt_port) and the internet connection of Home Assistant. |
 | No data in the Tibber app | Wait a few minutes and check that the Tibber Cloud connection sensor says `connected` and the switch is on. |
 
+## Diagnostics
+
+When you report a problem with a meter or with missing or wrong values, a [raw capture](#sharing-raw-device-data) is what helps most: it holds the messages the Pulse actually sent, so the problem can be reproduced and added to the automated tests. Attach one whenever you can.
+
+A diagnostics file is a complement to the raw capture. It shows how the integration is set up and what it made of the messages, but not the messages themselves. Open **Settings → Devices & services → Tibber Pulse MQTT**, open the menu (⋮) of the entry and choose **Download diagnostics**. On a Pulse device, the same menu gives a file for only that Pulse.
+
+The file holds the firmware and model of each Pulse, its sensors and their values, and how many messages were decoded. The broker login and host, the Pulse ID, the Tibber Cloud thing name, Wi-Fi and network details and meter serial numbers are left out or replaced.
+
 ## Uninstall
 1. Go to Settings → Devices & Services and open **Tibber Pulse MQTT**.
 2. Open the menu (⋮) of the integration entry and choose **Delete**. This stops the MQTT subscription and any Tibber Cloud forwarding, and removes the forwarding switch settings. The devices and sensors are removed with the entry. Stored Tibber Cloud certificates are deleted the next time Home Assistant starts.

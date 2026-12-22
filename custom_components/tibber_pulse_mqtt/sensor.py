@@ -256,6 +256,25 @@ class SensorManager:
     def _is_available(self, dev_id: str) -> bool:
         return self._broker_connected and dev_id not in self._silent
 
+    def diagnostics(self, dev_id: str) -> Dict[str, Any]:
+        """The sensors of one Pulse as they are now, for diagnostics. Nothing is redacted here."""
+        sensors = sorted(
+            (ent for ent in self._entities.values() if ent.dev_id == dev_id), key=lambda ent: ent.obis_code
+        )
+        return {
+            "available": self._is_available(dev_id),
+            "sensors": [
+                {
+                    "obis": ent.obis_code,
+                    "value": ent.native_value,
+                    "unit": ent.meta.get("unit"),
+                    "device_class": ent.meta.get("device_class"),
+                }
+                for ent in sensors
+            ],
+            "device_attributes": dict(self._device_attributes.get(dev_id, {})),
+        }
+
     def _refresh_availability(self, dev_id: str | None = None) -> None:
         """Push the current availability to the sensors of one Pulse, or of all."""
         for ent in self._entities.values():
@@ -720,6 +739,11 @@ class TibberSensor(TibberPulseEntity, SensorEntity):
     def dev_id(self) -> str:
         """Pulse ID of the device this sensor belongs to."""
         return self._dev_id
+
+    @property
+    def obis_code(self) -> str:
+        """OBIS code this sensor shows."""
+        return self._obis
 
     def set_available(self, available: bool) -> None:
         """Mark the sensor available or not; write the state if that changed it."""

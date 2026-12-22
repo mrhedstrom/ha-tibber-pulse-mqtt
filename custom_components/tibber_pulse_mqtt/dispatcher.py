@@ -104,6 +104,15 @@ class TibberDispatcher:
             for pulse_id, topic in dict(self._pulse_topics).items()
         }
 
+    def decode_counters(self, pulse_id: str) -> Dict[str, int]:
+        """Decoded and failed data messages of a Pulse, summed over the topics it publishes on."""
+        totals = {"total": 0, "ok": 0, "err": 0}
+        for topic_key, counters in self._diag.counters.items():
+            if self._topic_to_pulse.get(topic_key) == pulse_id:
+                for name in totals:
+                    totals[name] += counters.get(name, 0)
+        return totals
+
     def _notify_pulse_discovered(self, pulse_id: str, topic: str) -> None:
         if self.on_pulse_discovered is None:
             return

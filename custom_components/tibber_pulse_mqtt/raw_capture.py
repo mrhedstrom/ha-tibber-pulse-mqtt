@@ -16,7 +16,9 @@ _LOGGER = logging.getLogger(__name__)
 MIN_DATA_MESSAGES = 4
 MIN_DATA_MESSAGES_WITHOUT_STATUS = 15
 MAX_CAPTURE_MESSAGES = 100
-_SAFE_STATUS_KEYS = {
+# STATUS fields that are kept when sharing data: firmware, model and radio health, nothing
+# that identifies the user or the Pulse. diagnostics.py uses the same list.
+SAFE_STATUS_KEYS = {
     "hwmodel", "build", "hw", "dsmr", "baud", "ntc", "rssi", "uptime", "heap",
     "product", "esp_version",
 }
@@ -26,7 +28,7 @@ _OBIS_CODE = re.compile(r"\d+-\d+:\d+\.\d+\.\d+")
 _OBIS_CHANNEL = re.compile(r"^(\d+)-\d+:")
 
 
-def _is_sensitive_obis(code: str) -> bool:
+def is_sensitive_obis(code: str) -> bool:
     """Return True if the OBIS code is sensitive on any channel (e.g. 0-1:96.1.0 for 0-0:96.1.0)."""
     return _OBIS_CHANNEL.sub(r"\1-0:", code) in _SENSITIVE_OBIS
 
@@ -172,7 +174,7 @@ class RawMessageCapture:
                 return payload, False, True
             redacted_text = _OBIS_VALUE.sub(
                 lambda match: f"{match.group(1)}[redacted]{match.group(3)}"
-                if _is_sensitive_obis(match.group(1)[:-1])
+                if is_sensitive_obis(match.group(1)[:-1])
                 else match.group(0),
                 text,
             )
@@ -189,7 +191,7 @@ class RawMessageCapture:
         key_lower = key.casefold()
         if key_lower == "id":
             return synthetic_id
-        if key_lower in _SAFE_STATUS_KEYS:
+        if key_lower in SAFE_STATUS_KEYS:
             return value
         if isinstance(value, dict):
             sanitized = {}
@@ -197,7 +199,7 @@ class RawMessageCapture:
                 if str(child_key).casefold() == "status":
                     sanitized[child_key] = {
                         nested_key: cls._sanitize_json(nested_value, str(nested_key), synthetic_id=synthetic_id)
-                        if str(nested_key).casefold() in _SAFE_STATUS_KEYS | {"id"}
+                        if str(nested_key).casefold() in SAFE_STATUS_KEYS | {"id"}
                         else "[redacted]"
                         for nested_key, nested_value in child_value.items()
                     } if isinstance(child_value, dict) else "[redacted]"
