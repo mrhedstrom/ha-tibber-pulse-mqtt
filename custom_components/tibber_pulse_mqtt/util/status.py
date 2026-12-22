@@ -25,6 +25,19 @@ def status_get(status: Mapping[str, Any] | None, *names: str) -> Any:
     return None
 
 
+DEFAULT_PULSE_MODEL = "Pulse"
+
+
+def pulse_model(status: Mapping[str, Any] | None) -> str:
+    """Return the model of a Pulse: ``hwmodel``, else ``product``, else "Pulse".
+
+    A Pulse P1 sends ``hwmodel`` and a Pulse KM ``product``; a Pulse HAN sends neither.
+    ``Hw`` is the hardware revision (such as "C" or "F"), not a model: it is the device's
+    hardware version.
+    """
+    return str(status_get(status, "hwmodel", "product") or DEFAULT_PULSE_MODEL)
+
+
 def filter_status(status: Mapping[str, Any] | None, allowed: Iterable[str]) -> dict[str, Any]:
     """Return the STATUS fields named in ``allowed``, ignoring key case.
 

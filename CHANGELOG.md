@@ -15,6 +15,7 @@
 - Sensors now show **unavailable** when data stops, instead of keeping their last value for ever: the sensors of a Pulse that has been silent for 10 minutes, or of every Pulse when the connection to the MQTT broker is lost. They are available again with the next message, and each change is logged once. Automations and statistics that assumed the last value stays will now see `unavailable` in these cases.
 - The integration now meets the requirements of the Home Assistant integration quality scale **Silver**, including automated tests for every module. Home Assistant does not verify the level for custom integrations.
 - Errors from the Tibber Cloud forwarding switch and from Repairs dialogs are now shown in your language.
+- The Pulse device now shows the hardware revision of the Pulse as its hardware version. When you add Tibber Cloud forwarding, a Pulse HAN is listed as "Pulse" instead of by its hardware revision, such as "F".
 - The integration no longer needs the protobuf package. It reads the Pulse message envelope itself, so a protobuf version that does not match can no longer stop it from starting.
 
 ### Fixed

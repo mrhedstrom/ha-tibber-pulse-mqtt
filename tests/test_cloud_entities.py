@@ -142,7 +142,7 @@ def test_entities_attach_to_the_pulse_device_without_overwriting_it_before_statu
 
 @pytest.mark.parametrize("entity_class", [TibberCloudConnectionSensor, TibberCloudForwardingSwitch])
 def test_entities_use_the_same_device_description_as_the_obis_sensors(entity_class):
-    hub = FakeCloudHub(status={"hwmodel": "P1", "Build": "1.2.3", "ID": PULSE_ID})
+    hub = FakeCloudHub(status={"hwmodel": "P1", "Build": "1.2.3", "Hw": "C", "ID": PULSE_ID})
     info = device_fields(entity_class(hub, SUBENTRY).device_info)
     assert info == {
         "identifiers": {(f"tibber_pulse_{PULSE_ID}",)},
@@ -150,7 +150,18 @@ def test_entities_use_the_same_device_description_as_the_obis_sensors(entity_cla
         "model": "P1",
         "name": f"Tibber P1 ({PULSE_ID})",
         "sw_version": "1.2.3",
+        "hw_version": "C",
     }
+
+
+@pytest.mark.parametrize("entity_class", [TibberCloudConnectionSensor, TibberCloudForwardingSwitch])
+def test_entities_describe_a_pulse_without_a_model_like_the_obis_sensors(entity_class):
+    """A Pulse HAN sends neither hwmodel nor product, only its hardware revision Hw."""
+    hub = FakeCloudHub(status={"Build": "1.2.5", "Hw": "F", "ID": PULSE_ID})
+    info = device_fields(entity_class(hub, SUBENTRY).device_info)
+    assert info["model"] == "Pulse"
+    assert info["name"] == f"Tibber Pulse ({PULSE_ID})"
+    assert info["hw_version"] == "F"
 
 
 @pytest.mark.parametrize("entity_class", [TibberCloudConnectionSensor, TibberCloudForwardingSwitch])

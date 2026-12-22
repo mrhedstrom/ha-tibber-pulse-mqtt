@@ -7,7 +7,7 @@ from homeassistant.helpers.entity import DeviceInfo
 
 from .const import CONF_PULSE_ID, SUBENTRY_TYPE_CLOUD_FORWARDING
 from .entity import TibberPulseEntity, pulse_device_identifiers
-from .util.status import status_get
+from .util.status import pulse_model, status_get
 
 # unique_id suffix of the entities each platform adds for a forwarding
 CLOUD_UNIQUE_ID_SUFFIXES = {"sensor": "_cloud_connection", "switch": "_cloud_forwarding"}
@@ -56,15 +56,16 @@ class TibberCloudEntity(TibberPulseEntity):
         """
         identifiers = pulse_device_identifiers(self._pulse_id)
         status = self._hub.dispatcher.discovered_pulses.get(self._pulse_id, {}).get("status") or {}
-        model = status_get(status, "hwmodel", "product")
-        if not model:
+        if not status:
             return DeviceInfo(identifiers=identifiers)
+        model = pulse_model(status)
         return DeviceInfo(
             identifiers=identifiers,
             manufacturer="Tibber",
             model=model,
             name=f"Tibber {model} ({self._pulse_id})",
             sw_version=status_get(status, "Build"),
+            hw_version=status_get(status, "Hw"),
         )
 
     async def async_added_to_hass(self) -> None:

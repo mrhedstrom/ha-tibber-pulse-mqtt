@@ -10,8 +10,8 @@ import pytest
 from custom_components.tibber_pulse_mqtt.const import CONF_SAVE_RAW_DATA
 from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES
-from custom_components.tibber_pulse_mqtt.sensor import _unique_id_for_obis
-from custom_components.tibber_pulse_mqtt.util.status import status_get
+from custom_components.tibber_pulse_mqtt.sensor import TibberCloudConnectionSensor, TibberSensor, _unique_id_for_obis
+from custom_components.tibber_pulse_mqtt.util.status import pulse_model, status_get
 
 RAW_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "raw"
 RAW_FIXTURES = sorted(RAW_FIXTURE_DIR.glob("*.jsonl"))
@@ -451,3 +451,22 @@ def test_a_failing_discovery_listener_does_not_break_message_processing(tmp_path
 
     # _replay_fixture asserts that every data message still produced readings
     _replay_fixture(raw_file, tmp_path, on_pulse_discovered=broken)
+
+
+@pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
+def test_raw_fixture_pulse_gets_the_same_device_description_from_every_entity(raw_file, tmp_path):
+    """The OBIS sensors and the Tibber Cloud entities share one Pulse device and must agree on it."""
+    sensor_manager, _records, _per_record_updates = _replay_fixture(raw_file, tmp_path)
+    assert sensor_manager.status, f"{raw_file.name} did not decode a STATUS message"
+
+    for pulse_id, status in sensor_manager.status.items():
+        sensor_info = dict(TibberSensor("uid", pulse_id, "1-0:1.8.0", None, status).device_info)
+        hub = SimpleNamespace(dispatcher=SimpleNamespace(discovered_pulses={pulse_id: {"status": status}}))
+        subentry = SimpleNamespace(subentry_id="sub", data={"pulse_id": pulse_id})
+        cloud_info = TibberCloudConnectionSensor(hub, subentry).device_info
+        cloud_info = cloud_info.as_dict() if hasattr(cloud_info, "as_dict") else dict(cloud_info)
+
+        assert sensor_info["model"] == pulse_model(status)
+        assert sensor_info["hw_version"] == status_get(status, "Hw")
+        assert sensor_info["sw_version"] == status_get(status, "Build")
+        assert {key: sensor_info[key] for key in cloud_info} == cloud_info

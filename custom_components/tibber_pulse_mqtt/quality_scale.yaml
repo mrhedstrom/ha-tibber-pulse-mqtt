@@ -79,10 +79,11 @@ rules:
 
   # Gold
   devices:
-    status: todo
+    status: done
     comment: >-
-      Each Pulse is a device identified by its Pulse ID, with model and software version from
-      STATUS. The hardware version from STATUS (Hw) is not set as hw_version yet.
+      Each Pulse is a device identified by its Pulse ID. pulse_model() in util/status.py gives
+      the model (hwmodel, else product, else "Pulse"), Build the software version and Hw the
+      hardware version, the same for the OBIS sensors and the Tibber Cloud entities.
   diagnostics:
     status: todo
     comment: There is no diagnostics.py platform with async_get_config_entry_diagnostics and redaction.

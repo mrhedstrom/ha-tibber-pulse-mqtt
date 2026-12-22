@@ -22,7 +22,7 @@ from homeassistant.helpers.event import async_call_later
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
 from .const import CLOUD_STATES, DOMAIN, PULSE_SILENCE_TIMEOUT, SUBENTRY_TYPE_CLOUD_FORWARDING
 from .entity import TibberPulseEntity, pulse_device_identifiers
-from .util.status import filter_status, status_get
+from .util.status import filter_status, pulse_model, status_get
 from .obis.full_db import (
     MBUS_FALLBACK_ATTRIBUTE_KEY,
     buffer_entry_fields,
@@ -558,16 +558,15 @@ class TibberSensor(TibberPulseEntity, SensorEntity):
         """Return info for the parent device (keyed by pulse_id)."""
         identifiers = pulse_device_identifiers(self._dev_id)
 
-        model = status_get(self._status, "hwmodel", "product") or "Pulse"
-        sw = status_get(self._status, "Build")
-        name = f"Tibber {model} ({self._dev_id})"
+        model = pulse_model(self._status)
 
         di: Dict[str, Any] = {
             "identifiers": identifiers,
             "manufacturer": "Tibber",
             "model": model,
-            "name": name,
-            "sw_version": sw,
+            "name": f"Tibber {model} ({self._dev_id})",
+            "sw_version": status_get(self._status, "Build"),
+            "hw_version": status_get(self._status, "Hw"),
         }
 
         # Optional: expose meter serial (0-0:96.1.1) as a "connection"

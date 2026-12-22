@@ -27,9 +27,9 @@ def test_metadata_can_leave_an_entity_disabled_by_default():
 
 
 def test_device_info_names_the_pulse_and_exposes_the_meter_serial():
-    sensor = make(status={"hwmodel": "Pulse P1", "Build": "1.2.3"}, meter_id="12345")
+    sensor = make(status={"hwmodel": "Pulse P1", "Build": "1.2.3", "Hw": "C"}, meter_id="12345")
     info = sensor.device_info
-    assert info["model"] == "Pulse P1" and info["sw_version"] == "1.2.3"
+    assert info["model"] == "Pulse P1" and info["sw_version"] == "1.2.3" and info["hw_version"] == "C"
     assert info["name"] == f"Tibber Pulse P1 ({DEV})"
     assert info["connections"] == {("meter_serial", "12345")}
 
@@ -149,3 +149,20 @@ def test_adding_the_entity_writes_a_buffered_state_once():
         await sensor.async_added_to_hass()
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("status", "model"),
+    [
+        ({"hwmodel": "TLC99", "product": "TGD99", "Hw": "Z"}, "TLC99"),
+        ({"product": "TGD99", "Hw": "Z"}, "TGD99"),
+        ({"Hw": "Z"}, "Pulse"),
+    ],
+)
+def test_a_new_pulse_variant_gets_its_model_without_code_changes(status, model):
+    """Models and hardware revisions that no capture contains pass through unchanged."""
+    info = make(status={**status, "Build": "9.9.9"}).device_info
+    assert info["model"] == model
+    assert info["name"] == f"Tibber {model} ({DEV})"
+    assert info["hw_version"] == "Z"
+    assert info["sw_version"] == "9.9.9"
