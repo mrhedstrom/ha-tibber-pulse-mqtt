@@ -765,6 +765,15 @@
     },
     "broker_tls_error": {
       "message": "TLS-virhe ulkoisen MQTT-välityspalvelimen kanssa: {error}"
+    },
+    "cloud_forwarding_change_failed": {
+      "message": "Tibber Cloud -välitystä ei voitu muuttaa Pulselle {pulse_id}: {error}"
+    },
+    "integration_not_loaded": {
+      "message": "Tibber Pulse MQTT -integraatiota ei ole ladattu. Odota, kunnes se on käynnistynyt, ja yritä uudelleen."
+    },
+    "unsupported_repair_issue": {
+      "message": "Tätä ongelmaa ei voi korjata täällä: {issue_id}"
     }
   }
 }

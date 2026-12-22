@@ -7,6 +7,7 @@ import string
 from pathlib import Path
 
 import pytest
+from homeassistant import exceptions as ha_exceptions
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 
@@ -171,6 +172,48 @@ def test_translated_exceptions_have_a_message_with_the_same_placeholders(call: a
         given = {name.value for name in placeholders.keys}
     used = {field for _, field, _, _ in string.Formatter().parse(messages[key.value]) if field}
     assert given == used
+
+
+def _home_assistant_errors() -> set[str]:
+    """The exception classes of Home Assistant that it shows to the user."""
+    return {
+        name
+        for name, value in vars(ha_exceptions).items()
+        if isinstance(value, type) and issubclass(value, ha_exceptions.HomeAssistantError)
+    }
+
+
+def _raised_home_assistant_errors() -> list[tuple[str, int, ast.Call | None]]:
+    """Every raise of a Home Assistant error, with its call (None if raised without one)."""
+    errors = _home_assistant_errors()
+    found = []
+    for path in sorted(COMPONENT.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Raise) or node.exc is None:
+                continue
+            call = node.exc if isinstance(node.exc, ast.Call) else None
+            target = call.func if call is not None else node.exc
+            name = target.attr if isinstance(target, ast.Attribute) else getattr(target, "id", None)
+            if name in errors:
+                found.append((path.relative_to(COMPONENT).as_posix(), node.lineno, call))
+    return found
+
+
+def test_the_raised_home_assistant_errors_are_found() -> None:
+    """The check below must not pass by finding nothing."""
+    assert len(_raised_home_assistant_errors()) >= 9
+
+
+@pytest.mark.parametrize(
+    "call",
+    [call for _, _, call in _raised_home_assistant_errors()],
+    ids=[f"{f}:{n}" for f, n, _ in _raised_home_assistant_errors()],
+)
+def test_every_raised_home_assistant_error_is_translated(call: ast.Call | None) -> None:
+    """Quality scale rule exception-translations: the user sees these messages."""
+    assert call is not None, "raise the error with a translation_key, not as a bare class"
+    assert _keyword(call, "translation_domain") is not None, "the message must come from strings.json"
+    assert not call.args, "a translated error takes no message argument"
 
 
 def test_every_exception_message_is_used() -> None:

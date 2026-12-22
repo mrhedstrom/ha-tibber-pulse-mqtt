@@ -14,6 +14,7 @@
 - The MQTT connection is now changed with **Reconfigure** in the menu of the entry, and a new connection is tested before it is saved, like during setup. **Configure** now only holds the debug logging and raw data capture settings. Existing entries are moved over automatically when you update, with the settings they have now.
 - Sensors now show **unavailable** when data stops, instead of keeping their last value for ever: the sensors of a Pulse that has been silent for 10 minutes, or of every Pulse when the connection to the MQTT broker is lost. They are available again with the next message, and each change is logged once. Automations and statistics that assumed the last value stays will now see `unavailable` in these cases.
 - The integration now meets the requirements of the Home Assistant integration quality scale **Silver**, including automated tests for every module. Home Assistant does not verify the level for custom integrations.
+- Errors from the Tibber Cloud forwarding switch and from Repairs dialogs are now shown in your language.
 - The integration no longer needs the protobuf package. It reads the Pulse message envelope itself, so a protobuf version that does not match can no longer stop it from starting.
 
 ### Fixed

@@ -765,6 +765,15 @@
     },
     "broker_tls_error": {
       "message": "TLS-Fehler beim externen MQTT-Broker: {error}"
+    },
+    "cloud_forwarding_change_failed": {
+      "message": "Die Tibber-Cloud-Weiterleitung für Pulse {pulse_id} konnte nicht geändert werden: {error}"
+    },
+    "integration_not_loaded": {
+      "message": "Die Integration Tibber Pulse MQTT ist nicht geladen. Warte, bis sie gestartet ist, und versuche es erneut."
+    },
+    "unsupported_repair_issue": {
+      "message": "Dieses Problem kann hier nicht behoben werden: {issue_id}"
     }
   }
 }

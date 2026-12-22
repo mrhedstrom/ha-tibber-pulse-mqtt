@@ -190,8 +190,11 @@ def test_every_repair_flow_takes_its_issue_id_from_the_flow_manager(issue_id):
 
 def test_existing_repair_flows_still_route_and_unknown_issues_are_refused():
     assert type(run(async_create_fix_flow(None, "old_raw_captures", None))) is repairs.OldCaptureCleanupRepairFlow
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as raised:
         run(async_create_fix_flow(None, "cloud_something_else_x", None))
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == "unsupported_repair_issue"
+    assert raised.value.translation_placeholders == {"issue_id": "cloud_something_else_x"}
 
 
 # ----------------------------- replacing a certificate --------------------------
