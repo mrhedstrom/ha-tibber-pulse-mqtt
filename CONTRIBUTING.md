@@ -22,4 +22,4 @@ CI runs Home Assistant's hassfest on every push. To run it locally without Docke
 python scripts/run_hassfest.py
 ```
 
-It checks the integration as a custom integration, and checks the rules in `quality_scale.yaml` for tier bronze, which hassfest skips for custom integrations. Use `--tier silver` to check another tier. The first run downloads the parts of Home Assistant Core it needs into `.hassfest/` (ignored by git), which takes a few minutes.
+It checks the integration as a custom integration, and checks the rules in `quality_scale.yaml` for the tier the manifest declares, which hassfest skips for custom integrations. Use `--tier platinum` to check another tier. The first run downloads the parts of Home Assistant Core it needs into `.hassfest/` (ignored by git), which takes a few minutes.

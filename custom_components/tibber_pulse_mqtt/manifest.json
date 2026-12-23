@@ -21,7 +21,7 @@
   "loggers": [
     "custom_components.tibber_pulse_mqtt"
   ],
-  "quality_scale": "silver",
+  "quality_scale": "gold",
   "requirements": [
     "paho-mqtt>=2.0.0"
   ],

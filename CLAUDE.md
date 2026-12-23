@@ -11,7 +11,7 @@ Targets Home Assistant Core, Home Assistant OS and HACS installations.
 - Run all tests: `pytest`
 - Run one file: `pytest tests/test_file.py`
 - Show stdout: `pytest -s`
-- Run hassfest and the `quality_scale.yaml` rules locally (no Docker): `python scripts/run_hassfest.py` (`--tier silver` to check another tier). The first run downloads Core into `.hassfest/`.
+- Run hassfest and the `quality_scale.yaml` rules locally (no Docker): `python scripts/run_hassfest.py` (checks the tier of the manifest; `--tier platinum` checks another). The first run downloads Core into `.hassfest/`.
 - Run the tests with coverage and check every module: `pytest --cov --cov-report=json --cov-report=term-missing:skip-covered`, then `python scripts/check_coverage.py`.
 
 ## Critical Rules
@@ -186,9 +186,9 @@ Before finishing: run the tests when possible, update tests for changed behavior
 
 ## Quality Scale
 
-The manifest declares `"quality_scale": "silver"` and `quality_scale.yaml` records the status of every rule. Do not let a change lower the level.
+The manifest declares `"quality_scale": "gold"` and `quality_scale.yaml` records the status of every rule. Do not let a change lower the level.
 
-- Run `python scripts/run_hassfest.py --tier silver` before finishing; CI runs it too (job `quality-scale` in `tests.yml`). A rule that a change breaks is fixed, not set to `todo`. Use `exempt` only with a reason that is true for this integration, and keep `quality_scale.yaml` and the manifest in step.
+- Run `python scripts/run_hassfest.py` before finishing; it checks the tier of the manifest, and CI runs it too (job `quality-scale` in `tests.yml`). A rule that a change breaks is fixed, not set to `todo`. Use `exempt` only with a reason that is true for this integration, and keep `quality_scale.yaml` and the manifest in step.
 - Every module needs more than 95 percent test coverage. CI runs `scripts/check_coverage.py` and fails otherwise. New logic comes with tests in the same change.
 - No file is left out of the measurement. Never add an `omit` to `.coveragerc` to reach the limit, and prefer deleting unused code to testing it.
 - New code follows the rules already met:
