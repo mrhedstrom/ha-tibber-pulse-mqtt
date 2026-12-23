@@ -10,6 +10,11 @@ The integration supports multiple Pulse devices and can optionally forward data 
 
 For Tibber Pulse IR devices, see [marq24/ha-tibber-pulse-local](https://github.com/marq24/ha-tibber-pulse-local)
 
+More documentation:
+- [Use cases](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/use-cases.md): what you can use the integration for
+- [Supported devices](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-devices.md): tested Pulse variants and meters, and how to get yours supported
+- [Supported functions](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md): all sensors and other entities
+
 ## Features
 - Works with Home Assistant MQTT (built-in) or **external broker**
 - External broker supports:
@@ -461,7 +466,7 @@ The integration supports multiple data formats used by different Tibber Pulse va
 
 All formats are automatically detected and decoded.
 
-While Pulse devices share common hardware, the data encoding can differ depending on meter type and firmware. Support has primarily been tested with P1 and HAN devices. If your device uses a different format, please [share raw device data](#sharing-raw-device-data) to help improve decoding support.
+While Pulse devices share common hardware, the data encoding can differ depending on meter type and firmware. The devices that are tested are listed in [Supported devices](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-devices.md). Many other Pulse variants and meters work but are not tested. To get yours officially supported, or if your device uses a different format, please [share raw device data](#sharing-raw-device-data).
 
 ## Support development
 

@@ -60,6 +60,7 @@ All paths below are under `custom_components/tibber_pulse_mqtt/`:
   - `config_flow.py` – also holds the forwarding subentry flow (`CloudForwardingSubentryFlow`)
   - `ca/verisign_class3_g5.pem` – bundled root CA of the Tibber endpoint
 - `docs/legacy-mosquitto-bridge.md` – the old broker bridge, kept as reference only
+- `docs/use-cases.md`, `docs/supported-devices.md`, `docs/supported-functions.md` – user documentation required by the quality scale
 
 All devices periodically send a STATUS message (plain JSON). Data message formats vary by Tibber device, meter manufacturer and firmware. Before adding functionality, check whether an existing parser, dispatcher or entity flow can be extended.
 
@@ -158,7 +159,7 @@ All user-facing text (sensor enteties names, config/options flow labels, descrip
 - Tibber Cloud forwarding is tested without a network and without the Home Assistant test harness: `tests/cloud_helpers.py` has the shared fakes (`FakeClient` for paho, `FakeHass`, `FakeStore`, `FakeIssues`) and `make_pems` for generated certificates (RSA PKCS#1, as the Pulse shows them). Reuse them. Forwarder tests replay every raw capture in both message orders and check that the exact bytes reach the cloud topic.
 - Test flows the way Home Assistant calls them (a fix flow's first call carries the issue data), and test the real hub rather than a stub where practical.
 - Use plain unit tests only when raw-capture testing is not applicable. Use hard-coded synthetic input only when the behavior is independent of payload data.
-- New business logic needs high coverage. Every newly supported meter gets a regression test and its capture stored in `tests/fixtures/raw/`.
+- New business logic needs high coverage. Every newly supported meter gets a regression test, its capture stored in `tests/fixtures/raw/` and a row in `docs/supported-devices.md`.
 - For bug fixes, add a regression test that reproduces the issue before implementing the fix.
 - When debugging, replay existing raw captures first and add temporary logging before changing parser behavior; remove it before finishing.
 
@@ -174,11 +175,13 @@ When implementing or modifying code, use information sources in this order:
 
 README.md primarily contains installation and user documentation and should not be treated as an implementation specification.
 
+Keep the user documentation up to date in the same change as the code: the README for setup, options and procedures, `docs/supported-functions.md` when entities, sensors, units or other functions change, `docs/supported-devices.md` when a raw capture is added, and `docs/use-cases.md` when a new use becomes possible. Keep the README short and put details in `docs/`.
+
 ## Workflow
 
 Before changing code: read the relevant files completely, search for existing patterns and reuse them, and explain planned changes before editing multiple files.
 
-Before finishing: run the tests when possible, update tests for changed behavior, check translation consistency for user-facing text changes, update CHANGELOG.md, and keep the quality scale level (see Quality Scale).
+Before finishing: run the tests when possible, update tests for changed behavior, check translation consistency for user-facing text changes, update CHANGELOG.md and the user documentation (see Documentation Priority), and keep the quality scale level (see Quality Scale).
 
 ## Quality Scale
 

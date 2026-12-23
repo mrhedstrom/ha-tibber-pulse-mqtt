@@ -111,18 +111,12 @@ rules:
   docs-known-limitations:
     status: todo
     comment: The README has no list of known limitations yet.
-  docs-supported-devices:
-    status: todo
-    comment: The README should list tested Pulse variants and meters, and what is unsupported.
-  docs-supported-functions:
-    status: todo
-    comment: The README does not yet describe the sensors, the switch and the other entities.
+  docs-supported-devices: done
+  docs-supported-functions: done
   docs-troubleshooting:
     status: todo
     comment: The README has troubleshooting for Tibber Cloud forwarding only.
-  docs-use-cases:
-    status: todo
-    comment: The README does not yet describe what the integration can be used for.
+  docs-use-cases: done
   dynamic-devices: done
   entity-category: done
   entity-device-class:
