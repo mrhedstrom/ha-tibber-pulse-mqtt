@@ -777,6 +777,12 @@
     },
     "unsupported_repair_issue": {
       "message": "Tätä ongelmaa ei voi korjata täällä: {issue_id}"
+    },
+    "pulse_has_forwarding": {
+      "message": "Pulse {pulse_id} välitetään Tibber Cloudiin. Poista ensin sen Tibber Cloud -välitys ja poista sitten laite."
+    },
+    "pulse_still_sending": {
+      "message": "Pulse {pulse_id} on lähettänyt tietoja viimeisten {seconds} sekunnin aikana, joten se on yhä käytössä. Poista laite vasta, kun Pulse on poissa, aikaisintaan {seconds} sekuntia sen jälkeen, kun se viimeksi lähetti jotain."
     }
   }
 }

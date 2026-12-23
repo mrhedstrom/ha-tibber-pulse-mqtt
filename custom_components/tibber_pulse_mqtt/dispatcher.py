@@ -104,6 +104,14 @@ class TibberDispatcher:
             for pulse_id, topic in dict(self._pulse_topics).items()
         }
 
+    def forget_pulse(self, pulse_id: str) -> None:
+        """Forget a Pulse whose device the user deleted; its next STATUS discovers it again."""
+        self._pulse_topics.pop(pulse_id, None)
+        self._devices.pop(pulse_id, None)
+        for topic_key in [key for key, known in self._topic_to_pulse.items() if known == pulse_id]:
+            del self._topic_to_pulse[topic_key]
+            self._devices.pop(topic_key, None)
+
     def decode_counters(self, pulse_id: str) -> Dict[str, int]:
         """Decoded and failed data messages of a Pulse, summed over the topics it publishes on."""
         totals = {"total": 0, "ok": 0, "err": 0}

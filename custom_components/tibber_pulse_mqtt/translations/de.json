@@ -777,6 +777,12 @@
     },
     "unsupported_repair_issue": {
       "message": "Dieses Problem kann hier nicht behoben werden: {issue_id}"
+    },
+    "pulse_has_forwarding": {
+      "message": "Pulse {pulse_id} wird an die Tibber Cloud weitergeleitet. Entferne zuerst die Tibber-Cloud-Weiterleitung und lösche dann das Gerät."
+    },
+    "pulse_still_sending": {
+      "message": "Pulse {pulse_id} hat in den letzten {seconds} Sekunden Daten gesendet und wird daher noch verwendet. Lösche das Gerät erst, wenn der Pulse nicht mehr da ist, frühestens {seconds} Sekunden nachdem er zuletzt etwas gesendet hat."
     }
   }
 }

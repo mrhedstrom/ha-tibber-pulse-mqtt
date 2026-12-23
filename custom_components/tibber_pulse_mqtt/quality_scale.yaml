@@ -162,8 +162,12 @@ rules:
       that the hub flow itself has the step, which hassfest does not tell apart from the subentry's.
   repair-issues: done
   stale-devices:
-    status: todo
-    comment: Devices cannot be removed by the user (no async_remove_config_entry_device).
+    status: done
+    comment: >-
+      A Pulse can be unplugged for a while, so devices are never removed automatically. The user
+      deletes a Pulse that is gone with async_remove_config_entry_device. It is refused, with a
+      translated reason, while the Pulse has Tibber Cloud forwarding or has sent data within the
+      last minute (PULSE_IN_USE_TIME). tests/test_remove_device.py replays a raw capture through the hub.
 
   # Platinum
   async-dependency:

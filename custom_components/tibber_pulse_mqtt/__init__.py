@@ -4,11 +4,22 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.device_registry import DeviceEntry
     from homeassistant.helpers.typing import ConfigType
 
     from .coordinator import TibberPulseConfigEntry
 
-from .const import DOMAIN, CONF_DEBUG_LOG_COMPONENT, OPTION_KEYS
+from homeassistant.exceptions import HomeAssistantError
+
+from .const import (
+    CONF_DEBUG_LOG_COMPONENT,
+    CONF_PULSE_ID,
+    DOMAIN,
+    OPTION_KEYS,
+    PULSE_IN_USE_TIME,
+    SUBENTRY_TYPE_CLOUD_FORWARDING,
+)
+from .entity import pulse_id_of_device
 from .views import RawCaptureDownloadView
 
 from homeassistant.helpers import config_validation as cv
@@ -97,6 +108,38 @@ async def async_unload_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry)
         await hub.async_stop()
 
     return ok
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: TibberPulseConfigEntry, device: DeviceEntry
+) -> bool:
+    """Let the user delete a Pulse that is gone, but never one that is still in use.
+
+    Devices are never removed automatically: a Pulse may be unplugged for a while.
+    """
+    pulse_id = pulse_id_of_device(device.identifiers)
+    if pulse_id is None:
+        return True
+    if any(
+        subentry.subentry_type == SUBENTRY_TYPE_CLOUD_FORWARDING and subentry.data.get(CONF_PULSE_ID) == pulse_id
+        for subentry in entry.subentries.values()
+    ):
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="pulse_has_forwarding",
+            translation_placeholders={"pulse_id": pulse_id},
+        )
+    hub = getattr(entry, "runtime_data", None)
+    if hub is None:
+        return True  # the entry is not running, so nothing is sending to it
+    if hub.pulse_is_sending(pulse_id):
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="pulse_still_sending",
+            translation_placeholders={"pulse_id": pulse_id, "seconds": str(PULSE_IN_USE_TIME)},
+        )
+    hub.async_forget_pulse(pulse_id)
+    return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> None:
