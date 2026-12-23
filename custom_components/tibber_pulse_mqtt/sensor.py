@@ -4,6 +4,7 @@ import asyncio
 import logging
 import math
 from functools import partial
+from time import monotonic
 from typing import TYPE_CHECKING, Any, Callable, Dict
 
 from homeassistant.core import HomeAssistant, callback
@@ -20,7 +21,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
-from .const import CLOUD_STATES, DOMAIN, PULSE_SILENCE_TIMEOUT, SUBENTRY_TYPE_CLOUD_FORWARDING
+from .const import CLOUD_STATES, DOMAIN, PULSE_IN_USE_TIME, PULSE_SILENCE_TIMEOUT, SUBENTRY_TYPE_CLOUD_FORWARDING
 from .entity import TibberPulseEntity, pulse_device_identifiers
 from .util.status import filter_status, pulse_model, status_get
 from .obis.full_db import (
@@ -250,6 +251,7 @@ class SensorManager:
         self._broker_connected = True
         self._silent: set[str] = set()
         self._silence_timers: dict[str, Callable[[], None]] = {}
+        self._last_message: dict[str, float] = {}  # Pulse ID -> monotonic time of its last message
 
     # ----------------------------- availability ------------------------------
 
@@ -290,6 +292,7 @@ class SensorManager:
 
     def _pulse_seen(self, dev_id: str) -> None:
         """A message from this Pulse arrived: it is alive, and the silence timer starts over."""
+        self._last_message[dev_id] = monotonic()
         cancel = self._silence_timers.pop(dev_id, None)
         if cancel is not None:
             cancel()
@@ -314,6 +317,29 @@ class SensorManager:
             PULSE_SILENCE_TIMEOUT // 60,
         )
         self._refresh_availability(dev_id)
+
+    def is_sending(self, dev_id: str) -> bool:
+        """True if the Pulse has sent anything within PULSE_IN_USE_TIME."""
+        last = self._last_message.get(dev_id)
+        return last is not None and monotonic() - last < PULSE_IN_USE_TIME
+
+    @callback
+    def async_forget_pulse(self, dev_id: str) -> None:
+        """Drop everything kept for a Pulse whose device the user deleted.
+
+        Its entities are removed with the device, so the objects must go too: if the Pulse
+        comes back, its sensors are created again instead of updating removed entities.
+        """
+        cancel = self._silence_timers.pop(dev_id, None)
+        if cancel is not None:
+            cancel()
+        self._silent.discard(dev_id)
+        self._foreign_pulses.discard(dev_id)
+        self._last_message.pop(dev_id, None)
+        for unique_id in [uid for uid, ent in self._entities.items() if ent.dev_id == dev_id]:
+            del self._entities[unique_id]
+        for per_pulse in (self._meter_ids, self._device_attributes, self._mbus_types, self._obis_buffers):
+            per_pulse.pop(dev_id, None)
 
     @callback
     def async_cancel_timers(self) -> None:

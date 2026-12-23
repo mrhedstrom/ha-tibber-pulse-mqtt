@@ -65,6 +65,9 @@ CLOUD_STATES = (
 # A Pulse that sends nothing for this long is treated as gone: its sensors become unavailable
 PULSE_SILENCE_TIMEOUT = 600  # seconds
 
+# A Pulse that sent anything this recently is in use, so the user cannot delete its device
+PULSE_IN_USE_TIME = 60  # seconds
+
 DEFAULT_CLOUD_HOST = "a1zhmn1192zl1a.iot.eu-west-1.amazonaws.com"
 DEFAULT_CLOUD_PORT = 8883
 DEFAULT_CLOUD_TLS_VERSION = "tlsv1.2"

@@ -373,6 +373,18 @@ class TibberLocalHub:
         await forwarder.async_start()
         return forwarder
 
+    def pulse_is_sending(self, pulse_id: str) -> bool:
+        """True if the Pulse has sent anything within PULSE_IN_USE_TIME."""
+        return self.sensor_manager is not None and self.sensor_manager.is_sending(pulse_id)
+
+    @callback
+    def async_forget_pulse(self, pulse_id: str) -> None:
+        """Forget a Pulse whose device the user deleted, and its offer to forward it."""
+        self.dispatcher.forget_pulse(pulse_id)
+        if self.sensor_manager is not None:
+            self.sensor_manager.async_forget_pulse(pulse_id)
+        async_clear_pulse_discovered(self.hass, pulse_id)
+
     def has_forwarder(self, pulse_id: str) -> bool:
         """Return True while a Pulse is being forwarded to Tibber Cloud."""
         return pulse_id in self._forwarders

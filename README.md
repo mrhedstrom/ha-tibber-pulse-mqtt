@@ -243,6 +243,17 @@ Both are written once to the Home Assistant log, when they start and when they e
 
 If an external broker refuses the username or password, for example after you changed it on the broker, Home Assistant marks the integration as needing attention under **Settings → Devices & Services**, with a button to enter the new login. The login is tested before it is saved.
 
+### Removing a Pulse
+
+A Pulse device is never removed automatically, since a Pulse may be unplugged for a while. To remove one you no longer have, open the device under **Settings → Devices & services → Tibber Pulse MQTT**, open its menu (⋮) and choose **Delete**. This removes the device with its sensors and history from Home Assistant.
+
+The delete is refused, with the reason, while:
+
+* the Pulse has Tibber Cloud forwarding. Remove the forwarding first.
+* the Pulse has sent data within the last minute. Unplug it, or point it to another broker, and try again a minute later.
+
+If a deleted Pulse sends again, it is added again as a new device.
+
 ## Forward data to Tibber Cloud
 To keep full Tibber functionality — the Tibber app, firmware updates and Tibber cloud–based features such as load balancing for EV chargers — the Pulse must keep communicating with Tibber Cloud (AWS IoT). The integration does this for you. It connects to Tibber Cloud once per Pulse, forwards what the Pulse publishes locally, and delivers messages from Tibber Cloud (such as firmware updates and remote control) back to the Pulse. No broker bridge is needed, and it works with any MQTT broker (Mosquitto, EMQX, HiveMQ and others).
 

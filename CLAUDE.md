@@ -130,6 +130,7 @@ Convert units before entities receive values. Support Wh↔kWh, W↔kW, VArh↔k
 - Pulse ID is the primary `DeviceInfo` identifier. Meter serial from OBIS data may be exposed as a device attribute but never replaces Pulse ID.
 - The device model comes from `pulse_model()` in `util/status.py`: `hwmodel`, else `product`, else "Pulse". `Build` is the software version and `Hw` the hardware version. `Hw` is a hardware revision (such as `C` or `F`), never a model. Every entity of a Pulse describes the device with these same values.
 - Expose only the standard STATUS attributes already defined in the implementation, not every STATUS field.
+- Never remove a Pulse device automatically; a Pulse may be unplugged for a while. The user deletes it (`async_remove_config_entry_device`), which is refused with a translated reason while the Pulse has Tibber Cloud forwarding or has sent data within `PULSE_IN_USE_TIME` (one minute, much shorter than `PULSE_SILENCE_TIMEOUT`). A deleted Pulse is forgotten by the hub (`async_forget_pulse`), so it is created again as new if it sends again.
 
 ### Config flow reload
 

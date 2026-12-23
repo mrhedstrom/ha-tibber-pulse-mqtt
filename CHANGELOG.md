@@ -3,6 +3,7 @@
 ## [0.7.0] - future release
 
 ### Added
+- A Pulse you no longer have can be deleted with **Delete** on its device page. The delete is refused, with the reason, while the Pulse has Tibber Cloud forwarding or has sent data within the last minute. Pulse devices are never removed automatically. See [**Removing a Pulse**](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt#removing-a-pulse).
 - **Download diagnostics** on the integration entry and on each Pulse device gives a file with firmware, model, sensors and decoding counters. It leaves out the broker login, the Pulse ID, the Tibber Cloud thing name, Wi-Fi details and meter serial numbers. When you report a problem, a raw capture is still the most important thing to attach, since it holds the messages the Pulse actually sent; the diagnostics file is a complement to it. See [**Diagnostics**](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt#diagnostics).
 - Sensors without a standard icon, such as grid frequency, reactive power, power failures, voltage sags and swells and meter messages, now have icons of their own. The Tibber Cloud connection sensor shows its state with its icon, for example a lock when the certificate is rejected.
 - A blueprint for EV charger load balancing, which keeps the house and the car within the main fuse. See [**EV charger load balancing**](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md).
