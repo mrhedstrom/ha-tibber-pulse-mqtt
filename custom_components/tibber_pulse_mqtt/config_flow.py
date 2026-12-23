@@ -80,11 +80,11 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-# Select option lists (labels shown, values stored)
-BROKER_MODES = [
-    selector.SelectOptionDict(label="Home Assistant MQTT", value="homeassistant"),
-    selector.SelectOptionDict(label="External MQTT", value="external"),
-]
+# Broker modes (values stored); their labels are translated under selector.broker_mode
+BROKER_MODES = ["homeassistant", "external"]
+BROKER_MODE_TRANSLATION_KEY = "broker_mode"
+
+# TLS versions (labels shown, values stored); version names are not translated
 
 TLS_VERSION_OPTIONS = [
     selector.SelectOptionDict(label="TLS 1.2", value="tlsv1.2"),
@@ -127,7 +127,9 @@ def _broker_mode_selector() -> selector.SelectSelector:
     """Dropdown for broker mode."""
     return selector.SelectSelector(
         selector.SelectSelectorConfig(
-            options=BROKER_MODES, mode=selector.SelectSelectorMode.DROPDOWN
+            options=BROKER_MODES,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+            translation_key=BROKER_MODE_TRANSLATION_KEY,
         )
     )
 

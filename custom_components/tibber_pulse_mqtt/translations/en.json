@@ -783,6 +783,17 @@
     },
     "pulse_still_sending": {
       "message": "Pulse {pulse_id} has sent data within the last {seconds} seconds, so it is still in use. Delete the device only when the Pulse is gone, at least {seconds} seconds after it last sent anything."
+    },
+    "entry_from_newer_version": {
+      "message": "This entry was saved by a newer version of Tibber Pulse MQTT. Update the integration to use it."
+    }
+  },
+  "selector": {
+    "broker_mode": {
+      "options": {
+        "homeassistant": "Home Assistant MQTT",
+        "external": "External MQTT"
+      }
     }
   }
 }

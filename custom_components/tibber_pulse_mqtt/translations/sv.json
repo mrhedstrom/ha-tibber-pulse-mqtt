@@ -783,6 +783,17 @@
     },
     "pulse_still_sending": {
       "message": "Pulse {pulse_id} har skickat data under de senaste {seconds} sekunderna och används alltså fortfarande. Ta bort enheten först när Pulsen är borta, minst {seconds} sekunder efter att den senast skickade något."
+    },
+    "entry_from_newer_version": {
+      "message": "Den här posten sparades av en nyare version av Tibber Pulse MQTT. Uppdatera integrationen för att använda den."
+    }
+  },
+  "selector": {
+    "broker_mode": {
+      "options": {
+        "homeassistant": "Home Assistant MQTT",
+        "external": "Extern MQTT"
+      }
     }
   }
 }

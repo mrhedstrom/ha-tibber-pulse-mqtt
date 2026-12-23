@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
     from .coordinator import TibberPulseConfigEntry
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
 
 from .const import (
     CONF_DEBUG_LOG_COMPONENT,
@@ -38,11 +38,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-async def async_migrate_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> bool:
+async def async_migrate_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> None:
     """Bring an entry stored by an older version up to date."""
     if entry.version > 1:
         # Stored by a newer version of the integration, which this one cannot read
-        return False
+        raise ConfigEntryError(
+            translation_domain=DOMAIN,
+            translation_key="entry_from_newer_version",
+        )
 
     if entry.minor_version < 2:
         # Before 1.2 the options flow could change every setting, so options override
@@ -57,10 +60,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry
         )
         _LOGGER.debug("Migrated entry %s to version 1.2", entry.entry_id)
 
-    return True
 
-
-async def async_setup_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> None:
     from .coordinator import TibberLocalHub
 
     # Register update listener (and ensure it is removed on unload).
@@ -86,7 +87,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) 
 
     # Forward platforms (sensor, …)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
 
 
 async def _update_listener(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> None:
@@ -94,20 +94,19 @@ async def _update_listener(hass: HomeAssistant, entry: TibberPulseConfigEntry) -
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: TibberPulseConfigEntry) -> None:
     """Unload platforms and stop the hub cleanly."""
     hub = getattr(entry, "runtime_data", None)
 
-    # First unload platforms (entities detach).
-    ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    # First unload platforms (entities detach). This raises if a platform could not be
+    # unloaded: its entities are still there, so the hub keeps running for them and
+    # Home Assistant marks the unload as failed.
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
-    # Then stop the hub. If a platform could not be unloaded, its entities are still
-    # there, so the hub keeps running for them and the entry stays loaded. Home
-    # Assistant drops entry.runtime_data on unload, so a fresh setup creates a fresh hub.
-    if ok and hub:
+    # Then stop the hub. Home Assistant drops entry.runtime_data on unload, so a fresh
+    # setup creates a fresh hub.
+    if hub:
         await hub.async_stop()
-
-    return ok
 
 
 async def async_remove_config_entry_device(

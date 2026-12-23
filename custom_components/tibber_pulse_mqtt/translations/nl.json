@@ -783,6 +783,17 @@
     },
     "pulse_still_sending": {
       "message": "Pulse {pulse_id} heeft in de afgelopen {seconds} seconden gegevens verzonden en is dus nog in gebruik. Verwijder het apparaat pas als de Pulse weg is, minstens {seconds} seconden nadat hij voor het laatst iets heeft verzonden."
+    },
+    "entry_from_newer_version": {
+      "message": "Deze vermelding is opgeslagen door een nieuwere versie van Tibber Pulse MQTT. Werk de integratie bij om deze te gebruiken."
+    }
+  },
+  "selector": {
+    "broker_mode": {
+      "options": {
+        "homeassistant": "Home Assistant MQTT",
+        "external": "Externe MQTT"
+      }
     }
   }
 }

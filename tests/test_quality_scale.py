@@ -78,6 +78,19 @@ def test_entry_functions_use_the_typed_entry(module_name: str, function_name: st
     assert _annotation(function, position) == TYPED_ENTRY
 
 
+@pytest.mark.parametrize("function_name", ["async_setup_entry", "async_unload_entry", "async_migrate_entry"])
+def test_entry_functions_return_none_and_raise_on_failure(function_name: str) -> None:
+    """Home Assistant no longer wants a boolean from these; a failure is raised instead."""
+    function = next(
+        item
+        for item in _module("__init__").body
+        if isinstance(item, ast.AsyncFunctionDef) and item.name == function_name
+    )
+    assert isinstance(function.returns, ast.Constant) and function.returns.value is None
+    returns = [node for node in ast.walk(function) if isinstance(node, ast.Return)]
+    assert all(node.value is None for node in returns), "return without a value"
+
+
 def test_the_options_flow_factory_uses_the_typed_entry() -> None:
     config_flow = _module("config_flow")
     factories = [
