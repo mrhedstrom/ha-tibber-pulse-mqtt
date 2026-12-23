@@ -126,17 +126,17 @@ rules:
   dynamic-devices: done
   entity-category: done
   entity-device-class:
-    status: todo
+    status: done
     comment: >-
-      Every OBIS code whose unit has a device class gets it, except reactive power and energy,
-      which get theirs together with being disabled by default. Home Assistant reads VAr and VArh
-      as var and varh, so the reactive device classes accept them. tests/test_quality_scale.py
-      checks the units and state classes.
+      Every OBIS code whose unit has a device class gets it, reactive power and energy included.
+      Home Assistant reads VAr and VArh as var and varh, so the reactive device classes accept
+      them. tests/test_quality_scale.py checks the units and state classes.
   entity-disabled-by-default:
-    status: todo
+    status: done
     comment: >-
-      sensor.py supports entity_registry_enabled_default from the OBIS metadata, but no entity is
-      disabled by default yet. Candidates are the reactive power and energy sensors.
+      The reactive power and energy sensors, which few users need, are disabled by default through
+      entity_registry_enabled_default in obis/full_db.py. Sensors that are already registered keep
+      their state. tests/test_quality_scale.py checks that only these are disabled.
   entity-translations:
     status: done
     comment: >-

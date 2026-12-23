@@ -93,9 +93,9 @@ def test_the_options_flow_factory_uses_the_typed_entry() -> None:
 
 # ------------------------------ entity device class ------------------------------
 
-# Codes whose unit Home Assistant has a device class for, but which have none yet: the reactive
-# device classes are added together with disabling these sensors by default.
-WITHOUT_DEVICE_CLASS_YET = {
+# Reactive power and energy: disabled by default, and shown with outline icons so that they do
+# not look like active power and energy, which have the same device class icons
+REACTIVE_CODES = {
     "1-0:3.8.0", "1-0:4.8.0",
     "1-0:3.7.0", "1-0:4.7.0", "1-0:23.7.0", "1-0:24.7.0",
     "1-0:43.7.0", "1-0:44.7.0", "1-0:63.7.0", "1-0:64.7.0",
@@ -133,8 +133,22 @@ def test_device_classes_accept_the_unit_and_state_class(obis_code: str) -> None:
 )
 def test_a_unit_with_a_device_class_gets_one(obis_code: str) -> None:
     """Quality scale rule entity-device-class."""
-    has_device_class = obis_meta[obis_code].get("device_class") is not None
-    assert has_device_class != (obis_code in WITHOUT_DEVICE_CLASS_YET)
+    assert obis_meta[obis_code].get("device_class") is not None
+
+
+def test_only_the_reactive_sensors_are_disabled_by_default() -> None:
+    """Quality scale rule entity-disabled-by-default: the values few users need start disabled."""
+    disabled = {code for code, meta in obis_meta.items() if meta.get("entity_registry_enabled_default") is False}
+    assert disabled == REACTIVE_CODES
+
+
+def test_only_the_reactive_sensors_replace_the_icon_of_their_device_class() -> None:
+    """A sensor with a device class keeps its icon; reactive ones get outline icons instead."""
+    with_icon = {key for key in _icons()["entity"]["sensor"]}
+    with_device_class = {
+        code.replace(":", "_").replace(".", "_") for code, meta in obis_meta.items() if meta.get("device_class")
+    }
+    assert with_icon & with_device_class == {code.replace(":", "_").replace(".", "_") for code in REACTIVE_CODES}
 
 
 # ------------------------------- icon translations -------------------------------

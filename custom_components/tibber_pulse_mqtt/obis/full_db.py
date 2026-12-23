@@ -24,19 +24,20 @@ obis_meta = {
     "1-0:61.7.0": {"unit": "W", "device_class": SensorDeviceClass.POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
     "1-0:62.7.0": {"unit": "W", "device_class": SensorDeviceClass.POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
     
-    # Total reactive energi (kVArh) – kumulativa
-    "1-0:3.8.0": {"unit": "VArh", "state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0},
-    "1-0:4.8.0": {"unit": "VArh", "state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0},
+    # Total reactive energy (kVArh), cumulative. Reactive values matter to few users, so their
+    # sensors are disabled by default; this only affects sensors registered from now on.
+    "1-0:3.8.0": {"unit": "VArh", "device_class": SensorDeviceClass.REACTIVE_ENERGY, "state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_registry_enabled_default": False},
+    "1-0:4.8.0": {"unit": "VArh", "device_class": SensorDeviceClass.REACTIVE_ENERGY, "state_class": SensorStateClass.TOTAL_INCREASING, "display_precision": 0, "entity_registry_enabled_default": False},
 
     # Reactive power (kVAr)
-    "1-0:3.7.0": {"unit": "VAr", "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
-    "1-0:4.7.0": {"unit": "VAr", "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
-    "1-0:23.7.0": {"unit": "VAr", "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
-    "1-0:24.7.0": {"unit": "VAr", "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
-    "1-0:43.7.0": {"unit": "VAr", "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
-    "1-0:44.7.0": {"unit": "VAr", "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
-    "1-0:63.7.0": {"unit": "VAr", "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
-    "1-0:64.7.0": {"unit": "VAr", "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0},
+    "1-0:3.7.0": {"unit": "VAr", "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0, "entity_registry_enabled_default": False},
+    "1-0:4.7.0": {"unit": "VAr", "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0, "entity_registry_enabled_default": False},
+    "1-0:23.7.0": {"unit": "VAr", "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0, "entity_registry_enabled_default": False},
+    "1-0:24.7.0": {"unit": "VAr", "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0, "entity_registry_enabled_default": False},
+    "1-0:43.7.0": {"unit": "VAr", "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0, "entity_registry_enabled_default": False},
+    "1-0:44.7.0": {"unit": "VAr", "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0, "entity_registry_enabled_default": False},
+    "1-0:63.7.0": {"unit": "VAr", "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0, "entity_registry_enabled_default": False},
+    "1-0:64.7.0": {"unit": "VAr", "device_class": SensorDeviceClass.REACTIVE_POWER, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 0, "entity_registry_enabled_default": False},
 
     # Voltage (V)
     "1-0:32.7.0": {"unit": "V", "device_class": SensorDeviceClass.VOLTAGE, "state_class": SensorStateClass.MEASUREMENT, "display_precision": 1},
