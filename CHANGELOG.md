@@ -17,6 +17,7 @@
 - The integration now meets the requirements of the Home Assistant integration quality scale **Silver**, including automated tests for every module. Home Assistant does not verify the level for custom integrations.
 - Errors from the Tibber Cloud forwarding switch and from Repairs dialogs are now shown in your language.
 - The Pulse device now shows the hardware revision of the Pulse as its hardware version. When you add Tibber Cloud forwarding, a Pulse HAN is listed as "Pulse" instead of by its hardware revision, such as "F".
+- Reactive power and energy are now reactive power and reactive energy sensors in Home Assistant, so they can be shown in other units, such as kvar. They are disabled by default for new installations, since few users need them; enable them on the device page if you do. Sensors you already have stay as they are, and their statistics continue.
 - Grid frequency is now a frequency sensor in Home Assistant, so it can be shown in other units, such as kHz.
 - A sensor for an OBIS code that the integration does not know yet is now named after the code, for example "OBIS 1-0:99.99.0", instead of showing only the device name.
 - The integration no longer needs the protobuf package. It reads the Pulse message envelope itself, so a protobuf version that does not match can no longer stop it from starting.

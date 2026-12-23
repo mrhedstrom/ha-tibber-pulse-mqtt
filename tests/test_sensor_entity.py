@@ -5,7 +5,7 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
-from homeassistant.components.sensor import SensorStateClass
+from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
 from custom_components.tibber_pulse_mqtt import sensor as sensor_module
 from custom_components.tibber_pulse_mqtt.sensor import SensorManager, TibberSensor
@@ -183,3 +183,23 @@ def test_an_unknown_obis_code_is_named_by_the_code():
     sensor = make("1-0:99.99.9")
     assert sensor._attr_translation_key == sensor_module.UNKNOWN_OBIS_TRANSLATION_KEY
     assert sensor._attr_translation_placeholders == {"obis": "1-0:99.99.9"}
+
+
+@pytest.mark.parametrize(
+    ("obis", "device_class", "unit"),
+    [
+        ("1-0:3.7.0", SensorDeviceClass.REACTIVE_POWER, "VAr"),
+        ("1-0:3.8.0", SensorDeviceClass.REACTIVE_ENERGY, "VArh"),
+    ],
+)
+def test_reactive_sensors_have_a_device_class_and_start_disabled(obis, device_class, unit):
+    """Home Assistant reads VAr and VArh as var and varh, which these device classes accept."""
+    sensor = make(obis)
+    assert sensor._attr_device_class == device_class
+    assert sensor._attr_native_unit_of_measurement == unit
+    assert sensor._attr_entity_registry_enabled_default is False
+
+
+def test_active_power_stays_enabled_by_default():
+    assert getattr(make("1-0:1.7.0"), "_attr_entity_registry_enabled_default", True) is True
+
