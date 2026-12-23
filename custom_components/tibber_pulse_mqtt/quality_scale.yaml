@@ -104,18 +104,12 @@ rules:
     comment: >-
       There is no discovery, and the integration connects to an MQTT broker, not to the address
       of a device that can change.
-  docs-data-update:
-    status: todo
-    comment: The README does not yet explain how and when data is updated (push over MQTT).
+  docs-data-update: done
   docs-examples: done
-  docs-known-limitations:
-    status: todo
-    comment: The README has no list of known limitations yet.
+  docs-known-limitations: done
   docs-supported-devices: done
   docs-supported-functions: done
-  docs-troubleshooting:
-    status: todo
-    comment: The README has troubleshooting for Tibber Cloud forwarding only.
+  docs-troubleshooting: done
   docs-use-cases: done
   dynamic-devices: done
   entity-category: done

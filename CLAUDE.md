@@ -60,7 +60,7 @@ All paths below are under `custom_components/tibber_pulse_mqtt/`:
   - `config_flow.py` – also holds the forwarding subentry flow (`CloudForwardingSubentryFlow`)
   - `ca/verisign_class3_g5.pem` – bundled root CA of the Tibber endpoint
 - `docs/legacy-mosquitto-bridge.md` – the old broker bridge, kept as reference only
-- `docs/use-cases.md`, `docs/supported-devices.md`, `docs/supported-functions.md` – user documentation required by the quality scale
+- `docs/use-cases.md`, `docs/supported-devices.md`, `docs/supported-functions.md`, `docs/data-update.md`, `docs/known-limitations.md`, `docs/troubleshooting.md` – user documentation required by the quality scale
 
 All devices periodically send a STATUS message (plain JSON). Data message formats vary by Tibber device, meter manufacturer and firmware. Before adding functionality, check whether an existing parser, dispatcher or entity flow can be extended.
 
@@ -175,7 +175,7 @@ When implementing or modifying code, use information sources in this order:
 
 README.md primarily contains installation and user documentation and should not be treated as an implementation specification.
 
-Keep the user documentation up to date in the same change as the code: the README for setup, options and procedures, `docs/supported-functions.md` when entities, sensors, units or other functions change, `docs/supported-devices.md` when a raw capture is added, and `docs/use-cases.md` when a new use becomes possible. Keep the README short and put details in `docs/`.
+Keep the user documentation up to date in the same change as the code: the README for setup, options and procedures, `docs/supported-functions.md` when entities, sensors, units or other functions change, `docs/supported-devices.md` when a raw capture is added, `docs/use-cases.md` when a new use becomes possible, `docs/data-update.md` when timing, availability or forwarding behavior changes, `docs/known-limitations.md` when a limitation is added or removed, and `docs/troubleshooting.md` when a new error, Repairs issue or user-facing failure is added. Keep the README short and put details in `docs/`.
 
 ## Workflow
 

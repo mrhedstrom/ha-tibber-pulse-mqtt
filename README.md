@@ -14,6 +14,9 @@ More documentation:
 - [Use cases](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/use-cases.md): what you can use the integration for
 - [Supported devices](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-devices.md): tested Pulse variants and meters, and how to get yours supported
 - [Supported functions](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md): all sensors and other entities
+- [How data is updated](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/data-update.md): when sensors change and when they become unavailable
+- [Known limitations](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/known-limitations.md)
+- [Troubleshooting](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/troubleshooting.md): what to check when something does not work, and how to report a problem
 
 ## Features
 - Works with Home Assistant MQTT (built-in) or **external broker**
@@ -244,7 +247,7 @@ The Pulse pushes its readings over MQTT, so nothing is polled. A sensor shows **
 * the connection to the MQTT broker is lost (the Home Assistant MQTT integration for Home Assistant MQTT, or the connection to the external broker). Sensors are available again when the connection is back and the Pulse sends again.
 * a Pulse has sent nothing for 10 minutes. Its sensors become available again with its next message.
 
-Both are written once to the Home Assistant log, when they start and when they end.
+Both are written once to the Home Assistant log, when they start and when they end. See [How data is updated](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/data-update.md) for how often sensors change.
 
 If an external broker refuses the username or password, for example after you changed it on the broker, Home Assistant marks the integration as needing attention under **Settings → Devices & Services**, with a button to enter the new login. The login is tested before it is saved.
 
@@ -326,6 +329,8 @@ The new certificate is tested before it replaces the old one, so a mistake never
 Delete the forwarding for the Pulse on the integration page. The Pulse keeps working locally in Home Assistant, but the Tibber app and firmware updates stop until you add forwarding again.
 
 ### Troubleshooting
+For problems that are not about the forwarding, see [Troubleshooting](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/troubleshooting.md).
+
 | Symptom | Likely cause and fix |
 |---|---|
 | State `auth_failed`, or the test fails with a rejected certificate | Tibber Cloud rejected the certificate. Check that `certificate` and `private_key` come from this Pulse, and that the topics belong to it. |
