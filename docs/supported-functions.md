@@ -14,56 +14,59 @@ The device is identified by the Pulse ID from the Pulse STATUS message. Its mode
 
 Values are converted to the units below before they reach Home Assistant, so a meter that reports Wh still gives a sensor in kWh. Energy sensors have the state class *total increasing* and work in the Energy dashboard. Power, voltage, current and frequency have the state class *measurement*. All of them get long-term statistics.
 
+**Tested with** names the Pulse types whose [tested captures](supported-devices.md#tested-devices) contain the value. A meter of another type may send it as well; whether it does depends on the meter.
+
 ### Energy
 
-| Sensor | OBIS | Unit |
-| --- | --- | --- |
-| Total energy import | 1-0:1.8.0 | kWh |
-| Energy import (T1), Energy import (T2) | 1-0:1.8.1, 1-0:1.8.2 | kWh |
-| Total energy export | 1-0:2.8.0 | kWh |
-| Energy export (T1), Energy export (T2) | 1-0:2.8.1, 1-0:2.8.2 | kWh |
-
-T1 and T2 are the tariffs of meters that count low and high tariff separately, such as Dutch DSMR meters.
+| Sensor | OBIS | Unit | Description | Tested with |
+| --- | --- | --- | --- | --- |
+| Total energy import | 1-0:1.8.0 | kWh | Energy drawn from the grid, as counted by the meter. | P1, HAN, KM |
+| Total energy export | 1-0:2.8.0 | kWh | Energy delivered to the grid, for example from solar panels. | P1, HAN, KM |
+| Energy import (T1), Energy import (T2) | 1-0:1.8.1, 1-0:1.8.2 | kWh | Energy drawn from the grid per tariff, for meters that count the tariffs separately. | P1 (Netherlands) |
+| Energy export (T1), Energy export (T2) | 1-0:2.8.1, 1-0:2.8.2 | kWh | Energy delivered to the grid per tariff. | P1 (Netherlands) |
 
 ### Power, voltage, current and frequency
 
-| Sensor | OBIS | Unit |
-| --- | --- | --- |
-| Active power (total) | 1-0:1.7.0 | kW |
-| Active power out (total) | 1-0:2.7.0 | kW |
-| Active power L1, L2, L3 | 1-0:21.7.0, 1-0:41.7.0, 1-0:61.7.0 | kW |
-| Active power out L1, L2, L3 | 1-0:22.7.0, 1-0:42.7.0, 1-0:62.7.0 | kW |
-| Voltage L1, L2, L3 | 1-0:32.7.0, 1-0:52.7.0, 1-0:72.7.0 | V |
-| Current L1, L2, L3 | 1-0:31.7.0, 1-0:51.7.0, 1-0:71.7.0 | A |
-| Grid frequency | 1-0:14.7.0 | Hz |
+| Sensor | OBIS | Unit | Description | Tested with |
+| --- | --- | --- | --- | --- |
+| Active power (total) | 1-0:1.7.0 | kW | Power drawn from the grid right now. | P1, HAN, KM |
+| Active power out (total) | 1-0:2.7.0 | kW | Power delivered to the grid right now. | P1, HAN, KM |
+| Active power L1, L2, L3 | 1-0:21.7.0, 1-0:41.7.0, 1-0:61.7.0 | kW | Power drawn per phase. | P1, HAN, KM |
+| Active power out L1, L2, L3 | 1-0:22.7.0, 1-0:42.7.0, 1-0:62.7.0 | kW | Power delivered per phase. | P1, HAN, KM |
+| Voltage L1, L2, L3 | 1-0:32.7.0, 1-0:52.7.0, 1-0:72.7.0 | V | Voltage per phase. | P1, HAN, KM |
+| Current L1, L2, L3 | 1-0:31.7.0, 1-0:51.7.0, 1-0:71.7.0 | A | Current per phase. | P1, HAN, KM |
+| Grid frequency | 1-0:14.7.0 | Hz | Frequency of the grid. | Not in a tested capture yet |
+
+A single-phase meter only sends the values of its phase. The phase sensors in the table were seen with three-phase meters.
 
 ### Reactive power and energy
 
 These sensors are created but **disabled by default**, since few users need them. Enable them on the device page if you want them. A sensor you have already enabled stays enabled.
 
-| Sensor | OBIS | Unit |
-| --- | --- | --- |
-| Reactive energy import, Reactive energy export | 1-0:3.8.0, 1-0:4.8.0 | kvarh |
-| Reactive power (in), Reactive power (out) | 1-0:3.7.0, 1-0:4.7.0 | kvar |
-| Reactive power L1, L2, L3 (in) | 1-0:23.7.0, 1-0:43.7.0, 1-0:63.7.0 | kvar |
-| Reactive power L1, L2, L3 (out) | 1-0:24.7.0, 1-0:44.7.0, 1-0:64.7.0 | kvar |
+| Sensor | OBIS | Unit | Description | Tested with |
+| --- | --- | --- | --- | --- |
+| Reactive energy import, Reactive energy export | 1-0:3.8.0, 1-0:4.8.0 | kvarh | Reactive energy in each direction, as counted by the meter. | P1, HAN, KM |
+| Reactive power (in), Reactive power (out) | 1-0:3.7.0, 1-0:4.7.0 | kvar | Reactive power in each direction right now. | P1, HAN, KM |
+| Reactive power L1, L2, L3 (in) | 1-0:23.7.0, 1-0:43.7.0, 1-0:63.7.0 | kvar | Reactive power per phase, in. | P1, HAN, KM |
+| Reactive power L1, L2, L3 (out) | 1-0:24.7.0, 1-0:44.7.0, 1-0:64.7.0 | kvar | Reactive power per phase, out. | P1, HAN, KM |
 
 ### Power quality and meter messages
 
-Mostly sent by DSMR meters, such as the Dutch ones. The power failure and voltage counters are diagnostic sensors; the meter counts them since it was installed.
+The power failure and voltage counters are diagnostic sensors; the meter counts them since it was installed.
 
-| Sensor | OBIS |
-| --- | --- |
-| Long power failures, Short power failures | 0-0:96.7.9, 0-0:96.7.21 |
-| Voltage sags L1, L2, L3 | 1-0:32.32.0, 1-0:52.32.0, 1-0:72.32.0 |
-| Voltage swells L1, L2, L3 | 1-0:32.36.0, 1-0:52.36.0, 1-0:72.36.0 |
-| Power failure log (the number of logged long power failures; the failures themselves are in the `events` attribute) | 1-0:99.97.0 |
-| Current tariff | 0-0:96.14.0 |
-| Message, Message code | 0-0:96.13.0, 0-0:96.13.1 |
+| Sensor | OBIS | Description | Tested with |
+| --- | --- | --- | --- |
+| Long power failures, Short power failures | 0-0:96.7.9, 0-0:96.7.21 | Number of power failures the meter has counted. | P1 (Netherlands) |
+| Voltage sags L1 | 1-0:32.32.0 | Number of times the voltage on L1 dropped below the meter's limit. | P1 (Netherlands) |
+| Voltage swells L1 | 1-0:32.36.0 | Number of times the voltage on L1 rose above the meter's limit. | P1 (Netherlands) |
+| Voltage sags L2, L3, Voltage swells L2, L3 | 1-0:52.32.0, 1-0:72.32.0, 1-0:52.36.0, 1-0:72.36.0 | The same for L2 and L3. | Not in a tested capture yet |
+| Power failure log | 1-0:99.97.0 | Number of long power failures in the meter's log. The failures themselves, with time and duration, are in the `events` attribute. | P1 (Netherlands) |
+| Current tariff | 0-0:96.14.0 | The tariff the meter counts in right now, such as 1 or 2. | P1 (Netherlands) |
+| Message, Message code | 0-0:96.13.0, 0-0:96.13.1 | A text or code message the meter shows. | Not in a tested capture yet |
 
 ### Gas, water and heat meters (M-Bus)
 
-Some meters pass on readings from other meters connected to them over M-Bus, such as a gas or water meter. Such a reading becomes a sensor named after the kind of meter, for example **Total gas** or **Total water**, or **Meter reading (channel 1)** when the kind is not known.
+Some meters pass on readings from other meters connected to them over M-Bus, such as a gas or water meter. Such a reading becomes a sensor named after the kind of meter, for example **Total gas** or **Total water**, or **Meter reading (channel 1)** when the kind is not known. It gets the unit the meter sends, and a device class such as gas, water or energy when that unit fits it. No tested capture contains an M-Bus reading yet.
 
 ### Other OBIS codes
 

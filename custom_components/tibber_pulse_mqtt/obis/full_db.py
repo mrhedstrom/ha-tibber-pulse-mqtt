@@ -117,7 +117,7 @@ MBUS_FALLBACK_ATTRIBUTE_KEY = "mbus"
 # "key" names the translation and the identifier attribute; "device_class" is only applied
 # when the unit of the telegram is valid for it.
 mbus_device_types = {
-    1: {"key": "oil"},
+    1: {"key": "oil", "device_class": SensorDeviceClass.VOLUME},
     2: {"key": "electricity", "device_class": SensorDeviceClass.ENERGY},
     3: {"key": "gas", "device_class": SensorDeviceClass.GAS},
     4: {"key": "heat", "device_class": SensorDeviceClass.ENERGY},            # 0x04 outlet
@@ -125,7 +125,7 @@ mbus_device_types = {
     6: {"key": "hot_water", "device_class": SensorDeviceClass.WATER},
     7: {"key": "water", "device_class": SensorDeviceClass.WATER},
     8: {"key": "heat_cost_allocator"},
-    9: {"key": "compressed_air"},
+    9: {"key": "compressed_air", "device_class": SensorDeviceClass.VOLUME},
     10: {"key": "cooling", "device_class": SensorDeviceClass.ENERGY},        # 0x0A outlet
     11: {"key": "cooling", "device_class": SensorDeviceClass.ENERGY},        # 0x0B inlet
     12: {"key": "heat", "device_class": SensorDeviceClass.ENERGY},           # 0x0C inlet

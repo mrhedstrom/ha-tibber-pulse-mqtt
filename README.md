@@ -17,6 +17,7 @@ More documentation:
 - [How data is updated](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/data-update.md): when sensors change and when they become unavailable
 - [Known limitations](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/known-limitations.md)
 - [Troubleshooting](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/troubleshooting.md): what to check when something does not work, and how to report a problem
+- [Automation examples](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/automation-examples.md): notifications and load control based on the Pulse sensors
 
 ## Features
 - Works with Home Assistant MQTT (built-in) or **external broker**
@@ -433,6 +434,9 @@ The blueprint **EV charger load balancing** uses the phase currents of your Puls
 [![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmrhedstrom%2Fha-tibber-pulse-mqtt%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ftibber_pulse_mqtt%2Fev_charger_load_balancing.yaml)
 
 See [EV charger load balancing](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md) for what you need, how it works and its settings.
+
+### More examples
+[Automation examples](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/automation-examples.md) has automations to copy: a notification when the power on one phase or the voltage is outside your limits, a load that is turned off while the total power is high, and a notification when Tibber Cloud forwarding has a problem.
 
 ## Multiple devices
 Each Pulse unit becomes a distinct Device in HA.  

@@ -40,7 +40,6 @@ class RecordingSensorManager:
         self.reading_updates = []
         self.units = {}
         self.buffers = {}
-        self.meter_ids = {}
         self.mbus_types = {}
 
     def set_mbus_device_types(self, device_id, types):
@@ -48,9 +47,6 @@ class RecordingSensorManager:
 
     def update_status_for_device(self, device_id, status):
         self.status[device_id] = status
-
-    def update_meter_id_for_device(self, device_id, meter_id):
-        self.meter_ids[device_id] = meter_id
 
     def set_obis_units(self, units):
         self.units.update(units)
@@ -277,12 +273,11 @@ def test_apply_obis_schedules_all_sensor_manager_calls_thread_safely():
     worker.start()
     worker.join()
 
-    assert len(loop.callbacks) == 4
+    assert len(loop.callbacks) == 3
     assert set(loop.scheduling_threads) == {worker.ident}
     for callback, args in loop.callbacks:
         callback(*args)
 
-    assert sensor_manager.meter_ids == {"pulse-id": "meter-serial"}
     assert sensor_manager.units == {"1-0:1.8.0": "kWh"}
     assert {code for _device, code, _value in sensor_manager.reading_updates} == {
         "0-0:96.1.1", "1-0:1.8.0"

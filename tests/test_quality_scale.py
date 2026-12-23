@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 
 from custom_components.tibber_pulse_mqtt.coordinator import TibberLocalHub, TibberPulseConfigEntry
-from custom_components.tibber_pulse_mqtt.obis.full_db import obis_meta
+from custom_components.tibber_pulse_mqtt.obis.full_db import mbus_device_types, obis_meta
 
 COMPONENT = Path(__file__).parent.parent / "custom_components" / "tibber_pulse_mqtt"
 TYPED_ENTRY = "TibberPulseConfigEntry"
@@ -136,6 +136,21 @@ def test_a_unit_with_a_device_class_gets_one(obis_code: str) -> None:
     assert obis_meta[obis_code].get("device_class") is not None
 
 
+# M-Bus sub-meters whose readings are not a single kind of quantity: steam is sent as
+# mass or as energy, and a heat cost allocator counts units without a physical unit
+MBUS_TYPES_WITHOUT_DEVICE_CLASS = {"steam", "heat_cost_allocator"}
+
+
+@pytest.mark.parametrize("device_type", sorted(mbus_device_types))
+def test_every_mbus_reading_gets_a_device_class_that_accepts_its_state_class(device_type: int) -> None:
+    """Quality scale rule entity-device-class, for readings of gas, water and heat meters."""
+    info = mbus_device_types[device_type]
+    if info["key"] in MBUS_TYPES_WITHOUT_DEVICE_CLASS:
+        assert "device_class" not in info
+        return
+    assert obis_meta["0-0:24.2.1"]["state_class"] in DEVICE_CLASS_STATE_CLASSES[info["device_class"]]
+
+
 def test_only_the_reactive_sensors_are_disabled_by_default() -> None:
     """Quality scale rule entity-disabled-by-default: the values few users need start disabled."""
     disabled = {code for code, meta in obis_meta.items() if meta.get("entity_registry_enabled_default") is False}
@@ -170,6 +185,30 @@ def test_icons_belong_to_translated_entities_and_states() -> None:
             assert states <= known, f"{platform}.{key}: unknown states {states - known}"
 
 
+# M-Bus readings that keep their own icon although they have a device class: the volume icon
+# does not show what an oil or compressed air meter measures
+MBUS_KEYS_WITH_OWN_ICON = {"oil", "compressed_air"}
+
+
+def _key(obis_code: str) -> str:
+    return obis_code.replace(":", "_").replace(".", "_")
+
+
+def test_every_sensor_without_a_device_class_has_an_icon() -> None:
+    """Quality scale rule icon-translations: an entity without a device class gets its icon here.
+
+    A sensor for an unknown OBIS code (unknown_obis) has no device class either.
+    """
+    names = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))["entity"]["sensor"]
+    with_device_class = {_key(code) for code, meta in obis_meta.items() if meta.get("device_class")}
+    with_device_class |= {
+        f"{_key('0-0:24.2.1')}_{info['key']}"
+        for info in mbus_device_types.values()
+        if info.get("device_class") and info["key"] not in MBUS_KEYS_WITH_OWN_ICON
+    }
+    assert set(names) - with_device_class - set(_icons()["entity"]["sensor"]) == set()
+
+
 def test_every_state_of_the_connection_sensor_has_an_icon() -> None:
     from custom_components.tibber_pulse_mqtt.const import CLOUD_STATES
 
@@ -186,6 +225,31 @@ def test_no_entity_sets_its_icon_in_code() -> None:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "icon":
                 found.append(f"{path.name}:{node.lineno}")
     assert found == []
+
+
+# --------------------------------- repair issues ---------------------------------
+
+
+def _created_issues() -> list[tuple[str, int, ast.Call]]:
+    found = []
+    for path in sorted(COMPONENT.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", None) == "async_create_issue":
+                found.append((path.relative_to(COMPONENT).as_posix(), node.lineno, node))
+    return found
+
+
+def test_the_created_issues_are_found() -> None:
+    """The check below must not pass by finding nothing."""
+    assert len(_created_issues()) >= 5
+
+
+@pytest.mark.parametrize(
+    "call", [call for _, _, call in _created_issues()], ids=[f"{f}:{n}" for f, n, _ in _created_issues()]
+)
+def test_every_issue_belongs_to_its_entry(call: ast.Call) -> None:
+    """Quality scale rule repair-issues: an issue is hidden with a disabled entry and removed with it."""
+    assert _keyword(call, "config_entry_id") is not None
 
 
 # ---------------------------- translated exceptions ----------------------------

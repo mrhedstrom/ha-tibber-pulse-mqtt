@@ -7,8 +7,10 @@ from types import SimpleNamespace
 import pytest
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
+from custom_components.tibber_pulse_mqtt import entity as entity_module
 from custom_components.tibber_pulse_mqtt import sensor as sensor_module
 from custom_components.tibber_pulse_mqtt.sensor import SensorManager, TibberSensor
+from tests.cloud_helpers import FakeDeviceRegistry
 
 DEV = "aabbccddeeff"
 
@@ -26,12 +28,12 @@ def test_metadata_can_leave_an_entity_disabled_by_default():
     assert make(meta={"entity_registry_enabled_default": False})._attr_entity_registry_enabled_default is False
 
 
-def test_device_info_names_the_pulse_and_exposes_the_meter_serial():
-    sensor = make(status={"hwmodel": "Pulse P1", "Build": "1.2.3", "Hw": "C"}, meter_id="12345")
+def test_device_info_names_the_pulse_without_a_connection():
+    sensor = make(status={"hwmodel": "Pulse P1", "Build": "1.2.3", "Hw": "C"})
     info = sensor.device_info
     assert info["model"] == "Pulse P1" and info["sw_version"] == "1.2.3" and info["hw_version"] == "C"
     assert info["name"] == f"Tibber Pulse P1 ({DEV})"
-    assert info["connections"] == {("meter_serial", "12345")}
+    assert "connections" not in info, "the meter serial is a sensor attribute, not a connection"
 
 
 def test_device_info_falls_back_to_a_generic_pulse_without_a_status():
@@ -39,25 +41,24 @@ def test_device_info_falls_back_to_a_generic_pulse_without_a_status():
     assert info["model"] == "Pulse" and "connections" not in info
 
 
-def test_status_and_meter_id_can_be_set_later():
+def test_the_meter_serial_an_earlier_version_stored_as_a_connection_is_removed(monkeypatch):
+    mac = ("mac", "aa:bb:cc:dd:ee:ff")
+    registry = FakeDeviceRegistry([
+        SimpleNamespace(id="old", connections={("meter_serial", "12345"), mac}),
+        SimpleNamespace(id="clean", connections={mac}),
+        SimpleNamespace(id="none", connections=set()),
+    ]).patch(monkeypatch, entity_module)
+
+    entity_module.async_remove_meter_serial_connections(None, SimpleNamespace(entry_id="entry"))
+
+    assert registry.updates == [("old", {"new_connections": {mac}})], "other connections are kept"
+
+
+def test_status_can_be_set_later():
     sensor = make()
     sensor.set_status({"hwmodel": "Pulse KM"})
     sensor.set_status({})
     assert sensor._status == {}
-    sensor.set_meter_id("999")
-    assert sensor.device_info["connections"] == {("meter_serial", "999")}
-
-
-def test_a_new_meter_id_reaches_the_entities_of_that_pulse_only():
-    manager = SensorManager.__new__(SensorManager)
-    manager._meter_ids = {}
-    mine, other = make(), TibberSensor("other", "ffffffffffff", "1-0:1.8.0", None, {})
-    manager._entities = {"a": mine, "b": other}
-
-    manager.update_meter_id_for_device(DEV, "555")
-    manager.update_meter_id_for_device(DEV, "555")
-
-    assert mine._meter_id == "555" and other._meter_id is None
 
 
 def test_total_increasing_is_detected_from_the_class_or_the_metadata():

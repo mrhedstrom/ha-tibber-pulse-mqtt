@@ -61,7 +61,6 @@ class TibberDispatcher:
         # Set by the hub; called on the event loop the first time a Pulse sends STATUS.
         self.on_pulse_discovered: Optional[Callable[[str, str], None]] = None
         self._pending_by_topic: Dict[str, list] = {}
-        self._meter_id: Dict[str, str] = {}
 
         # RawCaptureManager
         self._capture_manager = RawCaptureManager(
@@ -466,14 +465,6 @@ class TibberDispatcher:
         if pulse_id not in self._devices:
             self._devices[pulse_id] = {"status": {}, "sensors": {}, "has_status": False}
         status = self._devices[pulse_id].get("status")
-
-        meter = obis.get("0-0:96.1.1")
-        if meter:
-            meter_s = str(meter).strip()
-            self._meter_id[pulse_id] = meter_s
-            sm = self._get_sensor_manager() if self._sensor_manager_ready() else None
-            if sm and hasattr(sm, "update_meter_id_for_device"):
-                call_sm_threadsafe(self.hass, sm.update_meter_id_for_device, pulse_id, meter_s)
 
         sm = self._get_sensor_manager() if self._sensor_manager_ready() else None
         if sm and hasattr(sm, "set_obis_units"):

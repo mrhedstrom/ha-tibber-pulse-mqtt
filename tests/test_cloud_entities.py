@@ -9,6 +9,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
 
 from custom_components.tibber_pulse_mqtt import cloud_entity
+from custom_components.tibber_pulse_mqtt import entity as entity_module
 from custom_components.tibber_pulse_mqtt import sensor as sensor_platform
 from custom_components.tibber_pulse_mqtt import switch as switch_platform
 from custom_components.tibber_pulse_mqtt.const import (
@@ -18,7 +19,7 @@ from custom_components.tibber_pulse_mqtt.const import (
 )
 from custom_components.tibber_pulse_mqtt.sensor import TibberCloudConnectionSensor
 from custom_components.tibber_pulse_mqtt.switch import TibberCloudForwardingSwitch
-from tests.cloud_helpers import PULSE_ID, TOPIC, run
+from tests.cloud_helpers import PULSE_ID, TOPIC, FakeDeviceRegistry, run
 
 SUBENTRY = SimpleNamespace(subentry_id="sub1", data={"pulse_id": PULSE_ID, "local_topic": TOPIC})
 
@@ -218,6 +219,7 @@ def registered(domain, unique_id, config_subentry_id=None):
 
 @pytest.fixture
 def entity_registry(monkeypatch):
+    FakeDeviceRegistry().patch(monkeypatch, entity_module)
     fake = FakeEntityRegistry()
     monkeypatch.setattr(cloud_entity.er, "async_get", lambda hass: fake)
     monkeypatch.setattr(

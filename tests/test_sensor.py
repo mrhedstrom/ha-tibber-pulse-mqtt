@@ -435,15 +435,13 @@ class TestRecorderStateDeduplication:
 
         asyncio.run(_run())
 
-    def test_meter_id_deduplicates_across_device_and_attribute_updates(self):
-        """0-0:96.1.1 handled via update_meter_id_for_device and add_or_update must not double-write."""
+    def test_an_unchanged_meter_id_does_not_write_the_state_again(self):
+        """0-0:96.1.1 is a device attribute; sending the same serial again must not write states."""
 
         async def _run():
             manager = _manager()
             manager.set_obis_units({"1-0:1.8.0": "kWh"})
-
-            # Pre-populate meter_id before entity creation (as dispatcher._apply_obis_with_pulse_id does)
-            manager.update_meter_id_for_device(DEV, "4530303630313030303033313831353233")
+            await manager.add_or_update(DEV, "0-0:96.1.1", "4530303630313030303033313831353233", {})
             await manager.add_or_update(DEV, "1-0:1.8.0", 100.0, {})
 
             sensor = manager._entities[IMPORT_UID]
@@ -451,8 +449,6 @@ class TestRecorderStateDeduplication:
             writes = []
             sensor._schedule_state_write = lambda: writes.append("write")
 
-            # Subsequent update_meter_id_for_device and add_or_update for 0-0:96.1.1 with same serial
-            manager.update_meter_id_for_device(DEV, "4530303630313030303033313831353233")
             await manager.add_or_update(DEV, "0-0:96.1.1", "4530303630313030303033313831353233", {})
             assert writes == []
             assert sensor.extra_state_attributes["meter_id"] == "4530303630313030303033313831353233"
@@ -473,20 +469,18 @@ class TestRecorderStateDeduplication:
             def _eager_add_entities(entities):
                 for ent in entities:
                     observed_at_add.append(
-                        (ent.native_value, ent._meter_id, dict(ent.extra_state_attributes or {}))
+                        (ent.native_value, dict(ent.extra_state_attributes or {}))
                     )
 
             manager = SensorManager(_manager().hass, object(), _eager_add_entities)
             manager.set_obis_units({"1-0:1.8.0": "kWh"})
-            manager.update_meter_id_for_device(DEV, "meter-123")
             await manager.add_or_update(DEV, "0-0:96.1.1", "meter-123", {"hwmodel": "TLC01"})
 
             await manager.add_or_update(DEV, "1-0:1.8.0", 50.0, {"hwmodel": "TLC01"})
 
             assert len(observed_at_add) == 1
-            val, meter_id, attrs = observed_at_add[0]
+            val, attrs = observed_at_add[0]
             assert val == pytest.approx(50000.0)
-            assert meter_id == "meter-123"
             assert attrs.get("meter_id") == "meter-123"
             assert attrs.get("hwmodel") == "TLC01"
 
