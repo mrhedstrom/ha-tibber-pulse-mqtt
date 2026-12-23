@@ -14,8 +14,8 @@ Two checks run:
    that run only apply to Core integrations and are left out.
 
 Usage:
-    python scripts/run_hassfest.py                    # both checks, tier bronze
-    python scripts/run_hassfest.py --tier silver      # check another tier
+    python scripts/run_hassfest.py                    # both checks, the tier of the manifest
+    python scripts/run_hassfest.py --tier platinum    # check another tier
     python scripts/run_hassfest.py --skip-quality-scale
     python scripts/run_hassfest.py --ha-version 2026.12.0
 
@@ -162,6 +162,12 @@ def check_custom() -> bool:
     return not errors
 
 
+def declared_tier() -> str:
+    """The tier the manifest declares, so the check follows the manifest."""
+    manifest = json.loads((INTEGRATION / "manifest.json").read_text(encoding="utf-8"))
+    return manifest.get("quality_scale", "bronze")
+
+
 def check_quality_scale(tier: str) -> bool:
     print(f"\n== quality_scale.yaml rules for tier {tier} ==", flush=True)
     target = CORE / "homeassistant" / "components" / DOMAIN
@@ -190,7 +196,9 @@ def check_quality_scale(tier: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--tier", choices=TIERS, default="bronze", help="tier to check in the quality scale run")
+    parser.add_argument(
+        "--tier", choices=TIERS, default=declared_tier(), help="tier to check (default: the tier of the manifest)"
+    )
     parser.add_argument("--skip-quality-scale", action="store_true", help="only run the custom integration check")
     parser.add_argument("--ha-version", help="Home Assistant release to take hassfest from (default: installed)")
     args = parser.parse_args()

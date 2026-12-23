@@ -22,7 +22,7 @@ jobs:
         run: python scripts/check_coverage.py
 
   quality-scale:
-    name: Quality scale (Silver)
+    name: Quality scale
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -42,4 +42,4 @@ jobs:
           path: .hassfest
           key: hassfest-${{ steps.ha.outputs.version }}-py${{ steps.python.outputs.python-version }}
       - name: Check the quality_scale.yaml rules
-        run: python scripts/run_hassfest.py --tier silver
+        run: python scripts/run_hassfest.py
