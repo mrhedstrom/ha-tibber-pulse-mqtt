@@ -783,6 +783,17 @@
     },
     "pulse_still_sending": {
       "message": "Pulse {pulse_id} on lähettänyt tietoja viimeisten {seconds} sekunnin aikana, joten se on yhä käytössä. Poista laite vasta, kun Pulse on poissa, aikaisintaan {seconds} sekuntia sen jälkeen, kun se viimeksi lähetti jotain."
+    },
+    "entry_from_newer_version": {
+      "message": "Tämä merkintä on tallennettu Tibber Pulse MQTT:n uudemmalla versiolla. Päivitä integraatio, jotta voit käyttää sitä."
+    }
+  },
+  "selector": {
+    "broker_mode": {
+      "options": {
+        "homeassistant": "Home Assistant MQTT",
+        "external": "Ulkoinen MQTT"
+      }
     }
   }
 }

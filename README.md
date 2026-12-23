@@ -1,5 +1,5 @@
 # <sub><img src="https://raw.githubusercontent.com/mrhedstrom/ha-tibber-pulse-mqtt/main/custom_components/tibber_pulse_mqtt/brand/icon.png" width="48" height="48"></sub> Tibber Pulse MQTT for Home Assistant (P1, HAN, KM)
-Tibber Pulse MQTT is a local Home Assistant integration for Tibber Pulse devices (P1, HAN, KM). 
+Tibber Pulse MQTT is a local Home Assistant integration for [Tibber Pulse](https://tibber.com) devices (P1, HAN, KM). 
 
 It decodes compressed protobuf envelopes, parses OBIS data, and exposes real-time **native Home Assistant sensors**. No MQTT Discovery, extra topics, **or cloud dependencies** are required.
 
@@ -232,7 +232,7 @@ Fields for **External MQTT**:
 | Use TLS | Off | Connect with TLS. This shows the TLS fields below. |
 | CA file path, Client certificate path, Client key path | none | Files in the Home Assistant configuration folder or anywhere Home Assistant can read. Only needed for a broker with its own certificate authority or client certificates. |
 | TLS version | TLS 1.2 | Lowest TLS version to accept. |
-| Allow insecure TLS | Off | Skips the check of the broker's certificate. Use it only on a network you trust. |
+| Allow insecure TLS (skip verify) | Off | Skips the check of the broker's certificate. Use it only on a network you trust. |
 
 ### Changing the settings
 
@@ -353,8 +353,9 @@ The file holds the firmware and model of each Pulse, its sensors and their value
 1. Go to Settings → Devices & Services and open **Tibber Pulse MQTT**.
 2. Open the menu (⋮) of the integration entry and choose **Delete**. This stops the MQTT subscription and any Tibber Cloud forwarding, and removes the forwarding switch settings. The devices and sensors are removed with the entry. Stored Tibber Cloud certificates are deleted the next time Home Assistant starts.
 3. If you used the Tibber Cloud forwarding, the Pulse is no longer connected to Tibber Cloud afterwards, so the Tibber app and firmware updates stop. Delete only the forwarding, see [Removing the forwarding](#removing-the-forwarding), if you want to keep the integration.
-4. To also remove the downloaded files, open **Marketplace**, find **Tibber Pulse MQTT**, open its menu (⋮) and choose **Remove**, then restart Home Assistant. The integration must be deleted first (step 2).
-5. Raw captures you saved stay in `www/tibber_pulse_mqtt/raw/` in your configuration folder until you delete them.
+4. The Pulse keeps publishing to your local MQTT broker. To use it only with Tibber again, reset it and set it up in the Tibber app as when it was new. If you created a Home Assistant user for the Pulse, you can delete it under **Settings → People → Users**.
+5. To also remove the downloaded files, open **Marketplace**, find **Tibber Pulse MQTT**, open its menu (⋮) and choose **Remove**, then restart Home Assistant. The integration must be deleted first (step 2).
+6. Raw captures you saved stay in `www/tibber_pulse_mqtt/raw/` in your configuration folder until you delete them.
 
 ## Sharing raw device data
 

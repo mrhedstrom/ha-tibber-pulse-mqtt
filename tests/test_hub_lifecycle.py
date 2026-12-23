@@ -5,6 +5,7 @@ import logging
 from types import SimpleNamespace
 
 import pytest
+from homeassistant.exceptions import ConfigEntryError
 
 from custom_components import tibber_pulse_mqtt as integration
 from custom_components.tibber_pulse_mqtt import coordinator
@@ -215,15 +216,16 @@ def make_integration_hass(forwarded: list, unloaded: list, reloaded: list, *, un
     async def forward(entry, platforms):
         forwarded.append(platforms)
 
-    async def unload(entry, platforms):
+    async def unload_or_raise(entry, platforms):
         unloaded.append(platforms)
-        return unload_ok
+        if not unload_ok:
+            raise ConfigEntryError("a platform could not be unloaded")
 
     async def reload(entry_id):
         reloaded.append(entry_id)
 
     hass.config_entries = SimpleNamespace(
-        async_forward_entry_setups=forward, async_unload_platforms=unload, async_reload=reload
+        async_forward_entry_setups=forward, async_unload_platforms_or_raise=unload_or_raise, async_reload=reload
     )
     hass.views = []
     hass.http = SimpleNamespace(register_view=hass.views.append)
@@ -255,7 +257,7 @@ def test_setup_entry_starts_the_hub_and_forwards_the_platforms(monkeypatch):
     hass = make_integration_hass(forwarded, [], [])
     entry = make_entry()
 
-    assert run(integration.async_setup_entry(hass, entry)) is True
+    assert run(integration.async_setup_entry(hass, entry)) is None, "setup returns None, not a boolean"
 
     assert Hub.started and isinstance(entry.runtime_data, Hub)
     assert forwarded == [integration.PLATFORMS]
@@ -273,7 +275,7 @@ def test_unload_unloads_the_platforms_and_stops_the_hub():
     hass = make_integration_hass([], unloaded, [])
     entry = make_entry(runtime_data=SimpleNamespace(async_stop=stop))
 
-    assert run(integration.async_unload_entry(hass, entry)) is True
+    assert run(integration.async_unload_entry(hass, entry)) is None, "unload returns None, not a boolean"
     assert unloaded == [integration.PLATFORMS] and stopped == [True]
 
 
@@ -287,13 +289,14 @@ def test_a_failed_unload_keeps_the_hub_running():
     hass = make_integration_hass([], [], [], unload_ok=False)
     entry = make_entry(runtime_data=SimpleNamespace(async_stop=stop))
 
-    assert run(integration.async_unload_entry(hass, entry)) is False
+    with pytest.raises(ConfigEntryError):
+        run(integration.async_unload_entry(hass, entry))
     assert stopped == []
 
 
 def test_unload_without_a_started_hub_only_unloads_the_platforms():
     hass = make_integration_hass([], [], [])
-    assert run(integration.async_unload_entry(hass, make_entry())) is True
+    assert run(integration.async_unload_entry(hass, make_entry())) is None
 
 
 def test_a_changed_entry_is_reloaded():

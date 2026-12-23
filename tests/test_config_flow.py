@@ -1,7 +1,9 @@
 """Tests for the main config flow, the broker connection test and the setup errors."""
 from __future__ import annotations
 
+import json
 import ssl
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -662,7 +664,8 @@ def old_entry(version=1, minor_version=1, data=None, options=None):
 def migrate(entry):
     hass = FakeHass()
     hass.config_entries = FakeConfigEntries([entry])
-    return run(integration.async_migrate_entry(hass, entry)), hass.config_entries
+    assert run(integration.async_migrate_entry(hass, entry)) is None, "migration returns None, not a boolean"
+    return hass.config_entries
 
 
 def test_migration_splits_the_connection_from_the_flags():
@@ -671,8 +674,7 @@ def test_migration_splits_the_connection_from_the_flags():
         data={**BROKER, "debug_log_component": False, "log_obis": False, "save_raw_data": True},
         options={CONF_HOST: "edited.local", "password": "edited", "debug_log_component": True, "log_obis": True},
     )
-    ok, entries = migrate(entry)
-    assert ok
+    migrate(entry)
     assert entry.minor_version == 2
     assert entry.data == {**BROKER, CONF_HOST: "edited.local", "password": "edited"}
     assert entry.options == {"debug_log_component": True, "log_obis": True, "save_raw_data": True}
@@ -680,20 +682,34 @@ def test_migration_splits_the_connection_from_the_flags():
 
 def test_migration_of_an_entry_that_was_never_edited():
     entry = old_entry(data={CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC, **FLAGS})
-    assert migrate(entry)[0]
+    migrate(entry)
     assert entry.data == {CONF_BROKER_MODE: "homeassistant", CONF_SUBSCRIBE: DEFAULT_TOPIC}
     assert entry.options == FLAGS
 
 
 def test_a_migrated_entry_is_left_alone():
     entry = old_entry(minor_version=2, data={CONF_BROKER_MODE: "homeassistant"})
-    ok, entries = migrate(entry)
-    assert ok and entries.updates == []
+    assert migrate(entry).updates == []
 
 
 def test_an_entry_from_a_newer_major_version_is_refused():
-    ok, entries = migrate(old_entry(version=2))
-    assert not ok and entries.updates == []
+    entry = old_entry(version=2)
+    hass = FakeHass()
+    hass.config_entries = FakeConfigEntries([entry])
+    with pytest.raises(ConfigEntryError) as err:
+        run(integration.async_migrate_entry(hass, entry))
+    assert err.value.translation_key == "entry_from_newer_version"
+    assert hass.config_entries.updates == []
+
+
+def test_the_broker_modes_are_translated():
+    """The choices in the broker mode list come from strings.json, not from the code."""
+    config = config_flow._broker_mode_selector().config
+    strings = json.loads(
+        (Path(config_flow.__file__).parent / "strings.json").read_text(encoding="utf-8")
+    )
+    assert all(isinstance(option, str) for option in config["options"]), "values only, no labels"
+    assert set(config["options"]) == set(strings["selector"][config["translation_key"]]["options"])
 
 
 # ------------------------------ overlapping topics -----------------------------
