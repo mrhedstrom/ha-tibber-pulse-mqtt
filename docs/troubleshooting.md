@@ -1,0 +1,53 @@
+# Troubleshooting
+
+## Check what the Pulse sends
+
+Most problems start with the Pulse not publishing where the integration listens. Check this first:
+
+- **Home Assistant MQTT:** go to **Settings → Devices & services → MQTT**, choose **Configure**, enter `#` under **Listen to a topic** and click **Start listening**. `#` shows all messages on the broker. A wildcard inside a topic level, such as `tibber-pulse-+/publish`, is not a valid MQTT subscription, so it cannot be used here; if you know the exact topic of your Pulse, such as `tibber-pulse-<your device id>/publish`, you can enter that instead. Within a minute you should see messages on a topic like `tibber-pulse-<your device id>/publish`, among them a STATUS message in plain JSON.
+- **External broker:** connect to the broker with an MQTT client such as MQTT Explorer and subscribe to `#` in the same way.
+
+If nothing arrives, the problem is between the Pulse and the broker. Check the broker address, port, username and password and the topic on the Pulse's setup page, see [Configure Tibber Pulse to use a local Mosquitto broker](../README.md#configure-tibber-pulse-to-use-a-local-mosquitto-broker), and the broker's log for rejected logins.
+
+## Turn on debug logging
+
+Open **Settings → Devices & services → Tibber Pulse MQTT**, choose **Configure** and turn on:
+
+- **Enable component debug logging**: what the integration receives and does.
+- **Show OBIS codes in log**: every OBIS code and value that was read.
+- **Log missed payloads (Base64)**: messages that could not be decoded.
+
+The log is under **Settings → System → Logs**. Turn the options off again when you are done, since they write a lot.
+
+## Common problems
+
+| Symptom | Likely cause and fix |
+| --- | --- |
+| The setup dialog says it could not connect to the broker | Check host, port and the TLS settings. With TLS, the port is usually 8883 and the broker's CA file may be needed. |
+| The setup dialog says the broker rejected the username or password | Check the login on the broker. For the Mosquitto add-on, use a Home Assistant user, see [Create a dedicated Home Assistant user](../README.md#configure-tibber-pulse-to-use-a-local-mosquitto-broker). |
+| The setup dialog says the MQTT integration is not available | Set up the MQTT integration of Home Assistant first, or choose **External MQTT**. |
+| The setup dialog says the topic overlaps another entry | Another entry already listens to the same Pulse on the same broker. Use that entry, or use separate topics. |
+| The integration keeps retrying its setup | The broker cannot be reached, or the MQTT integration is not ready. Home Assistant retries by itself; check that the broker is running. |
+| The integration asks to **Reauthenticate** | The external broker no longer accepts the login. Enter the new username and password. |
+| No Pulse device appears | The Pulse does not publish on the topic the integration listens to, see [Check what the Pulse sends](#check-what-the-pulse-sends). A device also appears only after the Pulse has sent its first STATUS message, so wait a few minutes. |
+| The log warns that a Pulse is already received by another entry | Two entries receive the same Pulse, for example Home Assistant MQTT and an external broker that is the same broker. Remove or change one of them. |
+| All sensors are **unavailable** | The connection to the broker is lost, or the Pulse has sent nothing for 10 minutes. Check the Pulse's power and Wi-Fi, and the broker. See [How data is updated](data-update.md#when-data-stops). |
+| All sensors are **unavailable** after a restart | They become available when the Pulse sends its next STATUS message. |
+| A sensor is missing | The meter does not send that value; only values the meter sends get a sensor. Reactive power and energy sensors exist but are disabled by default; enable them on the device page. |
+| Energy sensors change only once an hour | Normal for HAN meters that send the energy totals once an hour. |
+| A sensor is named **OBIS** followed by a code | The integration has no description for that OBIS code yet. [Share a raw capture](../README.md#sharing-raw-device-data) so it can be added. |
+| A value or unit is wrong | [Share a raw capture](../README.md#sharing-raw-device-data) and open an issue. |
+| Repairs says **Electricity meter is not yet supported** | Most messages from the meter could not be decoded, so a raw capture was started by itself. Open the notice and follow it to share the capture. |
+| Deleting a Pulse device is refused | The Pulse has Tibber Cloud forwarding, or it has sent data within the last minute. See [Removing a Pulse](../README.md#removing-a-pulse). |
+
+For Tibber Cloud forwarding, see [Troubleshooting Tibber Cloud forwarding](../README.md#troubleshooting).
+
+## Reporting a problem
+
+[Open an issue](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/issues) and attach:
+
+1. A [raw capture](../README.md#sharing-raw-device-data). It is the most important part, since it holds the messages the Pulse actually sent and lets the problem be reproduced and added to the automated tests.
+2. A [diagnostics file](../README.md#diagnostics), as a complement.
+3. The relevant part of the log with debug logging on.
+
+Review what you attach. Debug logs, and raw captures of meters the integration cannot read, may contain identifiers such as the Pulse ID or the meter ID.
