@@ -83,7 +83,9 @@ rules:
     comment: >-
       Each Pulse is a device identified by its Pulse ID. pulse_model() in util/status.py gives
       the model (hwmodel, else product, else "Pulse"), Build the software version and Hw the
-      hardware version, the same for the OBIS sensors and the Tibber Cloud entities.
+      hardware version, the same for the OBIS sensors and the Tibber Cloud entities. The meter
+      serial belongs to the meter, not to the Pulse, so it is a sensor attribute, not a device
+      connection; a connection an earlier version stored is removed at setup.
   diagnostics:
     status: done
     comment: >-
@@ -95,10 +97,18 @@ rules:
   discovery:
     status: exempt
     comment: >-
-      A Pulse sends no discovery message and is not discoverable on the network; it publishes on
-      the topic set on the Pulse, which the user enters at setup. Every Pulse that publishes on that
-      topic is added automatically once its messages are decoded (dynamic-devices). Repairs only
-      offers Tibber Cloud forwarding for a Pulse that is found, it does not set up the integration.
+      A Pulse is not discoverable with Home Assistant's MQTT discovery. Its topic
+      tibber-pulse-<id>/publish has the varying part inside a topic level, and
+      tibber-pulse-+/publish is not a valid MQTT subscription, so the manifest would
+      have to subscribe to +/publish or #. That catches every device on the broker
+      that publishes on such a topic, which an MQTT client should not do: a broker
+      can carry many messages, and topics exist so that each client only receives
+      its own. Home Assistant also keeps that subscription and starts a config flow
+      for every new message, and a Pulse publishes every few seconds. It would only
+      work with Home Assistant MQTT, not with an external broker. The user enters the
+      topic at setup instead, and every Pulse that publishes on it is added
+      automatically (dynamic-devices). Repairs only offers Tibber Cloud forwarding
+      for a Pulse that is found.
   discovery-update-info:
     status: exempt
     comment: >-
@@ -118,7 +128,9 @@ rules:
     comment: >-
       Every OBIS code whose unit has a device class gets it, reactive power and energy included.
       Home Assistant reads VAr and VArh as var and varh, so the reactive device classes accept
-      them. tests/test_quality_scale.py checks the units and state classes.
+      them. Readings of M-Bus sub-meters get the class of their kind (gas, water, energy, volume)
+      when their unit fits it; steam and heat cost allocators have no single kind of quantity.
+      tests/test_quality_scale.py checks the units and state classes.
   entity-disabled-by-default:
     status: done
     comment: >-
@@ -139,16 +151,25 @@ rules:
   icon-translations:
     status: done
     comment: >-
-      icons.json gives icons, by translation key, to the sensors that have no device class and to
-      the Tibber Cloud connection sensor (per state) and switch. No entity sets an icon in code
-      (tests/test_quality_scale.py).
+      icons.json gives icons, by translation key, to the sensors that have no device class (sensors
+      for unknown OBIS codes included) and to the Tibber Cloud connection sensor (per state) and
+      switch. Reactive sensors and oil and compressed air sub-meters keep icons of their own, since
+      the icon of their device class would not tell them apart. No entity sets an icon in code.
+      tests/test_quality_scale.py checks all of this.
   reconfiguration-flow:
     status: done
     comment: >-
       The hub entry's connection is changed with async_step_reconfigure and tested before it is
       saved. The forwarding subentry has its own reconfigure step. tests/test_quality_scale.py checks
       that the hub flow itself has the step, which hassfest does not tell apart from the subentry's.
-  repair-issues: done
+  repair-issues:
+    status: done
+    comment: >-
+      Issues are created for problems the user can act on (certificates, a dropping Tibber Cloud
+      connection, unsupported meters, raw captures to share) and deleted when solved. Every issue
+      is linked to its entry with config_entry_id, and forwarding issues also to their subentry,
+      so Home Assistant hides them while the entry is disabled and removes them with it
+      (tests/test_quality_scale.py).
   stale-devices:
     status: done
     comment: >-

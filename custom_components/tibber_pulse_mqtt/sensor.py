@@ -22,7 +22,7 @@ from homeassistant.helpers.event import async_call_later
 
 from .cloud_entity import TibberCloudEntity, async_remove_stale_cloud_entities
 from .const import CLOUD_STATES, DOMAIN, PULSE_IN_USE_TIME, PULSE_SILENCE_TIMEOUT, SUBENTRY_TYPE_CLOUD_FORWARDING
-from .entity import TibberPulseEntity, pulse_device_identifiers
+from .entity import TibberPulseEntity, async_remove_meter_serial_connections, pulse_device_identifiers
 from .util.status import filter_status, pulse_model, status_get
 from .obis.full_db import (
     MBUS_FALLBACK_ATTRIBUTE_KEY,
@@ -210,6 +210,7 @@ async def async_setup_entry(
 
     # Attached to the Pulse device, not to the subentry. See async_remove_stale_cloud_entities.
     async_remove_stale_cloud_entities(hass, entry, "sensor")
+    async_remove_meter_serial_connections(hass, entry)
     for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_CLOUD_FORWARDING):
         async_add_entities([TibberCloudConnectionSensor(hub, subentry)])
 
@@ -229,9 +230,6 @@ class SensorManager:
 
         # Translation and unit caches
         self._obis_units: dict[str, str] = {}  # OBIS code -> last-seen raw unit
-
-        # Meter serial (0-0:96.1.1) per device (pulse_id)
-        self._meter_ids: Dict[str, str] = {}
 
         self._device_attributes: Dict[str, Dict[str, Any]] = {}
 
@@ -338,7 +336,7 @@ class SensorManager:
         self._last_message.pop(dev_id, None)
         for unique_id in [uid for uid, ent in self._entities.items() if ent.dev_id == dev_id]:
             del self._entities[unique_id]
-        for per_pulse in (self._meter_ids, self._device_attributes, self._mbus_types, self._obis_buffers):
+        for per_pulse in (self._device_attributes, self._mbus_types, self._obis_buffers):
             per_pulse.pop(dev_id, None)
 
     @callback
@@ -498,7 +496,6 @@ class SensorManager:
                         obis_code=obis_code,
                         meta=meta,
                         status=status or {},
-                        meter_id=self._meter_ids.get(dev_id),
                         device_attributes=self._device_attributes.get(dev_id),
                         translation_key=translation_key,
                         translation_placeholders=translation_placeholders,
@@ -546,17 +543,6 @@ class SensorManager:
             if getattr(ent, "_dev_id", None) == dev_id:
                 ent.set_status(status)
 
-    def update_meter_id_for_device(self, pulse_id: str, meter_id: str):
-        """
-        Set the meter serial (OBIS 0-0:96.1.1) for the device and propagate to its entities.
-        """
-        if self._meter_ids.get(pulse_id) == meter_id:
-            return
-        self._meter_ids[pulse_id] = meter_id
-        for ent in self._entities.values():
-            if getattr(ent, "_dev_id", None) == pulse_id:
-                ent.set_meter_id(meter_id)
-
 
 class TibberSensor(TibberPulseEntity, SensorEntity):
     _unrecorded_attributes = _attr_unrecorded_attributes = _UNRECORDED_ATTRIBUTES
@@ -568,7 +554,6 @@ class TibberSensor(TibberPulseEntity, SensorEntity):
         obis_code: str,
         meta: Dict[str, Any],
         status: Dict[str, Any],
-        meter_id: str | None = None,
         device_attributes: Dict[str, Any] | None = None,
         translation_key: str | None = None,
         translation_placeholders: Dict[str, str] | None = None,
@@ -588,7 +573,6 @@ class TibberSensor(TibberPulseEntity, SensorEntity):
         self.meta = meta or _metadata_for_obis(obis_code)
 
         self._state = None
-        self._meter_id = meter_id
         self._device_attributes = dict(device_attributes) if device_attributes else {}
         self._events = events
         self._added_to_hass = False
@@ -620,20 +604,14 @@ class TibberSensor(TibberPulseEntity, SensorEntity):
 
         model = pulse_model(self._status)
 
-        di: Dict[str, Any] = {
-            "identifiers": identifiers,
-            "manufacturer": "Tibber",
-            "model": model,
-            "name": f"Tibber {model} ({self._dev_id})",
-            "sw_version": status_get(self._status, "Build"),
-            "hw_version": status_get(self._status, "Hw"),
-        }
-
-        # Optional: expose meter serial (0-0:96.1.1) as a "connection"
-        if self._meter_id:
-            di["connections"] = {("meter_serial", str(self._meter_id))}
-
-        return DeviceInfo(**di)
+        return DeviceInfo(
+            identifiers=identifiers,
+            manufacturer="Tibber",
+            model=model,
+            name=f"Tibber {model} ({self._dev_id})",
+            sw_version=status_get(self._status, "Build"),
+            hw_version=status_get(self._status, "Hw"),
+        )
 
     @property
     def native_value(self):
@@ -756,10 +734,6 @@ class TibberSensor(TibberPulseEntity, SensorEntity):
     def set_status(self, status: Dict[str, Any]):
         """Set internal status attributes."""
         self._status = status or {}
-
-    def set_meter_id(self, meter_id: str):
-        """Set meter serial (0-0:96.1.1)."""
-        self._meter_id = meter_id
 
     @property
     def dev_id(self) -> str:

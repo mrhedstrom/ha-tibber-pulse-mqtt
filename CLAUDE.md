@@ -60,7 +60,7 @@ All paths below are under `custom_components/tibber_pulse_mqtt/`:
   - `config_flow.py` – also holds the forwarding subentry flow (`CloudForwardingSubentryFlow`)
   - `ca/verisign_class3_g5.pem` – bundled root CA of the Tibber endpoint
 - `docs/legacy-mosquitto-bridge.md` – the old broker bridge, kept as reference only
-- `docs/use-cases.md`, `docs/supported-devices.md`, `docs/supported-functions.md`, `docs/data-update.md`, `docs/known-limitations.md`, `docs/troubleshooting.md` – user documentation required by the quality scale
+- `docs/use-cases.md`, `docs/supported-devices.md`, `docs/supported-functions.md`, `docs/data-update.md`, `docs/known-limitations.md`, `docs/troubleshooting.md`, `docs/automation-examples.md` – user documentation required by the quality scale
 
 All devices periodically send a STATUS message (plain JSON). Data message formats vary by Tibber device, meter manufacturer and firmware. Before adding functionality, check whether an existing parser, dispatcher or entity flow can be extended.
 
@@ -94,6 +94,7 @@ Optional, built-in replacement for an external broker bridge. It forwards what a
 - The switch state is kept in a `Store` in the hub, not in the subentry, since changing the subentry reloads the integration. Remove the store in `async_remove_entry`.
 
 ### Repairs
+- Every issue is created with `config_entry_id`, and a forwarding issue also with `config_subentry_id`, so Home Assistant hides it while the entry is disabled and removes it with the entry (checked by `tests/test_quality_scale.py`).
 - Issue IDs are `<kind>_<pulse_id>` and stay the same across restarts. Escalating a certificate warning uses a different ID, which is new information. Home Assistant keeps an issue dismissed when it is created again with the same ID, which is what keeps an ignored "Pulse discovered" offer from coming back.
 - Home Assistant starts a fix flow by calling `async_step_init` with the **issue data** as `user_input`. Never treat it as form input. `async_step_init` must only delegate to a named step, as `CloudCertificateRepairFlow` does with `credentials`.
 - Fix flows that replace credentials use `async_replace_credentials` and `async_stage_and_test` from `cloud_forwarder.py`.
@@ -128,7 +129,7 @@ Convert units before entities receive values. Support Wh↔kWh, W↔kW, VArh↔k
 
 ### Devices
 
-- Pulse ID is the primary `DeviceInfo` identifier. Meter serial from OBIS data may be exposed as a device attribute but never replaces Pulse ID.
+- Pulse ID is the primary `DeviceInfo` identifier. Meter serial from OBIS data may be exposed as a sensor attribute but never replaces Pulse ID, and is not a device connection: connections are network addresses, and the serial belongs to the meter.
 - The device model comes from `pulse_model()` in `util/status.py`: `hwmodel`, else `product`, else "Pulse". `Build` is the software version and `Hw` the hardware version. `Hw` is a hardware revision (such as `C` or `F`), never a model. Every entity of a Pulse describes the device with these same values.
 - Expose only the standard STATUS attributes already defined in the implementation, not every STATUS field.
 - Never remove a Pulse device automatically; a Pulse may be unplugged for a while. The user deletes it (`async_remove_config_entry_device`), which is refused with a translated reason while the Pulse has Tibber Cloud forwarding or has sent data within `PULSE_IN_USE_TIME` (one minute, much shorter than `PULSE_SILENCE_TIMEOUT`). A deleted Pulse is forgotten by the hub (`async_forget_pulse`), so it is created again as new if it sends again.
@@ -175,7 +176,7 @@ When implementing or modifying code, use information sources in this order:
 
 README.md primarily contains installation and user documentation and should not be treated as an implementation specification.
 
-Keep the user documentation up to date in the same change as the code: the README for setup, options and procedures, `docs/supported-functions.md` when entities, sensors, units or other functions change, `docs/supported-devices.md` when a raw capture is added, `docs/use-cases.md` when a new use becomes possible, `docs/data-update.md` when timing, availability or forwarding behavior changes, `docs/known-limitations.md` when a limitation is added or removed, and `docs/troubleshooting.md` when a new error, Repairs issue or user-facing failure is added. Keep the README short and put details in `docs/`.
+Keep the user documentation up to date in the same change as the code: the README for setup, options and procedures, `docs/supported-functions.md` when entities, sensors, units or other functions change, `docs/supported-devices.md` and the **Tested with** column of `docs/supported-functions.md` when a raw capture is added, `docs/use-cases.md` when a new use becomes possible, `docs/data-update.md` when timing, availability or forwarding behavior changes, `docs/known-limitations.md` when a limitation is added or removed, and `docs/troubleshooting.md` when a new error, Repairs issue or user-facing failure is added. Keep the README short and put details in `docs/`.
 
 ## Workflow
 
@@ -199,7 +200,7 @@ The manifest declares `"quality_scale": "silver"` and `quality_scale.yaml` recor
   - Every Home Assistant error the integration raises (`HomeAssistantError` and its subclasses) is shown to the user, so it is raised with `translation_domain=DOMAIN`, a literal `translation_key` and a dict literal of `translation_placeholders`, with the message under `exceptions` in `strings.json` and every locale (checked by `tests/test_quality_scale.py`).
   - An OBIS code whose unit has a Home Assistant device class gets that device class in `obis/full_db.py`, with a unit and state class the device class accepts (checked by `tests/test_quality_scale.py`). Home Assistant reads some spellings as its own units, such as `VAr` as `var`, so keep the units in `obis/full_db.py` and do not migrate statistics for that. Only sensors that few users need are disabled by default with `entity_registry_enabled_default: False`, today the reactive ones; this never changes sensors that are already registered. A sensor for an OBIS code without metadata is named by the `unknown_obis` translation ("OBIS <code>"), never left without a name.
   - Diagnostics (`diagnostics.py`) never contain anything that identifies the user or a Pulse: Pulse IDs and thing names are replaced by placeholders, the broker login and host are redacted, STATUS is limited to `SAFE_STATUS_KEYS` and sensitive OBIS values and device attributes are redacted. Firmware and model are kept. `tests/test_diagnostics.py` checks every raw capture.
-  - Icons are set in `icons.json` by translation key, never with `_attr_icon` or an `icon` property (checked by `tests/test_quality_scale.py`). An entity without a device class, or with states, gets an icon there; one with a device class keeps the icon of its device class. The one exception is reactive power and energy, whose outline icons keep them apart from active power and energy (checked by `tests/test_quality_scale.py`). Use only names from the Material Design Icons list, since hassfest checks the `mdi:` prefix but not the name.
+  - Icons are set in `icons.json` by translation key, never with `_attr_icon` or an `icon` property (checked by `tests/test_quality_scale.py`). An entity without a device class, or with states, gets an icon there; one with a device class keeps the icon of its device class. The exceptions are reactive power and energy, whose outline icons keep them apart from active power and energy, and M-Bus oil and compressed air readings, which the volume icon would not tell apart (checked by `tests/test_quality_scale.py`). A sensor for an unknown OBIS code has its own icon too. Use only names from the Material Design Icons list, since hassfest checks the `mdi:` prefix but not the name.
   - Login problems start a reauthentication (`async_step_reauth`). A new setup or options field is added to the README parameter tables, in `strings.json` and in every locale.
 
 ## CHANGELOG.md

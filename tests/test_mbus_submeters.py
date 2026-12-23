@@ -27,7 +27,7 @@ LOCALES = ["da", "de", "en", "fi", "nl", "no", "sv"]
 
 # (device type, unit, reading as sent, translation key suffix, device class, shown unit)
 SUBMETERS = [
-    pytest.param(1, "m3", "00012.345", "oil", None, "m³", id="001-oil"),
+    pytest.param(1, "m3", "00012.345", "oil", SensorDeviceClass.VOLUME, "m³", id="001-oil"),
     pytest.param(2, "kWh", "00010.500", "electricity", SensorDeviceClass.ENERGY, "kWh", id="002-electricity"),
     pytest.param(3, "m3", "02045.886", "gas", SensorDeviceClass.GAS, "m³", id="003-gas"),
     pytest.param(4, "GJ", "01234,56", "heat", SensorDeviceClass.ENERGY, "GJ", id="004-heat-outlet"),
@@ -35,7 +35,7 @@ SUBMETERS = [
     pytest.param(6, "m3", "00033.250", "hot_water", SensorDeviceClass.WATER, "m³", id="006-hot-water"),
     pytest.param(7, "m3", "00123.456", "water", SensorDeviceClass.WATER, "m³", id="007-water"),
     pytest.param(8, "m3", "00005.000", "heat_cost_allocator", None, "m³", id="008-heat-cost-allocator"),
-    pytest.param(9, "m3", "00099.900", "compressed_air", None, "m³", id="009-compressed-air"),
+    pytest.param(9, "m3", "00099.900", "compressed_air", SensorDeviceClass.VOLUME, "m³", id="009-compressed-air"),
     pytest.param(10, "GJ", "00456,78", "cooling", SensorDeviceClass.ENERGY, "GJ", id="010-cooling-outlet"),
     pytest.param(11, "GJ", "00321,09", "cooling", SensorDeviceClass.ENERGY, "GJ", id="011-cooling-inlet"),
     pytest.param(12, "GJ", "01234,56", "heat", SensorDeviceClass.ENERGY, "GJ", id="012-heat-inlet"),

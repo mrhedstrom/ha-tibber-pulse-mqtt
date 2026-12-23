@@ -82,6 +82,9 @@
       "0-0_24_2_1_compressed_air": {
         "default": "mdi:air-filter"
       },
+      "unknown_obis": {
+        "default": "mdi:help-circle-outline"
+      },
       "cloud_connection": {
         "default": "mdi:cloud-outline",
         "state": {

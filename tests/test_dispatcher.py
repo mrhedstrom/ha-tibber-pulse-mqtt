@@ -234,10 +234,10 @@ def test_readings_wait_for_the_status_when_the_pulse_id_is_not_known_yet(tmp_pat
     assert dispatcher._pending_by_topic["abc"] and manager.readings == {}
 
 
-def test_without_a_sensor_manager_readings_are_only_remembered(tmp_path):
+def test_without_a_sensor_manager_readings_only_register_the_pulse(tmp_path):
     dispatcher, _manager = make_dispatcher(tmp_path, sensor_manager=False)
     dispatcher._apply_obis_with_pulse_id(PULSE_ID, {"1-0:1.8.0": 1.0, "0-0:96.1.1": "123"})
-    assert dispatcher._meter_id[PULSE_ID] == "123"
+    assert dispatcher._devices[PULSE_ID]["has_status"] is False
 
 
 # --------------------------- DLMS and OBIS text routes ------------------------

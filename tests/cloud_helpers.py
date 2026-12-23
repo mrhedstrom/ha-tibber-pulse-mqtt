@@ -237,6 +237,25 @@ class FakeStore:
         FakeStore.data.pop(self.key, None)
 
 
+class FakeDeviceRegistry:
+    """Stand-in for the device registry with the devices of one entry."""
+
+    def __init__(self, devices: Optional[list] = None):
+        self.devices = list(devices or [])
+        self.updates: list[tuple[str, dict]] = []
+
+    def async_update_device(self, device_id: str, **changes) -> None:
+        self.updates.append((device_id, changes))
+
+    def patch(self, monkeypatch, module) -> "FakeDeviceRegistry":
+        """Make `module.dr` (a device_registry import) return this registry."""
+        monkeypatch.setattr(module.dr, "async_get", lambda hass: self)
+        monkeypatch.setattr(
+            module.dr, "async_entries_for_config_entry", lambda registry, entry_id: registry.devices
+        )
+        return self
+
+
 class FakeIssues:
     """Stand-in for homeassistant.helpers.issue_registry that records issues."""
 
