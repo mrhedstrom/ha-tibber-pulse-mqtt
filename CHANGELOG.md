@@ -26,6 +26,7 @@ Holiday update! This release focused on reaching the Home Assistant integration 
 - The Pulse device shows the hardware revision of the Pulse as its hardware version, and a Pulse HAN is listed as "Pulse" when you add forwarding instead of by its revision, such as "F". The meter serial number is no longer stored as a connection of the Pulse device, but is still shown as a sensor attribute; existing devices are cleaned up automatically.
 - More of the integration is in your language: every field in the setup, options, reauthentication and forwarding dialogs has a help text, and errors from setup, the forwarding switch and Repairs dialogs are translated.
 - The integration no longer needs the protobuf package, so a protobuf version that does not match can no longer stop it from starting.
+- Raw captures and diagnostics now keep the `mdb_zlib` field of the STATUS message, which shows whether the Pulse compresses its batched data.
 
 ### Fixed
 - If the MQTT integration or the external broker is not available when Home Assistant starts, setup is retried automatically. The integration waits up to 10 seconds for the broker to accept the connection, instead of showing as loaded without any data, and shows the reason on the integration card.

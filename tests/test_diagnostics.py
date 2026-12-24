@@ -184,6 +184,12 @@ def test_status_fields_that_identify_the_user_are_left_out(tmp_path):
         assert value not in dumped
 
 
+def test_the_compression_setting_of_the_pulse_is_kept(tmp_path):
+    records = _with_status_fields(_load_fixture_records(RAW_FIXTURES[0]), mdb_zlib=0)
+    _hub, diagnostics = _diagnostics(tmp_path, RAW_FIXTURES[0], records)
+    assert diagnostics["pulses"]["pulse_1"]["status"]["mdb_zlib"] == 0
+
+
 @pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
 def test_device_attributes_keep_only_values_that_identify_no_one(raw_file, tmp_path):
     hub, diagnostics = _diagnostics(tmp_path, raw_file)
