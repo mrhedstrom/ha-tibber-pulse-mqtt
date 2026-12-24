@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from paho.mqtt.packettypes import PacketTypes
+from homeassistant.config_entries import ConfigEntries
 from homeassistant.helpers.typing import Undefined
 from paho.mqtt.reasoncodes import ReasonCode
 
@@ -53,6 +54,12 @@ class FakeHass:
 
     def async_create_background_task(self, coro, name, eager_start=True):
         return asyncio.get_running_loop().create_task(coro, name=name)
+
+
+def raise_if_subentry_exists(subentries, unique_id: str) -> None:
+    """Home Assistant's own check: a unique_id is used once per entry, whatever the type."""
+    entry = SimpleNamespace(subentries={s.subentry_id: s for s in subentries})
+    ConfigEntries._raise_if_subentry_unique_id_exists(None, entry, unique_id)
 
 
 class FakeConfigEntries:

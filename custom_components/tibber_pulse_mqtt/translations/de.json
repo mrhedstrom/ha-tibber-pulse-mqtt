@@ -255,6 +255,7 @@
         "unknown": "Unerwarteter Fehler. Details stehen im Home Assistant-Protokoll."
       },
       "abort": {
+        "already_configured": "Die Tibber-Cloud-Weiterleitung ist für diesen Pulse bereits eingerichtet.",
         "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
         "no_pulse_available": "Kein Pulse verfügbar. Ein Pulse muss seit dem letzten Neustart mindestens eine STATUS-Nachricht an diese Integration gesendet haben; Pulse-Geräte mit bestehender Weiterleitung werden nicht angezeigt.",
         "reconfigure_successful": "Die Tibber-Cloud-Weiterleitung wurde aktualisiert."
@@ -309,6 +310,7 @@
         "invalid_topic": "Gib ein exaktes MQTT-Topic ohne + und # ein, das sich vom Topic unterscheidet, auf dem der Pulse veröffentlicht."
       },
       "abort": {
+        "already_configured": "Dieser Pulse hat bereits Pulse-Einstellungen. Ändere das Topic dort.",
         "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
         "no_pulse_available": "Kein Pulse verfügbar. Ein Pulse muss seit dem letzten Neustart mindestens eine STATUS-Nachricht an diese Integration gesendet haben; Pulse-Geräte mit bestehenden Einstellungen werden nicht angezeigt.",
         "reconfigure_successful": "Die Pulse-Einstellungen wurden aktualisiert."

@@ -30,6 +30,7 @@ from tests.test_dispatcher import make_dispatcher
 
 RECEIVE = receive_topic_for(TOPIC)
 HUB_LOGGER = coordinator.__name__
+REAL_REQUEST_PAUSE = coordinator.STATUS_REQUEST_PAUSE
 NO_ANSWER_ISSUE = ("tibber_pulse_mqtt", f"pulse_no_answer_{PULSE_ID}")
 
 
@@ -39,6 +40,12 @@ def issues(monkeypatch):
     registry = FakeIssues()
     monkeypatch.setattr(cloud_issues, "ir", registry)
     return registry
+
+
+@pytest.fixture(autouse=True)
+def no_request_pause(monkeypatch):
+    """Do not wait between the two status requests."""
+    monkeypatch.setattr(coordinator, "STATUS_REQUEST_PAUSE", 0)
 
 
 # ------------------------------ dispatcher hooks ------------------------------
@@ -218,6 +225,40 @@ def test_one_answer_is_not_enough(monkeypatch):
     confirmed, hub = run(scenario())
     assert confirmed is StatusReply.NO_ANSWER
     assert len(hub._ha_mqtt.published) == 2
+
+
+def test_the_second_request_waits_since_a_pulse_drops_one_sent_right_after_its_answer(monkeypatch):
+    """A Pulse P1 answered the first request but not one sent right after that answer."""
+    monkeypatch.setattr(coordinator, "STATUS_REPLY_TIMEOUT", 0.2)
+    monkeypatch.setattr(coordinator, "STATUS_REQUEST_PAUSE", 0.1)
+
+    async def scenario():
+        hub = make_hub()
+        loop = asyncio.get_running_loop()
+        answered_at: list[float] = []
+
+        def answer(_count):
+            if answered_at and loop.time() - answered_at[-1] < 0.05:
+                return  # too soon after the last answer
+            answered_at.append(loop.time())
+            hub._on_pulse_status(PULSE_ID, TOPIC)
+
+        hub._ha_mqtt = FakeBridge(answer=answer)
+        return await hub.async_request_status(PULSE_ID, RECEIVE), hub
+
+    reply, hub = run(scenario())
+    assert reply is StatusReply.ANSWERED
+    assert len(hub._ha_mqtt.published) == 2
+
+
+def test_the_periodic_status_cannot_confirm_a_topic():
+    """Both answers must fit well within the 120 seconds between two periodic STATUS."""
+    longest = (
+        coordinator.STATUS_REQUESTS * coordinator.STATUS_REPLY_TIMEOUT
+        + (coordinator.STATUS_REQUESTS - 1) * REAL_REQUEST_PAUSE
+    )
+    assert REAL_REQUEST_PAUSE > 0
+    assert longest < 60
 
 
 def test_a_pulse_without_the_status_command_confirms_the_topic_at_once(caplog):
