@@ -16,11 +16,12 @@ _LOGGER = logging.getLogger(__name__)
 MIN_DATA_MESSAGES = 4
 MIN_DATA_MESSAGES_WITHOUT_STATUS = 15
 MAX_CAPTURE_MESSAGES = 100
-# STATUS fields that are kept when sharing data: firmware, model and radio health, nothing
-# that identifies the user or the Pulse. diagnostics.py uses the same list.
+# STATUS fields that are kept when sharing data: firmware, model, radio health and data
+# settings such as compression (mdb_zlib), nothing that identifies the user or the Pulse.
+# diagnostics.py uses the same list.
 SAFE_STATUS_KEYS = {
     "hwmodel", "build", "hw", "dsmr", "baud", "ntc", "rssi", "uptime", "heap",
-    "product", "esp_version",
+    "product", "esp_version", "mdb_zlib",
 }
 _SENSITIVE_OBIS = {"0-0:1.0.0", "0-0:96.1.0", "0-0:96.1.1", "0-0:42.0.0", "0-0:96.13.0", "0-0:96.13.1"}
 _OBIS_VALUE = re.compile(r"(\d+-\d+:\d+\.\d+\.\d+\()([^)]*)(\))")

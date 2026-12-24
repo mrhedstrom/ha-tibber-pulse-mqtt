@@ -18,6 +18,7 @@ More documentation:
 - [Known limitations](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/known-limitations.md)
 - [Troubleshooting](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/troubleshooting.md): what to check when something does not work, and how to report a problem
 - [Automation examples](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/automation-examples.md): notifications and load control based on the Pulse sensors
+- [Pulse commands](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/pulse-commands.md): undocumented commands a Pulse accepts on its receive topic, such as `status` and `reboot`
 
 ## Features
 - Works with Home Assistant MQTT (built-in) or **external broker**
