@@ -51,6 +51,9 @@ class FakeHass:
     def async_create_task(self, coro):
         return asyncio.get_running_loop().create_task(coro)
 
+    def async_create_background_task(self, coro, name, eager_start=True):
+        return asyncio.get_running_loop().create_task(coro, name=name)
+
 
 class FakeConfigEntries:
     """Just enough of hass.config_entries for the hub's config flow.

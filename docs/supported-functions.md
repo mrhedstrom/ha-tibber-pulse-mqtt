@@ -91,6 +91,7 @@ A Pulse with [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud
 ## Other functions
 
 - **Pulse settings**: the topic a Pulse listens on, tested by asking the Pulse for its status before it is saved. Tibber Cloud forwarding publishes the messages from Tibber Cloud there. See [Pulse settings](../README.md#pulse-settings).
+- **Receive topic check**: after every start each Pulse is asked once for its status on its receive topic, which also brings a restarted Pulse's sensors back sooner. Repairs offers to set the topic of a Pulse that does not answer. See [Asking a Pulse for its status](data-update.md#asking-a-pulse-for-its-status).
 - **Repairs**: notices when a Tibber Cloud certificate is about to expire or is rejected, when a new Pulse can be forwarded to Tibber Cloud, when the connection to Tibber Cloud keeps dropping, and when a raw capture is ready to share.
 - **Diagnostics**: a [diagnostics file](../README.md#diagnostics) for the whole integration or for one Pulse.
 - **Raw capture**: [saves the messages a Pulse sends](../README.md#sharing-raw-device-data) so they can be shared with the developer.

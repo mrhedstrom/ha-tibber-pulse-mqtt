@@ -756,6 +756,49 @@
         }
       }
     },
+    "pulse_no_answer": {
+      "title": "Pulse {device} ei vastaa komentoihin",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Aseta topic, jota Pulse kuuntelee",
+            "description": "Pulse {device} ei vastannut, kun siltä kysyttiin sen tilaa topicilla, jota sen oletetaan kuuntelevan. Anna Pulsen asetussivun mqtt_topic_sub-arvo, jotta komennot ja Tibber Cloud -välityksen viestit tavoittavat Pulsen.\n\nJos Pulse ei ole päällä tai sen laiteohjelmisto ei vastaa, valitse Ohita, niin tämä ilmoitus ei palaa.",
+            "menu_options": {
+              "topic": "Aseta topic",
+              "ignore": "Ohita",
+              "unignore": "Lopeta ohittaminen"
+            }
+          },
+          "topic": {
+            "title": "Aseta topic, jota Pulse kuuntelee",
+            "description": "Pulsen {pulse} asetukset. Ennen kuin topic tallennetaan, Pulselta kysytään sen tilaa kahdesti tällä topicilla, mikä kestää enintään 10 sekuntia.",
+            "data": {
+              "mqtt_topic_sub": "Topic, jota Pulse kuuntelee (mqtt_topic_sub)"
+            },
+            "data_description": {
+              "mqtt_topic_sub": "Pulsen asetussivun mqtt_topic_sub-arvo. Pulselle lähetettävät komennot julkaistaan tässä, samoin Tibber Cloudin viestit, kun Pulsella on Tibber Cloud -välitys."
+            }
+          },
+          "no_answer": {
+            "title": "Pulse ei vastannut",
+            "description": "Pulse {pulse} ei vastannut topicilla {topic}. Tarkista, että topic on sama kuin Pulsen asetussivun mqtt_topic_sub ja että Pulse on päällä. Kaikki Pulse-laiteohjelmistot eivät ehkä vastaa lainkaan, joten voit tallentaa topicin silti.",
+            "menu_options": {
+              "save_anyway": "Tallenna silti",
+              "back": "Palaa ja muuta topicia"
+            }
+          }
+        },
+        "error": {
+          "invalid_topic": "Anna tarkka MQTT-topic ilman merkkejä + ja #, joka on eri kuin topic, jolle Pulse julkaisee."
+        },
+        "abort": {
+          "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
+          "already_configured": "Tällä Pulsella on jo Pulse-asetukset. Muuta topicia siellä.",
+          "issue_ignored": "Tämä ilmoitus on ohitettu eikä se palaa. Voit silti lisätä Pulse-asetukset myöhemmin integraatiosivulta.",
+          "issue_unignored": "Tätä ilmoitusta ei enää ohiteta. Se näytetään taas korjauksena."
+        }
+      }
+    },
     "cloud_pulse_discovered": {
       "title": "Pulse {device} voidaan välittää Tibber Cloudiin",
       "fix_flow": {

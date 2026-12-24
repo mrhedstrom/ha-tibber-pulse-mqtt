@@ -756,6 +756,49 @@
         }
       }
     },
+    "pulse_no_answer": {
+      "title": "Pulse {device} antwortet nicht auf Befehle",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Topic festlegen, auf dem der Pulse hört",
+            "description": "Pulse {device} hat nicht geantwortet, als er auf dem Topic, auf dem er hören sollte, nach seinem Status gefragt wurde. Gib das Topic aus mqtt_topic_sub auf der Einrichtungsseite des Pulse ein, damit Befehle und die Nachrichten der Tibber-Cloud-Weiterleitung den Pulse erreichen.\n\nWenn der Pulse ausgeschaltet ist oder seine Firmware nicht antwortet, wähle Ignorieren; dann kommt dieser Hinweis nicht wieder.",
+            "menu_options": {
+              "topic": "Topic festlegen",
+              "ignore": "Ignorieren",
+              "unignore": "Nicht mehr ignorieren"
+            }
+          },
+          "topic": {
+            "title": "Topic festlegen, auf dem der Pulse hört",
+            "description": "Einstellungen für Pulse {pulse}. Bevor das Topic gespeichert wird, wird der Pulse darauf zweimal nach seinem Status gefragt; das dauert bis zu 10 Sekunden.",
+            "data": {
+              "mqtt_topic_sub": "Topic, auf dem der Pulse hört (mqtt_topic_sub)"
+            },
+            "data_description": {
+              "mqtt_topic_sub": "Der Wert mqtt_topic_sub auf der Einrichtungsseite des Pulse. Befehle an den Pulse werden hier veröffentlicht, ebenso die Nachrichten der Tibber Cloud, wenn der Pulse eine Tibber-Cloud-Weiterleitung hat."
+            }
+          },
+          "no_answer": {
+            "title": "Der Pulse hat nicht geantwortet",
+            "description": "Pulse {pulse} hat auf {topic} nicht geantwortet. Prüfe, ob das Topic mit mqtt_topic_sub auf der Einrichtungsseite des Pulse übereinstimmt und ob der Pulse eingeschaltet ist. Manche Pulse-Firmware antwortet möglicherweise gar nicht, daher kannst du das Topic trotzdem speichern.",
+            "menu_options": {
+              "save_anyway": "Trotzdem speichern",
+              "back": "Zurück und Topic ändern"
+            }
+          }
+        },
+        "error": {
+          "invalid_topic": "Gib ein exaktes MQTT-Topic ohne + und # ein, das sich vom Topic unterscheidet, auf dem der Pulse veröffentlicht."
+        },
+        "abort": {
+          "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
+          "already_configured": "Dieser Pulse hat bereits Pulse-Einstellungen. Ändere das Topic dort.",
+          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder. Du kannst Pulse-Einstellungen später jederzeit über die Integrationsseite hinzufügen.",
+          "issue_unignored": "Dieser Hinweis wird nicht mehr ignoriert. Er wird wieder als Reparatur angezeigt."
+        }
+      }
+    },
     "cloud_pulse_discovered": {
       "title": "Pulse {device} kann an die Tibber Cloud weitergeleitet werden",
       "fix_flow": {

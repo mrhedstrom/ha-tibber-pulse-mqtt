@@ -756,6 +756,49 @@
         }
       }
     },
+    "pulse_no_answer": {
+      "title": "Pulse {device} svarar inte på kommandon",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Ställ in topicet som Pulsen lyssnar på",
+            "description": "Pulse {device} svarade inte när den frågades efter sin status på det topic den förväntas lyssna på. Ange topicet från mqtt_topic_sub på Pulsens inställningssida, så att kommandon och meddelanden från vidarebefordran till Tibber Cloud når Pulsen.\n\nOm Pulsen inte är igång eller dess firmware inte svarar, välj Ignorera så kommer notisen inte tillbaka.",
+            "menu_options": {
+              "topic": "Ställ in topicet",
+              "ignore": "Ignorera",
+              "unignore": "Sluta ignorera"
+            }
+          },
+          "topic": {
+            "title": "Ställ in topicet som Pulsen lyssnar på",
+            "description": "Inställningar för Pulse {pulse}. Innan topicet sparas frågas Pulsen två gånger efter sin status på det, vilket tar upp till 10 sekunder.",
+            "data": {
+              "mqtt_topic_sub": "Topic som Pulsen lyssnar på (mqtt_topic_sub)"
+            },
+            "data_description": {
+              "mqtt_topic_sub": "Värdet mqtt_topic_sub på Pulsens inställningssida. Kommandon till Pulsen publiceras här, och även meddelanden från Tibber Cloud när Pulsen har vidarebefordran till Tibber Cloud."
+            }
+          },
+          "no_answer": {
+            "title": "Pulsen svarade inte",
+            "description": "Pulse {pulse} svarade inte på {topic}. Kontrollera att topicet är samma som mqtt_topic_sub på Pulsens inställningssida och att Pulsen är igång. Viss Pulse-firmware svarar kanske inte alls, så du kan spara topicet ändå.",
+            "menu_options": {
+              "save_anyway": "Spara ändå",
+              "back": "Gå tillbaka och ändra topicet"
+            }
+          }
+        },
+        "error": {
+          "invalid_topic": "Ange ett exakt MQTT-topic utan + och #, som inte är samma som det topic Pulsen publicerar på."
+        },
+        "abort": {
+          "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen.",
+          "already_configured": "Den här Pulsen har redan Pulse-inställningar. Ändra topicet där.",
+          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka. Du kan fortfarande lägga till Pulse-inställningar senare från integrationssidan.",
+          "issue_unignored": "Den här notisen ignoreras inte längre. Den visas som en reparation igen."
+        }
+      }
+    },
     "cloud_pulse_discovered": {
       "title": "Pulse {device} kan vidarebefordras till Tibber Cloud",
       "fix_flow": {

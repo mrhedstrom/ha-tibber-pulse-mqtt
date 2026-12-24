@@ -466,6 +466,9 @@ class RecordingDispatcher:
     def on_mqtt_message(self, topic, payload):
         self.messages.append((topic, payload))
 
+    def pulse_for_topic(self, topic):
+        return None
+
     async def async_stop(self):
         return None
 
@@ -548,9 +551,12 @@ def test_hub_starts_forwarding_for_stored_subentries_and_removes_orphaned_creden
 
 
 def test_hub_without_forwarders_only_dispatches():
-    hub = make_hub()
-    hub._on_mqtt_message(TOPIC, b"payload")
-    assert hub.dispatcher.messages == [(TOPIC, b"payload")]
+    async def scenario():
+        hub = make_hub()
+        hub._on_mqtt_message(TOPIC, b"payload")
+        return hub
+
+    assert run(scenario()).dispatcher.messages == [(TOPIC, b"payload")]
 
 
 def test_hub_replaces_removes_and_stops_forwarders(cert_files):
