@@ -95,6 +95,15 @@ SUBENTRY_TYPE_PULSE_SETTINGS = "pulse_settings"
 CONF_PULSE_RECEIVE_TOPIC = "mqtt_topic_sub"
 
 
+def pulse_settings_unique_id(pulse_id: str) -> str:
+    """The unique_id of a Pulse's settings subentry.
+
+    Home Assistant requires it to be unique among the subentries of every type, and the
+    Tibber Cloud forwarding of the same Pulse already uses the Pulse ID itself.
+    """
+    return f"{pulse_id}_settings"
+
+
 class StatusReply(StrEnum):
     """How a Pulse answered a request for its STATUS on a topic."""
 

@@ -11,10 +11,11 @@ from custom_components.tibber_pulse_mqtt.config_flow import PulseSettingsSubentr
 from custom_components.tibber_pulse_mqtt.const import (
     CONF_PULSE_ID,
     CONF_PULSE_RECEIVE_TOPIC,
+    SUBENTRY_TYPE_CLOUD_FORWARDING,
     SUBENTRY_TYPE_PULSE_SETTINGS,
     StatusReply,
 )
-from tests.cloud_helpers import PULSE_ID, TOPIC, FakeHass, run
+from tests.cloud_helpers import PULSE_ID, TOPIC, FakeHass, raise_if_subentry_exists, run
 
 ENTRY_ID = "entry1"
 RECEIVE = receive_topic_for(TOPIC)
@@ -42,7 +43,7 @@ def subentry(pulse_id=PULSE_ID, topic="pulse/listens/here"):
     return SimpleNamespace(
         subentry_id=f"sub-{pulse_id}",
         subentry_type=SUBENTRY_TYPE_PULSE_SETTINGS,
-        unique_id=pulse_id,
+        unique_id=f"{pulse_id}_settings",
         data={CONF_PULSE_ID: pulse_id, CONF_PULSE_RECEIVE_TOPIC: topic},
     )
 
@@ -134,9 +135,24 @@ def test_a_topic_the_pulse_answers_on_is_saved():
     result = run(flow.async_step_topic({CONF_PULSE_RECEIVE_TOPIC: " pulse/listens/here "}))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == f"Pulse {PULSE_ID}"
-    assert result["unique_id"] == PULSE_ID
+    assert result["unique_id"] == f"{PULSE_ID}_settings"
     assert result["data"] == {CONF_PULSE_ID: PULSE_ID, CONF_PULSE_RECEIVE_TOPIC: "pulse/listens/here"}
     assert hub.requests == [(PULSE_ID, "pulse/listens/here")]
+
+
+def test_a_pulse_with_cloud_forwarding_can_get_settings():
+    """Home Assistant refuses a unique_id that a subentry of any type already has."""
+    forwarding = SimpleNamespace(
+        subentry_id="forwarding1",
+        subentry_type=SUBENTRY_TYPE_CLOUD_FORWARDING,
+        unique_id=PULSE_ID,
+        data={CONF_PULSE_ID: PULSE_ID},
+    )
+    flow = make_flow(FakeHub(), [forwarding])
+    run(flow.async_step_user({CONF_PULSE_ID: PULSE_ID}))
+    result = run(flow.async_step_topic({CONF_PULSE_RECEIVE_TOPIC: RECEIVE}))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    raise_if_subentry_exists([forwarding], result["unique_id"])
 
 
 def test_the_default_topic_is_tested_too():

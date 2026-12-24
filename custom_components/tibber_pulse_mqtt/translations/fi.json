@@ -255,6 +255,7 @@
         "unknown": "Odottamaton virhe. Tiedot löytyvät Home Assistantin lokista."
       },
       "abort": {
+        "already_configured": "Tibber Cloud -välitys on jo määritetty tälle Pulselle.",
         "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
         "no_pulse_available": "Pulsea ei ole saatavilla. Pulsen on pitänyt lähettää vähintään yksi STATUS-viesti tälle integraatiolle viimeisimmän uudelleenkäynnistyksen jälkeen, eikä Pulse-laitteita, joilla on jo välitys, näytetä.",
         "reconfigure_successful": "Tibber Cloud -välitys on päivitetty."
@@ -309,6 +310,7 @@
         "invalid_topic": "Anna tarkka MQTT-topic ilman merkkejä + ja #, joka on eri kuin topic, jolle Pulse julkaisee."
       },
       "abort": {
+        "already_configured": "Tällä Pulsella on jo Pulse-asetukset. Muuta topicia siellä.",
         "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
         "no_pulse_available": "Pulsea ei ole saatavilla. Pulsen on pitänyt lähettää vähintään yksi STATUS-viesti tälle integraatiolle viimeisimmän uudelleenkäynnistyksen jälkeen, eikä Pulse-laitteita, joilla on jo asetukset, näytetä.",
         "reconfigure_successful": "Pulse-asetukset päivitettiin."

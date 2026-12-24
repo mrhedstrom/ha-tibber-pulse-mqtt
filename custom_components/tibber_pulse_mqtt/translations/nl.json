@@ -255,6 +255,7 @@
         "unknown": "Onverwachte fout. De details staan in het Home Assistant-logboek."
       },
       "abort": {
+        "already_configured": "Tibber Cloud-doorsturen is al ingesteld voor deze Pulse.",
         "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
         "no_pulse_available": "Geen Pulse beschikbaar. Een Pulse moet sinds de laatste herstart minstens één STATUS-bericht naar deze integratie hebben gestuurd; Pulse-apparaten die al doorsturen worden niet getoond.",
         "reconfigure_successful": "Tibber Cloud-doorsturen is bijgewerkt."
@@ -309,6 +310,7 @@
         "invalid_topic": "Voer een exact MQTT-topic in zonder + en #, dat verschilt van het topic waarop de Pulse publiceert."
       },
       "abort": {
+        "already_configured": "Deze Pulse heeft al Pulse-instellingen. Wijzig het topic daar.",
         "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
         "no_pulse_available": "Geen Pulse beschikbaar. Een Pulse moet sinds de laatste herstart minstens één STATUS-bericht naar deze integratie hebben gestuurd; Pulse-apparaten die al instellingen hebben worden niet getoond.",
         "reconfigure_successful": "De Pulse-instellingen zijn bijgewerkt."

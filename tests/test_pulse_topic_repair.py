@@ -13,7 +13,7 @@ from custom_components.tibber_pulse_mqtt.const import (
     StatusReply,
 )
 from custom_components.tibber_pulse_mqtt.repairs import PulseTopicRepairFlow, async_create_fix_flow
-from tests.cloud_helpers import PULSE_ID, TOPIC, run
+from tests.cloud_helpers import PULSE_ID, TOPIC, raise_if_subentry_exists, run
 from tests.test_cloud_repairs import (  # noqa: F401 - env is a fixture
     ENTRY_ID,
     RepairHub,
@@ -58,7 +58,7 @@ def pulse_settings(pulse_id=PULSE_ID):
     return SimpleNamespace(
         subentry_id="settings1",
         subentry_type=SUBENTRY_TYPE_PULSE_SETTINGS,
-        unique_id=pulse_id,
+        unique_id=f"{pulse_id}_settings",
         data={"pulse_id": pulse_id, "mqtt_topic_sub": "pulse/listens/here"},
     )
 
@@ -113,7 +113,9 @@ def test_a_confirmed_topic_is_saved_as_pulse_settings(tmp_path, env, answer):
     assert hub.requests == [(PULSE_ID, "pulse/listens/here")]
     (subentry,) = flow.added_subentries
     assert subentry.subentry_type == SUBENTRY_TYPE_PULSE_SETTINGS
-    assert subentry.unique_id == PULSE_ID and subentry.title == f"Pulse {PULSE_ID}"
+    assert subentry.unique_id == f"{PULSE_ID}_settings"
+    raise_if_subentry_exists([SimpleNamespace(subentry_id="f1", unique_id=PULSE_ID)], subentry.unique_id)
+    assert subentry.title == f"Pulse {PULSE_ID}"
     assert dict(subentry.data) == {"pulse_id": PULSE_ID, "mqtt_topic_sub": "pulse/listens/here"}
     assert env.issues.ids == []
 

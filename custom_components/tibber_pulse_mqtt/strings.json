@@ -255,6 +255,7 @@
         "unknown": "Unexpected error. The Home Assistant log has the details."
       },
       "abort": {
+        "already_configured": "Tibber Cloud forwarding is already set up for this Pulse.",
         "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
         "no_pulse_available": "No Pulse available. A Pulse must have sent at least one STATUS message to this integration since the last restart, and Pulse devices that already have forwarding are not listed.",
         "reconfigure_successful": "Tibber Cloud forwarding was updated."
@@ -309,6 +310,7 @@
         "invalid_topic": "Enter an exact MQTT topic without + or #, different from the topic the Pulse publishes on."
       },
       "abort": {
+        "already_configured": "This Pulse already has Pulse settings. Change the topic there.",
         "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
         "no_pulse_available": "No Pulse available. A Pulse must have sent at least one STATUS message to this integration since the last restart, and Pulse devices that already have settings are not listed.",
         "reconfigure_successful": "The Pulse settings were updated."

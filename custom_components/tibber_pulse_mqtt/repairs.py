@@ -35,6 +35,7 @@ from .const import (
     CONF_PULSE_RECEIVE_TOPIC,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
     SUBENTRY_TYPE_PULSE_SETTINGS,
+    pulse_settings_unique_id,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -420,7 +421,7 @@ class PulseTopicRepairFlow(PulseTopicSteps, _CloudRepairFlow):
         if self._hub() is None:
             return self.async_abort(reason="entry_not_loaded")
         if any(
-            subentry.unique_id == self.data["pulse_id"]
+            subentry.data.get(CONF_PULSE_ID) == self.data["pulse_id"]
             for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_PULSE_SETTINGS)
         ):
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
@@ -451,7 +452,7 @@ class PulseTopicRepairFlow(PulseTopicSteps, _CloudRepairFlow):
                 ),
                 subentry_type=SUBENTRY_TYPE_PULSE_SETTINGS,
                 title=f"Pulse {self._pulse_id}",
-                unique_id=self._pulse_id,
+                unique_id=pulse_settings_unique_id(self._pulse_id),
             ),
         )
         return self._finish()

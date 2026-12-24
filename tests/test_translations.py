@@ -115,6 +115,12 @@ def test_all_errors_and_aborts_of_the_flow_are_translated(translations):
     assert FLOW_ABORTS <= set(block["abort"])
 
 
+def test_every_subentry_flow_explains_a_duplicate(translations):
+    """Home Assistant itself aborts with already_configured when the unique_id is taken."""
+    for kind, block in translations["config_subentries"].items():
+        assert "already_configured" in block["abort"], kind
+
+
 def test_all_errors_of_the_hub_flow_are_translated(translations):
     assert HUB_FLOW_ERRORS <= set(translations["config"]["error"])
 

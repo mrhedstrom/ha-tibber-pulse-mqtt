@@ -34,6 +34,7 @@ from .const import (
     DOMAIN,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
     SUBENTRY_TYPE_PULSE_SETTINGS,
+    pulse_settings_unique_id,
     StatusReply,
     CONF_PULSE_ID,
     CONF_PULSE_RECEIVE_TOPIC,
@@ -955,7 +956,7 @@ class PulseSettingsSubentryFlow(PulseTopicSteps, config_entries.ConfigSubentryFl
     def _free_pulses(self, hub) -> Dict[str, Dict[str, Any]]:
         """Discovered Pulse devices that have no settings yet."""
         taken = {
-            subentry.unique_id
+            subentry.data.get(CONF_PULSE_ID)
             for subentry in self._get_entry().get_subentries_of_type(SUBENTRY_TYPE_PULSE_SETTINGS)
         }
         return {
@@ -1023,7 +1024,9 @@ class PulseSettingsSubentryFlow(PulseTopicSteps, config_entries.ConfigSubentryFl
         data = {CONF_PULSE_ID: self._pulse_id, CONF_PULSE_RECEIVE_TOPIC: self._topic}
         title = f"Pulse {self._pulse_id}"
         if self._form_step != "reconfigure":
-            return self.async_create_entry(title=title, data=data, unique_id=self._pulse_id)
+            return self.async_create_entry(
+                title=title, data=data, unique_id=pulse_settings_unique_id(self._pulse_id)
+            )
         self.hass.config_entries.async_update_subentry(
             self._get_entry(), self._get_reconfigure_subentry(), title=title, data=data
         )

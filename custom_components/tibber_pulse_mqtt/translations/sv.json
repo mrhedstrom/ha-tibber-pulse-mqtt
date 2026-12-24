@@ -255,6 +255,7 @@
         "unknown": "Oväntat fel. Detaljerna finns i Home Assistants logg."
       },
       "abort": {
+        "already_configured": "Tibber Cloud-vidarebefordran är redan inställd för den här Pulsen.",
         "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen.",
         "no_pulse_available": "Ingen Pulse tillgänglig. En Pulse måste ha skickat minst ett STATUS-meddelande till den här integrationen sedan senaste omstarten, och Pulse-enheter som redan har vidarebefordran visas inte.",
         "reconfigure_successful": "Tibber Cloud-vidarebefordran har uppdaterats."
@@ -309,6 +310,7 @@
         "invalid_topic": "Ange ett exakt MQTT-topic utan + och #, som inte är samma som det topic Pulsen publicerar på."
       },
       "abort": {
+        "already_configured": "Den här Pulsen har redan Pulse-inställningar. Ändra topicet där.",
         "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen.",
         "no_pulse_available": "Ingen Pulse tillgänglig. En Pulse måste ha skickat minst ett STATUS-meddelande till den här integrationen sedan senaste omstarten, och Pulse-enheter som redan har inställningar visas inte.",
         "reconfigure_successful": "Pulse-inställningarna uppdaterades."

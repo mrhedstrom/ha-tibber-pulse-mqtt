@@ -255,6 +255,7 @@
         "unknown": "Uventet feil. Detaljene står i Home Assistant-loggen."
       },
       "abort": {
+        "already_configured": "Tibber Cloud-videresending er allerede satt opp for denne Pulsen.",
         "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen.",
         "no_pulse_available": "Ingen Pulse tilgjengelig. En Pulse må ha sendt minst én STATUS-melding til denne integrasjonen siden siste omstart, og Pulse-enheter som allerede har videresending vises ikke.",
         "reconfigure_successful": "Tibber Cloud-videresending er oppdatert."
@@ -309,6 +310,7 @@
         "invalid_topic": "Skriv inn en eksakt MQTT-topic uten + og #, som ikke er den samme som topicen Pulsen publiserer på."
       },
       "abort": {
+        "already_configured": "Denne Pulsen har allerede Pulse-innstillinger. Endre topicen der.",
         "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen.",
         "no_pulse_available": "Ingen Pulse tilgjengelig. En Pulse må ha sendt minst én STATUS-melding til denne integrasjonen siden siste omstart, og Pulse-enheter som allerede har innstillinger vises ikke.",
         "reconfigure_successful": "Pulse-innstillingene ble oppdatert."
