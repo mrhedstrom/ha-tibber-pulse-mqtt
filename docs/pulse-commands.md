@@ -46,7 +46,7 @@ Tested on a Pulse P1 (firmware 1.0.8):
 | `mdb:<0 or 1>` | `Debug: Meter data batching:<0 or 1>` | Turns batching off or on until you change it again. Takes effect without a restart. See [Batching](#batching). |
 | `compression` | `Debug: compression:<0 or 1>` | Shows whether batched data is compressed. |
 | `compression:<0 or 1>` | `Debug: Data compression:<0 or 1> (rebooting ...)` | Sets the compression setting and **restarts the Pulse**. See [Compression](#compression). |
-| `autobaud` | `Debug: Autobaud:115200 BaudDet:117647 low_p:609 high_p:751, autobaud_state:disabled` (example) | Shows information about the speed of the connection to the meter: apparently the speed in use, the measured speed and whether automatic detection is on. |
+| `autobaud` | `Debug: Autobaud:115200 BaudDet:117647 low_p:609 high_p:751, autobaud_state:disabled` (example) | Shows information about the speed of the connection to the meter: apparently the speed in use, the measured speed and whether automatic detection is on. The measured speed differs a little from the real one. `autobauds` in the STATUS message counts these measurements since the previous STATUS. |
 
 ### Batching
 
@@ -66,6 +66,10 @@ On a Pulse P1, `batching_disable 900` did not make messages arrive more often: t
 `compression` without a value only shows the setting. `compression:0` turns compression off and `compression:1` turns it on; the answer repeats the value that was set, and the setting is kept after the restart. The Pulse restarts every time, also when the setting already had that value.
 
 The STATUS message shows the setting as `mdb_zlib` (`1` when compressed). It is included in [diagnostics](../README.md#diagnostics) and raw captures, so a shared capture shows which setting the Pulse had.
+
+### Not commands
+
+These were answered with `Unknown command` on the same Pulse, so there is no need to try them again on that firmware: `help`, `version`, `info`, `config`, `debug`, `batching`, `dsmr`, `baud`, `bits` and `cSet`.
 
 ## Reported by others, not tested here
 
