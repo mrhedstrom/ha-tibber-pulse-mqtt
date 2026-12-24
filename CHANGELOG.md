@@ -30,7 +30,7 @@ Holiday update! This release focused on reaching the Home Assistant integration 
 ### Fixed
 - If the MQTT integration or the external broker is not available when Home Assistant starts, setup is retried automatically. The integration waits up to 10 seconds for the broker to accept the connection, instead of showing as loaded without any data, and shows the reason on the integration card.
 - An unexpected error while testing a Tibber Cloud certificate or an external broker connection no longer stops the dialog. It shows an error and lets you try again, and the files being tested are removed. The details are written to the Home Assistant log.
-- **Save sanitized raw MQTT data for sharing** is now turned off once a capture is finished, also when it was turned on in the setup dialog.
+- **Save sanitized raw MQTT data for sharing** is now turned off when you finish the capture in Repairs, also when it was turned on in the setup dialog. Before, such a setting stayed on and a new capture started after the next restart.
 - Repairs about a hub, such as "Pulse can be forwarded to Tibber Cloud", are now removed together with the hub, also those an earlier version left behind.
 - When two entries receive the same Pulse, the second no longer tries to create sensors the first already has. Instead of an error per sensor there is one warning per Pulse.
 
