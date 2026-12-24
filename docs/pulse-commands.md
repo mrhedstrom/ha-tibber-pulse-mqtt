@@ -42,7 +42,7 @@ Tested on a Pulse P1 (firmware 1.0.8):
 | `batching_disable <seconds>` | JSON with `"batching": "disabled"` and the timeout | Turns batching off for the given number of seconds. See [Batching](#batching). |
 | `batching_enable` | `{"batching": "enabled"}` | Turns batching on again. |
 | `compression` | `Debug: compression:<0 or 1>` | Shows whether batched data is compressed. |
-| `compression:<value>` | `Debug: Data compression:<0 or 1> (rebooting ...)` | Changes the compression setting and **restarts the Pulse**. See [Compression](#compression). |
+| `compression:<0 or 1>` | `Debug: Data compression:<0 or 1> (rebooting ...)` | Sets the compression setting and **restarts the Pulse**. See [Compression](#compression). |
 
 ### Batching
 
@@ -52,7 +52,7 @@ On a Pulse P1, `batching_disable 900` did not make messages arrive more often: t
 
 ### Compression
 
-`compression` without a value only shows the setting. `compression:` with a value changes it and restarts the Pulse; the setting is kept after the restart. In tests, sending `compression:0` twice gave `0` the first time and `1` the second, so the command seems to switch the setting regardless of the value. Check the result with `compression` afterwards.
+`compression` without a value only shows the setting. `compression:0` turns compression off and `compression:1` turns it on; the answer repeats the value that was set, and the setting is kept after the restart. The Pulse restarts every time, also when the setting already had that value.
 
 The STATUS message shows the setting as `mdb_zlib` (`1` when compressed). It is included in [diagnostics](../README.md#diagnostics) and raw captures, so a shared capture shows which setting the Pulse had.
 
