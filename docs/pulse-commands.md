@@ -47,6 +47,10 @@ Tested on a Pulse P1 (firmware 1.0.8):
 | `compression` | `Debug: compression:<0 or 1>` | Shows whether batched data is compressed. |
 | `compression:<0 or 1>` | `Debug: Data compression:<0 or 1> (rebooting ...)` | Sets the compression setting and **restarts the Pulse**. See [Compression](#compression). |
 | `autobaud` | `Debug: Autobaud:115200 BaudDet:117647 low_p:609 high_p:751, autobaud_state:disabled` (example) | Shows information about the speed of the connection to the meter: apparently the speed in use, the measured speed and whether automatic detection is on. The measured speed differs a little from the real one. `autobauds` in the STATUS message counts these measurements since the previous STATUS. |
+| `update_url` | The address | Shows the address the Pulse gets its firmware from. It may contain an ID of your Pulse, so do not share it. |
+| `update_url:<url>` | `Debug: update_url changed, write_url for permanent change. NB: write_url disables firmware check at boot.` | Changes the address, but not permanently. There is normally no reason to. |
+
+Do not send `write_url`. According to the answer above, it makes the address permanent and turns off the firmware check at start. It is not tested here, and how to undo it is not known. Also take care with the spelling of `update_url`: a message that only starts with `update` may start a firmware update.
 
 ### Batching
 
