@@ -259,6 +259,60 @@
         "no_pulse_available": "Pulsea ei ole saatavilla. Pulsen on pitänyt lähettää vähintään yksi STATUS-viesti tälle integraatiolle viimeisimmän uudelleenkäynnistyksen jälkeen, eikä Pulse-laitteita, joilla on jo välitys, näytetä.",
         "reconfigure_successful": "Tibber Cloud -välitys on päivitetty."
       }
+    },
+    "pulse_settings": {
+      "initiate_flow": {
+        "user": "Lisää Pulse-asetukset"
+      },
+      "entry_type": "Pulse-asetukset",
+      "step": {
+        "user": {
+          "title": "Valitse Pulse",
+          "description": "Valitse asetettava Tibber Pulse. Vain Pulse-laitteet, jotka ovat lähettäneet STATUS-viestin viimeisimmän uudelleenkäynnistyksen jälkeen ja joilla ei vielä ole asetuksia, näytetään.",
+          "data": {
+            "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "Pulse, jota asetukset koskevat."
+          }
+        },
+        "topic": {
+          "title": "Pulse-asetukset",
+          "description": "Pulsen {pulse} asetukset. Ennen kuin topic tallennetaan, Pulselta kysytään sen tilaa kahdesti tällä topicilla, mikä kestää enintään 10 sekuntia.",
+          "data": {
+            "mqtt_topic_sub": "Topic, jota Pulse kuuntelee (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "Pulsen asetussivun mqtt_topic_sub-arvo. Pulselle lähetettävät komennot julkaistaan tässä, samoin Tibber Cloudin viestit, kun Pulsella on Tibber Cloud -välitys."
+          }
+        },
+        "reconfigure": {
+          "title": "Muuta Pulse-asetuksia",
+          "description": "Pulsen {pulse} asetukset. Ennen kuin topic tallennetaan, Pulselta kysytään sen tilaa kahdesti tällä topicilla, mikä kestää enintään 10 sekuntia.",
+          "data": {
+            "mqtt_topic_sub": "Topic, jota Pulse kuuntelee (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "Pulsen asetussivun mqtt_topic_sub-arvo. Pulselle lähetettävät komennot julkaistaan tässä, samoin Tibber Cloudin viestit, kun Pulsella on Tibber Cloud -välitys."
+          }
+        },
+        "no_answer": {
+          "title": "Pulse ei vastannut",
+          "description": "Pulse {pulse} ei vastannut topicilla {topic}. Tarkista, että topic on sama kuin Pulsen asetussivun mqtt_topic_sub ja että Pulse on päällä. Kaikki Pulse-laiteohjelmistot eivät ehkä vastaa lainkaan, joten voit tallentaa topicin silti.",
+          "menu_options": {
+            "save_anyway": "Tallenna silti",
+            "back": "Palaa ja muuta topicia"
+          }
+        }
+      },
+      "error": {
+        "invalid_topic": "Anna tarkka MQTT-topic ilman merkkejä + ja #, joka on eri kuin topic, jolle Pulse julkaisee."
+      },
+      "abort": {
+        "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
+        "no_pulse_available": "Pulsea ei ole saatavilla. Pulsen on pitänyt lähettää vähintään yksi STATUS-viesti tälle integraatiolle viimeisimmän uudelleenkäynnistyksen jälkeen, eikä Pulse-laitteita, joilla on jo asetukset, näytetä.",
+        "reconfigure_successful": "Pulse-asetukset päivitettiin."
+      }
     }
   },
   "entity": {

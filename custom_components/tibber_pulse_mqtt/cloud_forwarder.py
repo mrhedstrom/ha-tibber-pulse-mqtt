@@ -131,7 +131,10 @@ class CloudForwardingConfig:
     port: int = DEFAULT_CLOUD_PORT
     tls_version: str = DEFAULT_CLOUD_TLS_VERSION
     aws_publish_topic: Optional[str] = None  # None -> same as the local publish topic
-    aws_receive_topic: Optional[str] = None  # None -> same as the local receive topic
+    aws_receive_topic: Optional[str] = None  # None -> derived from the local publish topic
+    # The topic the Pulse listens on locally, from its Pulse settings subentry.
+    # None -> derived from the local publish topic.
+    receive_topic: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not self.pulse_id:
@@ -142,6 +145,8 @@ class CloudForwardingConfig:
             validate_exact_topic(self.aws_publish_topic)
         if self.aws_receive_topic:
             validate_exact_topic(self.aws_receive_topic)
+        if self.receive_topic:
+            validate_exact_topic(self.receive_topic)
         if not self.host or any(c.isspace() for c in self.host) or "/" in self.host:
             raise ValueError(f"Invalid host: {self.host!r}")
         if not 1 <= int(self.port) <= 65535:
@@ -155,7 +160,8 @@ class CloudForwardingConfig:
 
     @property
     def local_receive_topic(self) -> str:
-        return receive_topic_for(self.local_publish_topic)
+        """The topic cloud messages are published on locally, where the Pulse listens."""
+        return self.receive_topic or receive_topic_for(self.local_publish_topic)
 
     @property
     def effective_aws_publish_topic(self) -> str:
@@ -163,7 +169,8 @@ class CloudForwardingConfig:
 
     @property
     def effective_aws_receive_topic(self) -> str:
-        return self.aws_receive_topic or self.local_receive_topic
+        # The cloud topic follows the AWS thing name, never the local receive topic.
+        return self.aws_receive_topic or receive_topic_for(self.local_publish_topic)
 
 
 def build_ssl_context(config: CloudForwardingConfig) -> ssl.SSLContext:
@@ -177,11 +184,14 @@ def build_ssl_context(config: CloudForwardingConfig) -> ssl.SSLContext:
     return context
 
 
-def config_from_subentry(config_path, subentry) -> CloudForwardingConfig:
+def config_from_subentry(
+    config_path, subentry, receive_topic: Optional[str] = None
+) -> CloudForwardingConfig:
     """Build the forwarder configuration from a stored subentry.
 
     ``config_path`` is ``hass.config.path``. Only deviations from the defaults are
     stored in the subentry; the credentials are read from their own directory.
+    ``receive_topic`` is the topic from the Pulse's settings subentry, if it has one.
     Raises ValueError/KeyError when the stored data is unusable.
     """
     data = subentry.data
@@ -198,6 +208,7 @@ def config_from_subentry(config_path, subentry) -> CloudForwardingConfig:
         tls_version=data.get(CONF_CLOUD_TLS_VERSION, DEFAULT_CLOUD_TLS_VERSION),
         aws_publish_topic=data.get(CONF_CLOUD_PUBLISH_TOPIC) or None,
         aws_receive_topic=data.get(CONF_CLOUD_RECEIVE_TOPIC) or None,
+        receive_topic=receive_topic or None,
     )
 
 
@@ -508,7 +519,9 @@ async def async_replace_credentials(
     A custom CA is kept. The current credentials stay active unless the cloud accepts the
     new ones.
     """
-    template = config_from_subentry(hass.config.path, subentry)
+    template = config_from_subentry(
+        hass.config.path, subentry, hub.pulse_receive_topic(subentry.data.get(CONF_PULSE_ID))
+    )
     directory = credentials_dir(hass.config.path, template.pulse_id)
     ca_pem = await hass.async_add_executor_job(_read_text_if_exists, directory / CA_FILE)
 

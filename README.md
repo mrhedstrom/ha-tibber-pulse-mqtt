@@ -307,6 +307,8 @@ Everything else is collapsed under **Advanced settings** and has a default that 
 | CA certificate (ca_cert), optional | The CA certificate Tibber uses (VeriSign Class 3 Public Primary CA – G5) is included. Paste `ca_cert` only if you need a different one. |
 | Topic to Tibber Cloud (mqtt_topic) | The topic the Pulse publishes on locally, `tibber-pulse-<your device id>/publish` |
 | Topic from Tibber Cloud (mqtt_topic_sub) | `tibber-pulse-<your device id>/receive` |
+
+Messages from Tibber Cloud are published locally on `tibber-pulse-<your device id>/receive`. If the Pulse listens on another topic, set it in [Pulse settings](#pulse-settings).
 | Address (mqtt_url) | `a1zhmn1192zl1a.iot.eu-west-1.amazonaws.com` |
 | Port (mqtt_port) | `8883` |
 | TLS version | TLS 1.2 |
@@ -341,6 +343,15 @@ For problems that are not about the forwarding, see [Troubleshooting](https://gi
 | The Pulse is not in the list | The Pulse must have sent a STATUS message since Home Assistant was last restarted. Wait for the next one, and check that the Pulse publishes to your local broker. |
 | Could not connect when saving | Check the address (mqtt_url), the port (mqtt_port) and the internet connection of Home Assistant. |
 | No data in the Tibber app | Wait a few minutes and check that the Tibber Cloud connection sensor says `connected` and the switch is on. |
+
+## Pulse settings
+The topic a Pulse listens on, `mqtt_topic_sub` on its setup page, is normally `tibber-pulse-<your device id>/receive`. If you entered another topic there, tell the integration: go to **Settings → Devices & services → Tibber Pulse MQTT**, click **Add Pulse settings**, choose the Pulse and enter the topic.
+
+| Setting | Default |
+|---|---|
+| Topic the Pulse listens on (mqtt_topic_sub) | `tibber-pulse-<your device id>/receive`, when the Pulse publishes on `tibber-pulse-<your device id>/publish` |
+
+Before the topic is saved, the Pulse is asked for its status twice on it, which takes up to 10 seconds. A Pulse that answers that it does not know the command still listens on the topic, so the topic is saved. If it does not answer at all, you can go back and change the topic or save it anyway: some Pulse firmware may not answer, and the Pulse may be offline. Tibber Cloud forwarding publishes the messages from Tibber Cloud on this topic. See [Pulse commands](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/pulse-commands.md) for what a Pulse accepts there.
 
 ## Diagnostics
 

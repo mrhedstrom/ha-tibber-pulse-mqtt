@@ -259,6 +259,60 @@
         "no_pulse_available": "Geen Pulse beschikbaar. Een Pulse moet sinds de laatste herstart minstens één STATUS-bericht naar deze integratie hebben gestuurd; Pulse-apparaten die al doorsturen worden niet getoond.",
         "reconfigure_successful": "Tibber Cloud-doorsturen is bijgewerkt."
       }
+    },
+    "pulse_settings": {
+      "initiate_flow": {
+        "user": "Pulse-instellingen toevoegen"
+      },
+      "entry_type": "Pulse-instellingen",
+      "step": {
+        "user": {
+          "title": "Kies Pulse",
+          "description": "Kies de Tibber Pulse die je wilt instellen. Alleen Pulse-apparaten die sinds de laatste herstart een STATUS-bericht hebben gestuurd en nog geen instellingen hebben, worden getoond.",
+          "data": {
+            "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "De Pulse waarvoor de instellingen gelden."
+          }
+        },
+        "topic": {
+          "title": "Pulse-instellingen",
+          "description": "Instellingen voor Pulse {pulse}. Voordat het topic wordt opgeslagen, wordt de Pulse er twee keer om zijn status gevraagd; dat duurt maximaal 10 seconden.",
+          "data": {
+            "mqtt_topic_sub": "Topic waarop de Pulse luistert (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "De waarde mqtt_topic_sub op de instellingenpagina van de Pulse. Opdrachten aan de Pulse worden hier gepubliceerd, net als de berichten van Tibber Cloud wanneer de Pulse Tibber Cloud-doorsturen heeft."
+          }
+        },
+        "reconfigure": {
+          "title": "Pulse-instellingen wijzigen",
+          "description": "Instellingen voor Pulse {pulse}. Voordat het topic wordt opgeslagen, wordt de Pulse er twee keer om zijn status gevraagd; dat duurt maximaal 10 seconden.",
+          "data": {
+            "mqtt_topic_sub": "Topic waarop de Pulse luistert (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "De waarde mqtt_topic_sub op de instellingenpagina van de Pulse. Opdrachten aan de Pulse worden hier gepubliceerd, net als de berichten van Tibber Cloud wanneer de Pulse Tibber Cloud-doorsturen heeft."
+          }
+        },
+        "no_answer": {
+          "title": "De Pulse antwoordde niet",
+          "description": "Pulse {pulse} antwoordde niet op {topic}. Controleer of het topic hetzelfde is als mqtt_topic_sub op de instellingenpagina van de Pulse en of de Pulse aan staat. Sommige Pulse-firmware antwoordt misschien helemaal niet, dus je kunt het topic toch opslaan.",
+          "menu_options": {
+            "save_anyway": "Toch opslaan",
+            "back": "Terug en het topic wijzigen"
+          }
+        }
+      },
+      "error": {
+        "invalid_topic": "Voer een exact MQTT-topic in zonder + en #, dat verschilt van het topic waarop de Pulse publiceert."
+      },
+      "abort": {
+        "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
+        "no_pulse_available": "Geen Pulse beschikbaar. Een Pulse moet sinds de laatste herstart minstens één STATUS-bericht naar deze integratie hebben gestuurd; Pulse-apparaten die al instellingen hebben worden niet getoond.",
+        "reconfigure_successful": "De Pulse-instellingen zijn bijgewerkt."
+      }
     }
   },
   "entity": {

@@ -19,12 +19,14 @@ from custom_components.tibber_pulse_mqtt.cloud_forwarder import (
 )
 from custom_components.tibber_pulse_mqtt.config_flow import (
     CloudForwardingSubentryFlow,
+    PulseSettingsSubentryFlow,
     TibberLocalConfigFlow,
 )
 from custom_components.tibber_pulse_mqtt.const import (
     DEFAULT_CLOUD_HOST,
     DOMAIN,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
+    SUBENTRY_TYPE_PULSE_SETTINGS,
 )
 from tests.cloud_helpers import PULSE_ID, TOPIC, FakeHass, make_pems, run
 
@@ -54,6 +56,9 @@ class FakeHub:
         self.added.append(config)
         self._running.add(config.pulse_id)
 
+    def forwarding_config(self, subentry):
+        return cloud_forwarder.config_from_subentry(self.hass_config_path, subentry)
+
 
 class Updates:
     """Records async_update_subentry calls on the fake config entries."""
@@ -82,6 +87,8 @@ def make_flow(tmp_path, hub, subentries=(), reconfigure=None, changed=True):
         async_get_known_entry=lambda entry_id: entry,
         async_update_subentry=updates,
     )
+    if hub is not None:
+        hub.hass_config_path = hass.config.path
     flow = CloudForwardingSubentryFlow()
     flow.hass = hass
     flow.handler = (ENTRY_ID, SUBENTRY_TYPE_CLOUD_FORWARDING)
@@ -163,7 +170,10 @@ def add_subentry(tmp_path, **data):
 
 def test_the_integration_offers_cloud_forwarding_as_a_subentry():
     types = TibberLocalConfigFlow.async_get_supported_subentry_types(SimpleNamespace())
-    assert types == {SUBENTRY_TYPE_CLOUD_FORWARDING: CloudForwardingSubentryFlow}
+    assert types == {
+        SUBENTRY_TYPE_CLOUD_FORWARDING: CloudForwardingSubentryFlow,
+        SUBENTRY_TYPE_PULSE_SETTINGS: PulseSettingsSubentryFlow,
+    }
 
 
 def test_flow_aborts_when_the_integration_is_not_loaded(tmp_path):
@@ -535,8 +545,8 @@ def test_a_failed_test_with_unreadable_stored_settings_does_not_restart_the_old_
     def unreadable(*args):
         raise ValueError("unreadable")
 
-    monkeypatch.setattr("custom_components.tibber_pulse_mqtt.config_flow.config_from_subentry", unreadable)
     hub = FakeHub(running={PULSE_ID})
+    monkeypatch.setattr(hub, "forwarding_config", unreadable, raising=False)
     flow, _ = reconfigure_flow(tmp_path, hub)
     cloud.outcome = CloudAuthError("rejected")
     result = run(flow.async_step_reconfigure(form_input(certificate="", private_key="")))

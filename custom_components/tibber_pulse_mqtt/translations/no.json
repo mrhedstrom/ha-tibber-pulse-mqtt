@@ -259,6 +259,60 @@
         "no_pulse_available": "Ingen Pulse tilgjengelig. En Pulse må ha sendt minst én STATUS-melding til denne integrasjonen siden siste omstart, og Pulse-enheter som allerede har videresending vises ikke.",
         "reconfigure_successful": "Tibber Cloud-videresending er oppdatert."
       }
+    },
+    "pulse_settings": {
+      "initiate_flow": {
+        "user": "Legg til Pulse-innstillinger"
+      },
+      "entry_type": "Pulse-innstillinger",
+      "step": {
+        "user": {
+          "title": "Velg Pulse",
+          "description": "Velg Tibber Pulse som skal stilles inn. Bare Pulse-enheter som har sendt en STATUS-melding siden siste omstart, og som ikke har innstillinger ennå, vises.",
+          "data": {
+            "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "Pulsen som innstillingene gjelder."
+          }
+        },
+        "topic": {
+          "title": "Pulse-innstillinger",
+          "description": "Innstillinger for Pulse {pulse}. Før topicen lagres, blir Pulsen spurt om statusen sin to ganger på den, noe som tar opptil 10 sekunder.",
+          "data": {
+            "mqtt_topic_sub": "Topic Pulsen lytter på (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "Verdien mqtt_topic_sub på innstillingssiden til Pulsen. Kommandoer til Pulsen publiseres her, og det samme gjør meldinger fra Tibber Cloud når Pulsen har videresending til Tibber Cloud."
+          }
+        },
+        "reconfigure": {
+          "title": "Endre Pulse-innstillinger",
+          "description": "Innstillinger for Pulse {pulse}. Før topicen lagres, blir Pulsen spurt om statusen sin to ganger på den, noe som tar opptil 10 sekunder.",
+          "data": {
+            "mqtt_topic_sub": "Topic Pulsen lytter på (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "Verdien mqtt_topic_sub på innstillingssiden til Pulsen. Kommandoer til Pulsen publiseres her, og det samme gjør meldinger fra Tibber Cloud når Pulsen har videresending til Tibber Cloud."
+          }
+        },
+        "no_answer": {
+          "title": "Pulsen svarte ikke",
+          "description": "Pulse {pulse} svarte ikke på {topic}. Kontroller at topicen er den samme som mqtt_topic_sub på innstillingssiden til Pulsen, og at Pulsen er på. Noe Pulse-fastvare svarer kanskje ikke i det hele tatt, så du kan lagre topicen likevel.",
+          "menu_options": {
+            "save_anyway": "Lagre likevel",
+            "back": "Gå tilbake og endre topicen"
+          }
+        }
+      },
+      "error": {
+        "invalid_topic": "Skriv inn en eksakt MQTT-topic uten + og #, som ikke er den samme som topicen Pulsen publiserer på."
+      },
+      "abort": {
+        "entry_not_loaded": "Integrasjonen kjører ikke. Vent til den har startet, og prøv igjen.",
+        "no_pulse_available": "Ingen Pulse tilgjengelig. En Pulse må ha sendt minst én STATUS-melding til denne integrasjonen siden siste omstart, og Pulse-enheter som allerede har innstillinger vises ikke.",
+        "reconfigure_successful": "Pulse-innstillingene ble oppdatert."
+      }
     }
   },
   "entity": {
