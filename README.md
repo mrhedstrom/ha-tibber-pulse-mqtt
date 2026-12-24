@@ -423,9 +423,9 @@ This is an extended wildcard pattern that matches **all Tibber Pulse devices**, 
 
 Examples of topics captured by this pattern:
 
-> tibber-pulse-1029a71625514301a8d5aa2c6ec0f84a/publish  
-> tibber-pulse-2029a71625514301a8d5aa2c6ec0f84b/publish  
-> tibber-pulse-3029a71625514301a8d5aa2c6ec0f84c/publish
+> tibber-pulse-00000000000000000000000000000001/publish  
+> tibber-pulse-00000000000000000000000000000002/publish  
+> tibber-pulse-00000000000000000000000000000003/publish
 
 Normally, MQTT does **not** allow wildcards inside a topic level (for example, `tibber-pulse-+/publish` cannot be subscribed directly by the broker).  
 However, this integration adds **extended wildcard support**, meaning:
