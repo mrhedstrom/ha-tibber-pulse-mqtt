@@ -17,6 +17,7 @@ from custom_components.tibber_pulse_mqtt.const import (
     CONF_PULSE_RECEIVE_TOPIC,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
     SUBENTRY_TYPE_PULSE_SETTINGS,
+    StatusReply,
 )
 from tests.cloud_helpers import PULSE_ID, TOPIC, FakeHass, run
 from tests.test_raw_fixtures import (
@@ -147,7 +148,7 @@ def test_both_status_requests_answered_confirm_the_topic(caplog):
     async def scenario():
         hub = make_hub()
         hub._ha_mqtt = FakeBridge(answer=lambda _n: hub._on_pulse_status(PULSE_ID))
-        assert await hub.async_request_status(PULSE_ID, RECEIVE) is True
+        assert await hub.async_request_status(PULSE_ID, RECEIVE) is StatusReply.ANSWERED
         return hub
 
     hub = run(scenario())
@@ -162,7 +163,7 @@ def test_a_pulse_that_never_answers_is_not_confirmed(monkeypatch, caplog):
 
     async def scenario():
         hub = make_hub(bridge=FakeBridge())
-        assert await hub.async_request_status(PULSE_ID, RECEIVE) is False
+        assert await hub.async_request_status(PULSE_ID, RECEIVE) is StatusReply.NO_ANSWER
         return hub
 
     hub = run(scenario())
@@ -183,11 +184,11 @@ def test_one_answer_is_not_enough(monkeypatch):
         return await hub.async_request_status(PULSE_ID, RECEIVE), hub
 
     confirmed, hub = run(scenario())
-    assert confirmed is False
+    assert confirmed is StatusReply.NO_ANSWER
     assert len(hub._ha_mqtt.published) == 2
 
 
-def test_a_pulse_without_the_status_command_is_not_confirmed_at_once(caplog):
+def test_a_pulse_without_the_status_command_confirms_the_topic_at_once(caplog):
     caplog.set_level(logging.DEBUG, logger=HUB_LOGGER)
 
     async def scenario():
@@ -199,9 +200,9 @@ def test_a_pulse_without_the_status_command_is_not_confirmed_at_once(caplog):
         return await asyncio.wait_for(hub.async_request_status(PULSE_ID, RECEIVE), 1), hub
 
     confirmed, hub = run(scenario())
-    assert confirmed is False
+    assert confirmed is StatusReply.UNKNOWN_COMMAND
     assert len(hub._ha_mqtt.published) == 1
-    assert "does not know the status command" in caplog.text
+    assert "listens on" in caplog.text and "does not know the status command" in caplog.text
 
 
 def test_other_pulse_texts_and_other_pulses_do_not_answer(monkeypatch):
@@ -217,7 +218,7 @@ def test_other_pulse_texts_and_other_pulses_do_not_answer(monkeypatch):
         hub._ha_mqtt = FakeBridge(answer=answer)
         return await hub.async_request_status(PULSE_ID, RECEIVE)
 
-    assert run(scenario()) is False
+    assert run(scenario()) is StatusReply.NO_ANSWER
 
 
 @pytest.mark.parametrize("fail", [ConnectionError("down"), RuntimeError("unexpected")])
@@ -229,7 +230,7 @@ def test_a_failed_publish_only_means_no_answer(fail, caplog):
         return await hub.async_request_status(PULSE_ID, RECEIVE), hub
 
     confirmed, hub = run(scenario())
-    assert confirmed is False
+    assert confirmed is StatusReply.NO_ANSWER
     assert hub._status_waiters == {}
     assert "Could not ask Pulse" in caplog.text
     assert not [record for record in caplog.records if record.levelno > logging.DEBUG]
@@ -239,7 +240,7 @@ def test_without_a_broker_connection_nothing_is_confirmed():
     async def scenario():
         return await make_hub(bridge=None).async_request_status(PULSE_ID, RECEIVE)
 
-    assert run(scenario()) is False
+    assert run(scenario()) is StatusReply.NO_ANSWER
 
 
 def test_the_external_broker_is_used_when_home_assistant_mqtt_is_not():
@@ -249,7 +250,7 @@ def test_the_external_broker_is_used_when_home_assistant_mqtt_is_not():
         return await hub.async_request_status(PULSE_ID, RECEIVE), hub
 
     confirmed, hub = run(scenario())
-    assert confirmed is True
+    assert confirmed is StatusReply.ANSWERED
     assert hub._ext_mqtt.published == [(RECEIVE, b"status", False)] * 2
 
 
@@ -262,7 +263,7 @@ def test_two_requests_for_the_same_pulse_are_both_answered():
             hub.async_request_status(PULSE_ID, "pulse/listens/here"),
         )
 
-    assert run(scenario()) == [True, True]
+    assert run(scenario()) == [StatusReply.ANSWERED, StatusReply.ANSWERED]
 
 
 # --------------------------------- echo filter --------------------------------

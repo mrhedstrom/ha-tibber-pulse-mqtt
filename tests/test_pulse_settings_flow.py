@@ -12,6 +12,7 @@ from custom_components.tibber_pulse_mqtt.const import (
     CONF_PULSE_ID,
     CONF_PULSE_RECEIVE_TOPIC,
     SUBENTRY_TYPE_PULSE_SETTINGS,
+    StatusReply,
 )
 from tests.cloud_helpers import PULSE_ID, TOPIC, FakeHass, run
 
@@ -27,7 +28,7 @@ PULSES = {
 class FakeHub:
     """Answers status requests with ``answer``; records every request."""
 
-    def __init__(self, pulses=PULSES, answer=True):
+    def __init__(self, pulses=PULSES, answer=StatusReply.ANSWERED):
         self.dispatcher = SimpleNamespace(discovered_pulses=pulses)
         self.answer = answer
         self.requests: list[tuple[str, str]] = []
@@ -153,8 +154,15 @@ def test_an_unusable_topic_is_refused_without_a_test(topic):
     assert hub.requests == []
 
 
+def test_a_pulse_that_lacks_the_command_proves_the_topic_and_it_is_saved():
+    hub = FakeHub(answer=StatusReply.UNKNOWN_COMMAND)
+    result = run(_flow_at_topic(hub).async_step_topic({CONF_PULSE_RECEIVE_TOPIC: "pulse/sub"}))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_PULSE_RECEIVE_TOPIC] == "pulse/sub"
+
+
 def test_no_answer_offers_to_save_anyway_or_go_back():
-    flow = _flow_at_topic(FakeHub(answer=False))
+    flow = _flow_at_topic(FakeHub(answer=StatusReply.NO_ANSWER))
     result = run(flow.async_step_topic({CONF_PULSE_RECEIVE_TOPIC: "pulse/sub"}))
     assert result["type"] is FlowResultType.MENU
     assert result["step_id"] == "no_answer"
@@ -163,7 +171,7 @@ def test_no_answer_offers_to_save_anyway_or_go_back():
 
 
 def test_saving_anyway_stores_the_topic_that_did_not_answer():
-    flow = _flow_at_topic(FakeHub(answer=False))
+    flow = _flow_at_topic(FakeHub(answer=StatusReply.NO_ANSWER))
     run(flow.async_step_topic({CONF_PULSE_RECEIVE_TOPIC: "pulse/sub"}))
     result = run(flow.async_step_save_anyway())
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -171,7 +179,7 @@ def test_saving_anyway_stores_the_topic_that_did_not_answer():
 
 
 def test_going_back_shows_the_form_with_the_tested_topic():
-    hub = FakeHub(answer=False)
+    hub = FakeHub(answer=StatusReply.NO_ANSWER)
     flow = _flow_at_topic(hub)
     run(flow.async_step_topic({CONF_PULSE_RECEIVE_TOPIC: "pulse/sub"}))
     result = run(flow.async_step_back())
@@ -179,7 +187,7 @@ def test_going_back_shows_the_form_with_the_tested_topic():
     assert result["step_id"] == "topic"
     assert topic_default(result) == "pulse/sub"
 
-    hub.answer = True
+    hub.answer = StatusReply.ANSWERED
     result = run(flow.async_step_topic({CONF_PULSE_RECEIVE_TOPIC: "pulse/receive"}))
     assert result["data"][CONF_PULSE_RECEIVE_TOPIC] == "pulse/receive"
     assert hub.requests == [(PULSE_ID, "pulse/sub"), (PULSE_ID, "pulse/receive")]
@@ -226,7 +234,7 @@ def test_an_unchanged_topic_is_tested_again_on_reconfigure():
 
 def test_reconfigure_can_save_a_topic_that_did_not_answer():
     existing = subentry()
-    flow = make_flow(FakeHub(answer=False), [existing], reconfigure=existing)
+    flow = make_flow(FakeHub(answer=StatusReply.NO_ANSWER), [existing], reconfigure=existing)
     result = run(flow.async_step_reconfigure({CONF_PULSE_RECEIVE_TOPIC: "pulse/new"}))
     assert result["step_id"] == "no_answer"
     result = run(flow.async_step_save_anyway())
@@ -236,7 +244,7 @@ def test_reconfigure_can_save_a_topic_that_did_not_answer():
 
 def test_going_back_during_reconfigure_returns_to_the_reconfigure_form():
     existing = subentry()
-    flow = make_flow(FakeHub(answer=False), [existing], reconfigure=existing)
+    flow = make_flow(FakeHub(answer=StatusReply.NO_ANSWER), [existing], reconfigure=existing)
     run(flow.async_step_reconfigure({CONF_PULSE_RECEIVE_TOPIC: "pulse/new"}))
     result = run(flow.async_step_back())
     assert result["step_id"] == "reconfigure"

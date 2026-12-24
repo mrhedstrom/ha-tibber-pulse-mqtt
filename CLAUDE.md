@@ -59,7 +59,7 @@ All paths below are under `custom_components/tibber_pulse_mqtt/`:
   - `cloud_entity.py`, `switch.py`, `sensor.py` – connection sensor and on/off switch
   - `config_flow.py` – also holds the forwarding subentry flow (`CloudForwardingSubentryFlow`)
   - `ca/verisign_class3_g5.pem` – bundled root CA of the Tibber endpoint
-- Pulse settings: `config_flow.py` holds the `pulse_settings` subentry flow (`PulseSettingsSubentryFlow`), one per Pulse, with the topic the Pulse listens on (`mqtt_topic_sub`). `TibberLocalHub.async_request_status` asks a Pulse for STATUS on a topic (twice, five seconds each, never raises); the hub drops messages on known receive topics before the dispatcher.
+- Pulse settings: `config_flow.py` holds the `pulse_settings` subentry flow (`PulseSettingsSubentryFlow`), one per Pulse, with the topic the Pulse listens on (`mqtt_topic_sub`). `TibberLocalHub.async_request_status` asks a Pulse for STATUS on a topic (twice, five seconds each, never raises) and returns a `StatusReply`: `UNKNOWN_COMMAND` ("Debug: Unknown command 'status'") still confirms the topic, only `NO_ANSWER` does not; the hub drops messages on known receive topics before the dispatcher.
 - `docs/legacy-mosquitto-bridge.md` – the old broker bridge, kept as reference only
 - `docs/use-cases.md`, `docs/supported-devices.md`, `docs/supported-functions.md`, `docs/data-update.md`, `docs/known-limitations.md`, `docs/troubleshooting.md`, `docs/automation-examples.md` – user documentation required by the quality scale
 

@@ -34,6 +34,7 @@ from .const import (
     DOMAIN,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
     SUBENTRY_TYPE_PULSE_SETTINGS,
+    StatusReply,
     CONF_PULSE_ID,
     CONF_PULSE_RECEIVE_TOPIC,
     CONF_LOCAL_TOPIC,
@@ -972,7 +973,9 @@ class PulseSettingsSubentryFlow(config_entries.ConfigSubentryFlow):
                 if hub is None:
                     return self.async_abort(reason="entry_not_loaded")
                 self._topic = topic
-                if await hub.async_request_status(self._pulse_id, topic):
+                # A Pulse that lacks the command still proves that it listens there
+                reply = await hub.async_request_status(self._pulse_id, topic)
+                if reply is not StatusReply.NO_ANSWER:
                     return self._async_finish()
                 return await self.async_step_no_answer()
         return self._show_topic_form(

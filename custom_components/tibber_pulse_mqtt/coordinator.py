@@ -38,7 +38,8 @@ CERTIFICATE_CHECK_INTERVAL = timedelta(hours=24)
 
 # Asking a Pulse for its STATUS on the topic it listens on. Two answers in a row, each
 # within the window, confirm the topic: the periodic STATUS comes every 120 seconds, so
-# two of them cannot both fall inside the windows.
+# two of them cannot both fall inside the windows. "Unknown command 'status'" repeats our
+# own command, so one such answer confirms the topic too.
 STATUS_COMMAND = b"status"
 STATUS_REQUESTS = 2
 STATUS_REPLY_TIMEOUT = 5  # seconds per request
@@ -416,13 +417,16 @@ class TibberLocalHub:
 
     # ------------------------------ Pulse commands -------------------------------
 
-    async def async_request_status(self, pulse_id: str, topic: str) -> bool:
-        """Ask a Pulse for its STATUS on ``topic``, twice. True only if both are answered.
+    async def async_request_status(self, pulse_id: str, topic: str) -> StatusReply:
+        """Ask a Pulse for its STATUS on ``topic``, twice, and say how it answered.
 
-        A Pulse that does not answer is normal (its firmware may lack the command, or
-        it is offline), so this never raises: a timeout, a failed publish or a lost
-        broker connection returns False, and nothing is logged above debug level.
-        An answer of "Debug: Unknown command 'status'" returns False at once.
+        ANSWERED: both requests got a STATUS. UNKNOWN_COMMAND: the Pulse answered
+        "Debug: Unknown command 'status'", so it listens on the topic but its firmware
+        lacks the command; this is returned at once. NO_ANSWER otherwise.
+
+        A Pulse that does not answer is normal (it may be offline), so this never
+        raises: a timeout, a failed publish or a lost broker connection gives
+        NO_ANSWER, and nothing is logged above debug level.
         """
         self._receive_topics.add(topic)
         loop = asyncio.get_running_loop()
@@ -439,26 +443,28 @@ class TibberLocalHub:
                     "Pulse %s did not answer status request %d on %s within %d seconds",
                     pulse_id, attempt, topic, STATUS_REPLY_TIMEOUT,
                 )
-                return False
+                return StatusReply.NO_ANSWER
             except Exception as err:  # noqa: BLE001 - a failed request only means "no answer"
                 _LOGGER.debug(
                     "Could not ask Pulse %s for its status on %s (%s: %s)",
                     pulse_id, topic, type(err).__name__, err,
                 )
-                return False
+                return StatusReply.NO_ANSWER
             finally:
                 if future in waiters:
                     waiters.remove(future)
                 if not waiters:
                     self._status_waiters.pop(pulse_id, None)
             if not answered:
-                _LOGGER.debug("Pulse %s does not know the status command", pulse_id)
-                return False
+                _LOGGER.debug(
+                    "Pulse %s listens on %s but does not know the status command", pulse_id, topic
+                )
+                return StatusReply.UNKNOWN_COMMAND
             _LOGGER.debug(
                 "Pulse %s answered status request %d on %s after %.1f seconds",
                 pulse_id, attempt, topic, loop.time() - started,
             )
-        return True
+        return StatusReply.ANSWERED
 
     def _resolve_status_waiters(self, pulse_id: str, answered: bool) -> None:
         for future in self._status_waiters.get(pulse_id, ()):

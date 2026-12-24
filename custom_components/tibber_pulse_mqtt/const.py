@@ -1,3 +1,5 @@
+from enum import StrEnum
+
 DOMAIN = "tibber_pulse_mqtt"
 
 CONF_BROKER_MODE = "broker_mode"    # "homeassistant" | "external"
@@ -91,3 +93,11 @@ CONF_CLOUD_TLS_VERSION = "tls_version"
 # connection configuration only, never an identifier.
 SUBENTRY_TYPE_PULSE_SETTINGS = "pulse_settings"
 CONF_PULSE_RECEIVE_TOPIC = "mqtt_topic_sub"
+
+
+class StatusReply(StrEnum):
+    """How a Pulse answered a request for its STATUS on a topic."""
+
+    ANSWERED = "answered"  # STATUS twice: the Pulse listens there and knows the command
+    UNKNOWN_COMMAND = "unknown_command"  # the Pulse listens there but lacks the command
+    NO_ANSWER = "no_answer"  # nothing, or not in time: the topic is not confirmed

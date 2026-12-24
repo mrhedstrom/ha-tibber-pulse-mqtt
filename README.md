@@ -351,7 +351,7 @@ The topic a Pulse listens on, `mqtt_topic_sub` on its setup page, is normally `t
 |---|---|
 | Topic the Pulse listens on (mqtt_topic_sub) | `tibber-pulse-<your device id>/receive`, when the Pulse publishes on `tibber-pulse-<your device id>/publish` |
 
-Before the topic is saved, the Pulse is asked for its status twice on it, which takes up to 10 seconds. If it does not answer, you can go back and change the topic or save it anyway: some Pulse firmware may not answer, and the Pulse may be offline. Tibber Cloud forwarding publishes the messages from Tibber Cloud on this topic. See [Pulse commands](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/pulse-commands.md) for what a Pulse accepts there.
+Before the topic is saved, the Pulse is asked for its status twice on it, which takes up to 10 seconds. A Pulse that answers that it does not know the command still listens on the topic, so the topic is saved. If it does not answer at all, you can go back and change the topic or save it anyway: some Pulse firmware may not answer, and the Pulse may be offline. Tibber Cloud forwarding publishes the messages from Tibber Cloud on this topic. See [Pulse commands](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/pulse-commands.md) for what a Pulse accepts there.
 
 ## Diagnostics
 
