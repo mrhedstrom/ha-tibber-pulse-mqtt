@@ -1,4 +1,4 @@
-"""Repairs issues for Tibber Cloud forwarding.
+"""Repairs issues for Tibber Cloud forwarding and for the topic a Pulse listens on.
 
 Issue IDs are stable (``<kind>_<pulse_id>``). The registry keeps an issue dismissed when
 it is created again with the same ID, so an issue the user ignored does not come back
@@ -34,6 +34,7 @@ ISSUE_CERT_INVALID = "cloud_certificate_invalid"
 ISSUE_AUTH_REJECTED = "cloud_auth_rejected"
 ISSUE_UNSTABLE = "cloud_connection_unstable"
 ISSUE_PULSE_DISCOVERED = "cloud_pulse_discovered"
+ISSUE_PULSE_NO_ANSWER = "pulse_no_answer"
 
 CERTIFICATE_ISSUES = (
     ISSUE_CERT_EXPIRING,
@@ -182,6 +183,33 @@ def async_report_pulse_discovered(hass, entry_id: str, pulse_id: str, topic: str
 
 def async_clear_pulse_discovered(hass, pulse_id: str) -> None:
     ir.async_delete_issue(hass, DOMAIN, issue_id(ISSUE_PULSE_DISCOVERED, pulse_id))
+
+
+# --------------------------- Pulse that does not answer ---------------------------
+
+
+def async_report_pulse_no_answer(hass, entry_id: str, pulse_id: str, topic: str) -> None:
+    """Offer to set the topic of a Pulse that did not answer on the expected one.
+
+    ``topic`` is the Pulse's publish topic. An ignored notice stays ignored, so a Pulse
+    whose firmware does not answer at all shows it once.
+    """
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id(ISSUE_PULSE_NO_ANSWER, pulse_id),
+        config_entry_id=entry_id,
+        is_fixable=True,
+        is_persistent=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_PULSE_NO_ANSWER,
+        translation_placeholders={"device": pulse_id},
+        data={"entry_id": entry_id, "pulse_id": pulse_id, "topic": topic},
+    )
+
+
+def async_clear_pulse_no_answer(hass, pulse_id: str) -> None:
+    ir.async_delete_issue(hass, DOMAIN, issue_id(ISSUE_PULSE_NO_ANSWER, pulse_id))
 
 
 def async_remove_issues_of_entry(hass, entry_id: str) -> None:

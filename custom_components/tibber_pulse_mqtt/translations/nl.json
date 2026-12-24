@@ -756,6 +756,49 @@
         }
       }
     },
+    "pulse_no_answer": {
+      "title": "Pulse {device} reageert niet op opdrachten",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Het topic instellen waarop de Pulse luistert",
+            "description": "Pulse {device} antwoordde niet toen hem om zijn status werd gevraagd op het topic waarop hij naar verwachting luistert. Voer het topic van mqtt_topic_sub op de instellingenpagina van de Pulse in, zodat opdrachten en de berichten van Tibber Cloud-doorsturen de Pulse bereiken.\n\nAls de Pulse uit staat of zijn firmware niet antwoordt, kies dan Negeren; deze melding komt dan niet terug.",
+            "menu_options": {
+              "topic": "Het topic instellen",
+              "ignore": "Negeren",
+              "unignore": "Niet meer negeren"
+            }
+          },
+          "topic": {
+            "title": "Het topic instellen waarop de Pulse luistert",
+            "description": "Instellingen voor Pulse {pulse}. Voordat het topic wordt opgeslagen, wordt de Pulse er twee keer om zijn status gevraagd; dat duurt maximaal 10 seconden.",
+            "data": {
+              "mqtt_topic_sub": "Topic waarop de Pulse luistert (mqtt_topic_sub)"
+            },
+            "data_description": {
+              "mqtt_topic_sub": "De waarde mqtt_topic_sub op de instellingenpagina van de Pulse. Opdrachten aan de Pulse worden hier gepubliceerd, net als de berichten van Tibber Cloud wanneer de Pulse Tibber Cloud-doorsturen heeft."
+            }
+          },
+          "no_answer": {
+            "title": "De Pulse antwoordde niet",
+            "description": "Pulse {pulse} antwoordde niet op {topic}. Controleer of het topic hetzelfde is als mqtt_topic_sub op de instellingenpagina van de Pulse en of de Pulse aan staat. Sommige Pulse-firmware antwoordt misschien helemaal niet, dus je kunt het topic toch opslaan.",
+            "menu_options": {
+              "save_anyway": "Toch opslaan",
+              "back": "Terug en het topic wijzigen"
+            }
+          }
+        },
+        "error": {
+          "invalid_topic": "Voer een exact MQTT-topic in zonder + en #, dat verschilt van het topic waarop de Pulse publiceert."
+        },
+        "abort": {
+          "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
+          "already_configured": "Deze Pulse heeft al Pulse-instellingen. Wijzig het topic daar.",
+          "issue_ignored": "Deze melding is genegeerd en komt niet terug. Je kunt later nog Pulse-instellingen toevoegen via de integratiepagina.",
+          "issue_unignored": "Deze melding wordt niet meer genegeerd. Ze wordt weer als reparatie getoond."
+        }
+      }
+    },
     "cloud_pulse_discovered": {
       "title": "Pulse {device} kan worden doorgestuurd naar Tibber Cloud",
       "fix_flow": {

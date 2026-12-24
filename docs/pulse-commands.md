@@ -9,6 +9,7 @@ A Pulse listens for plain-text commands on its receive topic, the `mqtt_topic_su
 
 - **Topic:** the receive topic of the Pulse, whatever you entered as `mqtt_topic_sub` on its setup page. Normally it is `tibber-pulse-<your device id>/receive`. If it is another topic, set it in [Pulse settings](../README.md#pulse-settings), so that Tibber Cloud forwarding publishes the messages from Tibber Cloud there too.
 - **Payload:** the command as plain text, for example `status`.
+- The integration itself sends `status` once after every start, to check that the Pulse listens on the topic. See [Asking a Pulse for its status](data-update.md#asking-a-pulse-for-its-status).
 - **Never retained.** A retained command is delivered again every time the Pulse connects, so a retained `reboot` makes the Pulse restart over and over. If you sent one by mistake, clear it by publishing an empty retained message to the same topic.
 
 The Pulse answers on its publish topic (`mqtt_topic`): as a `Debug:` text, as JSON or as a STATUS message. The integration writes `Debug:` texts to the Home Assistant log only when debug logging is enabled; to see every answer, follow the publish topic in an MQTT client, for example `mosquitto_sub -t 'tibber-pulse-<your device id>/publish' -v`.
@@ -39,16 +40,26 @@ Tested on a Pulse P1 (firmware 1.0.8):
 |---|---|---|
 | `status` | A STATUS message | Sends STATUS right away instead of at the next periodic one. |
 | `reboot` | `Debug: Rebooting` | Restarts the Pulse. |
-| `batching_disable <seconds>` | JSON with `"batching": "disabled"` and the timeout | Turns batching off for the given number of seconds. See [Batching](#batching). |
-| `batching_enable` | `{"batching": "enabled"}` | Turns batching on again. |
+| `batching_disable <seconds>` | JSON with `"batching": "disabled"` and the timeout | Pauses batching for the given number of seconds. See [Batching](#batching). |
+| `batching_enable` | `{"batching": "enabled"}`, or `Debug: Feature not enabled, try mdb:1` when batching is turned off with `mdb:0` | Ends the pause from `batching_disable`. |
+| `mdb` | `Debug: mdb:<0 or 1>` | Shows whether batching is turned on. |
+| `mdb:<0 or 1>` | `Debug: Meter data batching:<0 or 1>` | Turns batching off or on until you change it again. Takes effect without a restart. See [Batching](#batching). |
 | `compression` | `Debug: compression:<0 or 1>` | Shows whether batched data is compressed. |
 | `compression:<0 or 1>` | `Debug: Data compression:<0 or 1> (rebooting ...)` | Sets the compression setting and **restarts the Pulse**. See [Compression](#compression). |
+| `autobaud` | `Debug: Autobaud:115200 BaudDet:117647 low_p:609 high_p:751, autobaud_state:disabled` (example) | Shows information about the speed of the connection to the meter: apparently the speed in use, the measured speed and whether automatic detection is on. |
 
 ### Batching
 
-After it starts, a Pulse sends one meter telegram per message. After some time it starts batching: it collects several telegrams and sends them together in one message. `batching_disable` stops that for the given number of seconds; other users report `900`, `1800` and `-1`, where `-1` lasts a long time but not for ever. The Tibber app sends `batching_disable` itself when it is opened.
+After it starts, a Pulse sends one meter telegram per message. After some time it starts batching: it collects several telegrams and sends them together in one message. There are two ways to stop that:
 
-On a Pulse P1, `batching_disable 900` did not make messages arrive more often: the Pulse sent the meter telegrams as plain OBIS text instead of compressed envelopes, at the same rate. `batching_enable` switched it back. Other users report one message per second while batching is off, so this seems to depend on the meter or the firmware. The integration reads both formats and gives them the same sensors.
+- **For a while:** `batching_disable` pauses batching for the given number of seconds, for example `900`. `-1` means the longest possible time, about 49.7 days, not for ever. `batching_enable` ends the pause. The Tibber app sends `batching_disable` itself when it is opened.
+- **Until you change it:** `mdb:0` (meter data batching) turns batching off, also after a restart. `batching_enable` is then refused with `Debug: Feature not enabled, try mdb:1`. Only `mdb:1` turns batching on again, so remember to send it when you have finished testing.
+
+The STATUS message shows both: `mdb` is the setting (`0` or `1`) and stays `1` during a pause, and `bdtl` is the number of seconds left of the pause (`0` when there is none). Both are included in [diagnostics](../README.md#diagnostics) and raw captures, so a shared capture shows why a Pulse sends plain OBIS text.
+
+With `mdb:0`, the Pulse sends the meter telegrams as plain OBIS text. How Tibber Cloud handles that over a longer time is not tested, so be careful with `mdb:0` if you forward the Pulse to Tibber Cloud.
+
+On a Pulse P1, `batching_disable 900` did not make messages arrive more often: the Pulse sent the meter telegrams as plain OBIS text instead of compressed envelopes, at the same rate. `batching_enable` switched it back. Other users report one message per second while batching is paused, so this seems to depend on the meter or the firmware. The integration reads both formats and gives them the same sensors.
 
 ### Compression
 

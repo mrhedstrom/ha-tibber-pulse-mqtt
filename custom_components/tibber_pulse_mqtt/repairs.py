@@ -20,6 +20,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .cloud_certs import commit_staged_credentials, credentials_dir
 from .cloud_issues import ISSUE_CERT_EXPIRING, issue_id as forwarding_issue_id
+from .config_flow import PulseTopicSteps
 from .cloud_forwarder import (
     CloudForwardingConfig,
     async_replace_credentials,
@@ -31,7 +32,9 @@ from .const import (
     CAPTURE_RETENTION_DAYS,
     CONF_LOCAL_TOPIC,
     CONF_PULSE_ID,
+    CONF_PULSE_RECEIVE_TOPIC,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
+    SUBENTRY_TYPE_PULSE_SETTINGS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -402,6 +405,58 @@ class CloudSetupRepairFlow(_CloudRepairFlow):
         return None
 
 
+class PulseTopicRepairFlow(PulseTopicSteps, _CloudRepairFlow):
+    """Set the topic a Pulse listens on when it did not answer on the expected one.
+
+    Uses the steps of the Pulse settings subentry flow and saves the topic as that
+    subentry, so the Pulse can be changed there later.
+    """
+
+    def _abort_unless_ready(self) -> FlowResult | None:
+        """Abort when the integration is not loaded or the Pulse already has settings."""
+        if (finished := self._finish_if_entry_removed()) is not None:
+            return finished
+        entry = self._entry()
+        if self._hub() is None:
+            return self.async_abort(reason="entry_not_loaded")
+        if any(
+            subentry.unique_id == self.data["pulse_id"]
+            for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_PULSE_SETTINGS)
+        ):
+            ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
+            return self.async_abort(reason="already_configured")
+        return None
+
+    async def async_step_init(self, user_input=None) -> FlowResult:
+        # See CloudCertificateRepairFlow: the input of the first call is the issue data.
+        if (abort := self._abort_unless_ready()) is not None:
+            return abort
+        return self._show_menu("topic")
+
+    async def async_step_topic(self, user_input=None) -> FlowResult:
+        if (abort := self._abort_unless_ready()) is not None:
+            return abort
+        self._pulse_id = self.data["pulse_id"]
+        self._publish_topic = self.data.get("topic")
+        self._form_step = "topic"
+        return await self._async_topic_step(user_input, self._default_topic(self._publish_topic))
+
+    def _async_finish(self) -> FlowResult:
+        # Adding the subentry reloads the integration, which uses the new topic.
+        self.hass.config_entries.async_add_subentry(
+            self._entry(),
+            ConfigSubentry(
+                data=MappingProxyType(
+                    {CONF_PULSE_ID: self._pulse_id, CONF_PULSE_RECEIVE_TOPIC: self._topic}
+                ),
+                subentry_type=SUBENTRY_TYPE_PULSE_SETTINGS,
+                title=f"Pulse {self._pulse_id}",
+                unique_id=self._pulse_id,
+            ),
+        )
+        return self._finish()
+
+
 REPAIR_FLOWS = {
     "old_raw_captures": OldCaptureCleanupRepairFlow,
     "unsupported_meter_*": CapturedMeterRepairFlow,
@@ -410,6 +465,7 @@ REPAIR_FLOWS = {
     "cloud_auth_rejected_*": CloudCertificateRepairFlow,
     "cloud_connection_unstable_*": CloudConnectionRepairFlow,
     "cloud_pulse_discovered_*": CloudSetupRepairFlow,
+    "pulse_no_answer_*": PulseTopicRepairFlow,
 }
 
 async def async_create_fix_flow(

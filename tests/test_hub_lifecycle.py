@@ -77,6 +77,7 @@ def make_hub(cfg: dict, subentries=()):
     hub._ha_mqtt = None
     hub._ext_mqtt = None
     hub._forwarders = {}
+    hub._probe_tasks = set()
     hub._unsub_ha_stop = None
     hub._unsub_certificate_check = None
     hub._unsub_broker_status = None

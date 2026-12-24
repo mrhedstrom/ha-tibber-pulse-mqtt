@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import ssl
 from datetime import datetime, timedelta
 from typing import Callable
@@ -27,9 +28,11 @@ from .cloud_forwarder import (
 from .cloud_issues import (
     CloudIssueReporter,
     async_clear_pulse_discovered,
+    async_clear_pulse_no_answer,
     async_remove_orphaned_issues,
     async_remove_stale_issues,
     async_report_pulse_discovered,
+    async_report_pulse_no_answer,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,6 +47,12 @@ STATUS_COMMAND = b"status"
 STATUS_REQUESTS = 2
 STATUS_REPLY_TIMEOUT = 5  # seconds per request
 UNKNOWN_STATUS_COMMAND = "Debug: Unknown command 'status'"
+
+# Tibber's own topic naming. Messages on such a topic come from a Pulse, so it can be
+# asked for its status before its first STATUS. Any other topic is only asked once its
+# STATUS shows that it is a Pulse: with a wide subscription such as "#" the hub also sees
+# other devices, which must never get our commands.
+_PULSE_PUBLISH_TOPIC = re.compile(r"^tibber-pulse-[^/+#]+/publish$")
 
 class TibberLocalHub:
     def __init__(self, hass: HomeAssistant, entry: TibberPulseConfigEntry):
@@ -60,8 +69,14 @@ class TibberLocalHub:
         self._reporters: dict[str, CloudIssueReporter] = {}
         self._cloud_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.cloud_forwarding")
         self._unsub_certificate_check: Callable[[], None] | None = None
-        # Futures of running STATUS requests, keyed by Pulse ID (see async_request_status)
-        self._status_waiters: dict[str, list[asyncio.Future[bool]]] = {}
+        # Futures of running STATUS requests, keyed by ("pulse", Pulse ID) or, before the
+        # Pulse's first STATUS, by ("topic", publish topic). See async_request_status.
+        self._status_waiters: dict[tuple[str, str], list[asyncio.Future[bool]]] = {}
+        # Detecting the receive topic of each Pulse, once per receive topic and start
+        self._seen_topics: set[str] = set()
+        self._probes: dict[str, StatusReply | None] = {}  # receive topic -> reply, None while asking
+        self._probe_tasks: set[asyncio.Task] = set()
+        self._receive_replies: dict[str, StatusReply] = {}  # Pulse ID -> reply on its receive topic
         # Topics Pulses listen on. What is published there is never meter data, so it
         # does not reach the dispatcher when the subscription happens to cover it.
         self._receive_topics: set[str] = set()
@@ -163,6 +178,8 @@ class TibberLocalHub:
         for subentry in self.entry.get_subentries_of_type(SUBENTRY_TYPE_PULSE_SETTINGS):
             if subentry.data.get(CONF_PULSE_RECEIVE_TOPIC):
                 self._receive_topics.add(subentry.data[CONF_PULSE_RECEIVE_TOPIC])
+            # The user has set the topic, so the offer to set it is no longer needed
+            async_clear_pulse_no_answer(self.hass, subentry.data.get(CONF_PULSE_ID))
         await self._async_start_cloud_forwarders()
 
         # Robust HA-stop listener (NOT listen_once). We self-unsubscribe on first fire.
@@ -393,6 +410,11 @@ class TibberLocalHub:
                 _LOGGER.exception("Tibber Cloud forwarding failed")
         if topic in self._receive_topics:
             return  # a command to a Pulse (ours or Tibber Cloud's), not meter data
+        if topic not in self._seen_topics:
+            self._seen_topics.add(topic)
+            pulse_id = self._forwarded_pulse(topic)
+            if pulse_id is not None or _PULSE_PUBLISH_TOPIC.match(topic):
+                self._start_probe(pulse_id, topic)
         self.dispatcher.on_mqtt_message(topic, payload)
 
     async def _async_publish_local(self, topic: str, payload: bytes) -> None:
@@ -417,22 +439,31 @@ class TibberLocalHub:
 
     # ------------------------------ Pulse commands -------------------------------
 
-    async def async_request_status(self, pulse_id: str, topic: str) -> StatusReply:
+    async def async_request_status(
+        self, pulse_id: str | None, topic: str, *, publish_topic: str | None = None
+    ) -> StatusReply:
         """Ask a Pulse for its STATUS on ``topic``, twice, and say how it answered.
 
         ANSWERED: both requests got a STATUS. UNKNOWN_COMMAND: the Pulse answered
         "Debug: Unknown command 'status'", so it listens on the topic but its firmware
         lacks the command; this is returned at once. NO_ANSWER otherwise.
 
+        The answer is the STATUS of ``pulse_id``. Before the Pulse's first STATUS its ID
+        is unknown: then pass None and its ``publish_topic``, where the answer arrives.
+
         A Pulse that does not answer is normal (it may be offline), so this never
         raises: a timeout, a failed publish or a lost broker connection gives
         NO_ANSWER, and nothing is logged above debug level.
         """
+        key = ("pulse", pulse_id) if pulse_id else ("topic", publish_topic)
+        if key[1] is None:
+            return StatusReply.NO_ANSWER
+        pulse = pulse_id or publish_topic
         self._receive_topics.add(topic)
         loop = asyncio.get_running_loop()
         for attempt in range(1, STATUS_REQUESTS + 1):
             future: asyncio.Future[bool] = loop.create_future()
-            waiters = self._status_waiters.setdefault(pulse_id, [])
+            waiters = self._status_waiters.setdefault(key, [])
             waiters.append(future)
             started = loop.time()
             try:
@@ -441,46 +472,126 @@ class TibberLocalHub:
             except TimeoutError:
                 _LOGGER.debug(
                     "Pulse %s did not answer status request %d on %s within %d seconds",
-                    pulse_id, attempt, topic, STATUS_REPLY_TIMEOUT,
+                    pulse, attempt, topic, STATUS_REPLY_TIMEOUT,
                 )
                 return StatusReply.NO_ANSWER
             except Exception as err:  # noqa: BLE001 - a failed request only means "no answer"
                 _LOGGER.debug(
                     "Could not ask Pulse %s for its status on %s (%s: %s)",
-                    pulse_id, topic, type(err).__name__, err,
+                    pulse, topic, type(err).__name__, err,
                 )
                 return StatusReply.NO_ANSWER
             finally:
                 if future in waiters:
                     waiters.remove(future)
                 if not waiters:
-                    self._status_waiters.pop(pulse_id, None)
+                    self._status_waiters.pop(key, None)
             if not answered:
                 _LOGGER.debug(
-                    "Pulse %s listens on %s but does not know the status command", pulse_id, topic
+                    "Pulse %s listens on %s but does not know the status command", pulse, topic
                 )
                 return StatusReply.UNKNOWN_COMMAND
             _LOGGER.debug(
                 "Pulse %s answered status request %d on %s after %.1f seconds",
-                pulse_id, attempt, topic, loop.time() - started,
+                pulse, attempt, topic, loop.time() - started,
             )
         return StatusReply.ANSWERED
 
-    def _resolve_status_waiters(self, pulse_id: str, answered: bool) -> None:
-        for future in self._status_waiters.get(pulse_id, ()):
-            if not future.done():
-                future.set_result(answered)
+    def _resolve_status_waiters(self, pulse_id: str | None, topic: str, answered: bool) -> None:
+        keys = [("topic", topic)] + ([("pulse", pulse_id)] if pulse_id else [])
+        for key in keys:
+            for future in self._status_waiters.get(key, ()):
+                if not future.done():
+                    future.set_result(answered)
 
     @callback
-    def _on_pulse_status(self, pulse_id: str) -> None:
-        """A Pulse sent STATUS: it answers any running status request."""
-        self._resolve_status_waiters(pulse_id, True)
+    def _on_pulse_status(self, pulse_id: str, topic: str) -> None:
+        """A Pulse sent STATUS: it answers running requests, and is asked if it was not."""
+        self._resolve_status_waiters(pulse_id, topic, True)
+        self._start_probe(pulse_id, topic)
 
     @callback
-    def _on_pulse_text(self, pulse_id: str, text: str) -> None:
+    def _on_pulse_text(self, pulse_id: str | None, topic: str, text: str) -> None:
         """A Pulse sent a Debug text; it may say that it does not know the command."""
         if text == UNKNOWN_STATUS_COMMAND:
-            self._resolve_status_waiters(pulse_id, False)
+            self._resolve_status_waiters(pulse_id, topic, False)
+
+    # ------------------------- detecting the receive topic -----------------------
+
+    def receive_topic_reply(self, pulse_id: str) -> StatusReply | None:
+        """How a Pulse answered on its receive topic since the start; None if not asked yet."""
+        return self._receive_replies.get(pulse_id)
+
+    def _forwarded_pulse(self, publish_topic: str) -> str | None:
+        """The Pulse whose Tibber Cloud forwarding uses this publish topic, if any."""
+        return next(
+            (
+                subentry.data.get(CONF_PULSE_ID)
+                for subentry in self.entry.get_subentries_of_type(SUBENTRY_TYPE_CLOUD_FORWARDING)
+                if subentry.data.get(CONF_LOCAL_TOPIC) == publish_topic
+            ),
+            None,
+        )
+
+    def _expected_receive_topic(self, pulse_id: str | None, publish_topic: str) -> str | None:
+        """The topic from the Pulse settings, else the publish topic with /receive."""
+        if pulse_id is not None and (topic := self.pulse_receive_topic(pulse_id)):
+            return topic
+        try:
+            return receive_topic_for(publish_topic)
+        except ValueError:
+            return None
+
+    @callback
+    def _start_probe(self, pulse_id: str | None, publish_topic: str) -> None:
+        """Ask a Pulse for its status on its receive topic, once per topic and start."""
+        if pulse_id is not None and pulse_id in self._receive_replies:
+            return
+        receive_topic = self._expected_receive_topic(pulse_id, publish_topic)
+        if receive_topic is None:
+            if pulse_id is not None:  # nothing to ask, so the user has to set the topic
+                self._apply_reply(pulse_id, publish_topic, StatusReply.NO_ANSWER)
+            return
+        if receive_topic in self._probes:
+            reply = self._probes[receive_topic]
+            if reply is not None and pulse_id is not None:  # asked before its first STATUS
+                self._apply_reply(pulse_id, publish_topic, reply)
+            return
+        self._probes[receive_topic] = None
+        task = self.hass.async_create_background_task(
+            self._async_probe(pulse_id, publish_topic, receive_topic),
+            name=f"tibber_pulse_probe:{receive_topic}",
+        )
+        self._probe_tasks.add(task)
+        task.add_done_callback(self._probe_tasks.discard)
+
+    async def _async_probe(
+        self, pulse_id: str | None, publish_topic: str, receive_topic: str
+    ) -> None:
+        reply = await self.async_request_status(
+            pulse_id, receive_topic, publish_topic=publish_topic
+        )
+        self._probes[receive_topic] = reply
+        pulse_id = pulse_id or self.dispatcher.pulse_for_topic(publish_topic)
+        # Otherwise applied at the Pulse's first STATUS. A Pulse whose settings name
+        # another topic is asked there instead, and only that answer counts.
+        if pulse_id is not None and receive_topic == self._expected_receive_topic(
+            pulse_id, publish_topic
+        ):
+            self._apply_reply(pulse_id, publish_topic, reply)
+
+    @callback
+    def _apply_reply(self, pulse_id: str, publish_topic: str, reply: StatusReply) -> None:
+        """Remember the answer; offer to set the topic only when nothing answered.
+
+        A Pulse that answered "Unknown command" listens on the topic, and one with Pulse
+        settings already has the topic the user chose, so neither gets the notice.
+        """
+        self._receive_replies[pulse_id] = reply
+        if reply is StatusReply.NO_ANSWER and self.pulse_receive_topic(pulse_id) is None:
+            async_report_pulse_no_answer(self.hass, self.entry.entry_id, pulse_id, publish_topic)
+        else:
+            async_clear_pulse_no_answer(self.hass, pulse_id)
 
     def pulse_is_sending(self, pulse_id: str) -> bool:
         """True if the Pulse has sent anything within PULSE_IN_USE_TIME."""
@@ -492,7 +603,9 @@ class TibberLocalHub:
         self.dispatcher.forget_pulse(pulse_id)
         if self.sensor_manager is not None:
             self.sensor_manager.async_forget_pulse(pulse_id)
+        self._receive_replies.pop(pulse_id, None)
         async_clear_pulse_discovered(self.hass, pulse_id)
+        async_clear_pulse_no_answer(self.hass, pulse_id)
 
     def has_forwarder(self, pulse_id: str) -> bool:
         """Return True while a Pulse is being forwarded to Tibber Cloud."""
@@ -516,6 +629,10 @@ class TibberLocalHub:
         if self._unsub_certificate_check is not None:
             self._unsub_certificate_check()
             self._unsub_certificate_check = None
+
+        # A request cut short by the stop must not look like a Pulse that did not answer
+        for task in list(self._probe_tasks):
+            task.cancel()
 
         if self._unsub_broker_status is not None:
             self._unsub_broker_status()

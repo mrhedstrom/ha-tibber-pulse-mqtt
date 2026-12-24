@@ -24,6 +24,14 @@ Every Pulse sends two kinds of messages on its topic:
 
 Readings that arrive before the first STATUS message are kept and applied as soon as STATUS arrives. A new Pulse, and the sensors of a Pulse after Home Assistant has restarted, therefore appear when the Pulse has sent its next STATUS message.
 
+## Asking a Pulse for its status
+
+Once after every start, the integration asks each Pulse for its STATUS with the `status` command on its receive topic: the topic in its [Pulse settings](../README.md#pulse-settings), or `tibber-pulse-<your device id>/receive` when it has none. It asks twice and waits up to 5 seconds for each answer. Two answers, or the answer that the Pulse does not know the command, show that the Pulse listens there.
+
+- A Pulse that publishes on `tibber-pulse-<your device id>/publish`, or on the topic of its Tibber Cloud forwarding, is asked at its first message. Its answer is a STATUS message, so its sensors appear within seconds instead of at its next periodic STATUS.
+- Any other Pulse is asked after its first STATUS message. Other devices on the same broker are never sent the command.
+- If the Pulse does not answer, Repairs shows **Pulse … does not answer commands**, unless it has Pulse settings. Open it to enter the topic, or ignore it. The notice goes away when the Pulse answers after a later start or when Pulse settings are added.
+
 ## New sensors
 
 A sensor is created the first time its OBIS code arrives. If the meter starts to send a new value later, for example after a firmware update, its sensor is added then, without a restart.

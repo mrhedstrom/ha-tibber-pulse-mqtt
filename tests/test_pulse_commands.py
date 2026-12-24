@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.tibber_pulse_mqtt import coordinator
+from custom_components.tibber_pulse_mqtt import cloud_issues, coordinator
 from custom_components.tibber_pulse_mqtt.cloud_forwarder import receive_topic_for
 from custom_components.tibber_pulse_mqtt.const import (
     CONF_LOCAL_TOPIC,
@@ -19,7 +19,7 @@ from custom_components.tibber_pulse_mqtt.const import (
     SUBENTRY_TYPE_PULSE_SETTINGS,
     StatusReply,
 )
-from tests.cloud_helpers import PULSE_ID, TOPIC, FakeHass, run
+from tests.cloud_helpers import PULSE_ID, TOPIC, FakeHass, FakeIssues, run, settle
 from tests.test_raw_fixtures import (
     RAW_FIXTURES,
     _is_status_record,
@@ -30,6 +30,15 @@ from tests.test_dispatcher import make_dispatcher
 
 RECEIVE = receive_topic_for(TOPIC)
 HUB_LOGGER = coordinator.__name__
+NO_ANSWER_ISSUE = ("tibber_pulse_mqtt", f"pulse_no_answer_{PULSE_ID}")
+
+
+@pytest.fixture(autouse=True)
+def issues(monkeypatch):
+    """Keep the hub away from Home Assistant's issue registry."""
+    registry = FakeIssues()
+    monkeypatch.setattr(cloud_issues, "ir", registry)
+    return registry
 
 
 # ------------------------------ dispatcher hooks ------------------------------
@@ -47,7 +56,13 @@ def _replay(dispatcher, records):
 def test_every_status_of_a_capture_is_reported_with_the_pulse_id(raw_file, status_first, tmp_path):
     dispatcher, _manager = make_dispatcher(tmp_path)
     reported: list[str] = []
-    dispatcher.on_status = reported.append
+    topics: set[str] = set()
+
+    def on_status(pulse_id, topic):
+        reported.append(pulse_id)
+        topics.add(topic)
+
+    dispatcher.on_status = on_status
     records = _order_fixture_records(_load_fixture_records(raw_file), status_first)
 
     _replay(dispatcher, records)
@@ -55,6 +70,7 @@ def test_every_status_of_a_capture_is_reported_with_the_pulse_id(raw_file, statu
     statuses = sum(_is_status_record(record) for record in records)
     assert len(reported) == statuses
     assert set(reported) == set(dispatcher.discovered_pulses)
+    assert topics == {info["topic"] for info in dispatcher.discovered_pulses.values()}
 
 
 def _debug_record(topic: str, text: str) -> dict:
@@ -62,10 +78,10 @@ def _debug_record(topic: str, text: str) -> dict:
 
 
 @pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
-def test_pulse_texts_are_reported_once_the_pulse_is_known(raw_file, tmp_path):
+def test_pulse_texts_carry_the_pulse_id_once_the_pulse_is_known(raw_file, tmp_path):
     dispatcher, _manager = make_dispatcher(tmp_path)
-    texts: list[tuple[str, str]] = []
-    dispatcher.on_pulse_text = lambda pulse_id, text: texts.append((pulse_id, text))
+    texts: list[tuple] = []
+    dispatcher.on_pulse_text = lambda *args: texts.append(args)
     records = _order_fixture_records(_load_fixture_records(raw_file), status_first=False)
     topic = records[0]["topic"]
 
@@ -73,7 +89,12 @@ def test_pulse_texts_are_reported_once_the_pulse_is_known(raw_file, tmp_path):
     _replay(dispatcher, [_debug_record(topic, "Debug: Unknown command 'status'")])
 
     (pulse_id,) = dispatcher.discovered_pulses
-    assert texts == [(pulse_id, "Debug: Unknown command 'status'")]
+    assert texts == [
+        (None, topic, "Debug: before STATUS"),
+        (pulse_id, topic, "Debug: Unknown command 'status'"),
+    ]
+    assert dispatcher.pulse_for_topic(topic) == pulse_id
+    assert dispatcher.pulse_for_topic("unknown/topic") is None
 
 
 def test_a_failing_status_or_text_listener_is_logged_and_ignored(tmp_path, caplog):
@@ -111,7 +132,9 @@ class FakeBridge:
             asyncio.get_running_loop().call_soon(self.answer, len(self.published))
 
 
-def make_hub(subentries=(), bridge=None):
+def make_hub(subentries=(), bridge=None, probe=False):
+    """A hub with a fake broker. Unless ``probe`` is set, messages and STATUS do not
+    start the detection of the receive topic, which has its own tests below."""
     hub = coordinator.TibberLocalHub.__new__(coordinator.TibberLocalHub)
     hub.hass = FakeHass()
     hub.entry = SimpleNamespace(
@@ -123,8 +146,17 @@ def make_hub(subentries=(), bridge=None):
     hub._forwarders = {}
     hub._status_waiters = {}
     hub._receive_topics = set()
-    hub.dispatcher = SimpleNamespace(messages=[])
+    hub._seen_topics = set()
+    hub._probes = {}
+    hub._probe_tasks = set()
+    hub._receive_replies = {}
+    hub.dispatcher = SimpleNamespace(messages=[], pulses={})
     hub.dispatcher.on_mqtt_message = lambda topic, payload: hub.dispatcher.messages.append(topic)
+    hub.dispatcher.pulse_for_topic = lambda topic: next(
+        (pulse for pulse, known in hub.dispatcher.pulses.items() if known == topic), None
+    )
+    if not probe:
+        hub._start_probe = lambda pulse_id, topic: None
     return hub
 
 
@@ -147,7 +179,7 @@ def test_both_status_requests_answered_confirm_the_topic(caplog):
 
     async def scenario():
         hub = make_hub()
-        hub._ha_mqtt = FakeBridge(answer=lambda _n: hub._on_pulse_status(PULSE_ID))
+        hub._ha_mqtt = FakeBridge(answer=lambda _n: hub._on_pulse_status(PULSE_ID, TOPIC))
         assert await hub.async_request_status(PULSE_ID, RECEIVE) is StatusReply.ANSWERED
         return hub
 
@@ -179,7 +211,7 @@ def test_one_answer_is_not_enough(monkeypatch):
     async def scenario():
         hub = make_hub()
         hub._ha_mqtt = FakeBridge(
-            answer=lambda count: hub._on_pulse_status(PULSE_ID) if count == 1 else None
+            answer=lambda count: hub._on_pulse_status(PULSE_ID, TOPIC) if count == 1 else None
         )
         return await hub.async_request_status(PULSE_ID, RECEIVE), hub
 
@@ -194,7 +226,7 @@ def test_a_pulse_without_the_status_command_confirms_the_topic_at_once(caplog):
     async def scenario():
         hub = make_hub()
         hub._ha_mqtt = FakeBridge(
-            answer=lambda _n: hub._on_pulse_text(PULSE_ID, "Debug: Unknown command 'status'")
+            answer=lambda _n: hub._on_pulse_text(PULSE_ID, TOPIC, "Debug: Unknown command 'status'")
         )
         # The timeout is not waited for, so this returns long before five seconds
         return await asyncio.wait_for(hub.async_request_status(PULSE_ID, RECEIVE), 1), hub
@@ -212,8 +244,8 @@ def test_other_pulse_texts_and_other_pulses_do_not_answer(monkeypatch):
         hub = make_hub()
 
         def answer(_count):
-            hub._on_pulse_text(PULSE_ID, "Debug: Rebooting")
-            hub._on_pulse_status("another-pulse")
+            hub._on_pulse_text(PULSE_ID, TOPIC, "Debug: Rebooting")
+            hub._on_pulse_status("another-pulse", "other/publish")
 
         hub._ha_mqtt = FakeBridge(answer=answer)
         return await hub.async_request_status(PULSE_ID, RECEIVE)
@@ -246,7 +278,7 @@ def test_without_a_broker_connection_nothing_is_confirmed():
 def test_the_external_broker_is_used_when_home_assistant_mqtt_is_not():
     async def scenario():
         hub = make_hub()
-        hub._ext_mqtt = FakeBridge(answer=lambda _n: hub._on_pulse_status(PULSE_ID))
+        hub._ext_mqtt = FakeBridge(answer=lambda _n: hub._on_pulse_status(PULSE_ID, TOPIC))
         return await hub.async_request_status(PULSE_ID, RECEIVE), hub
 
     confirmed, hub = run(scenario())
@@ -257,7 +289,7 @@ def test_the_external_broker_is_used_when_home_assistant_mqtt_is_not():
 def test_two_requests_for_the_same_pulse_are_both_answered():
     async def scenario():
         hub = make_hub()
-        hub._ha_mqtt = FakeBridge(answer=lambda _n: hub._on_pulse_status(PULSE_ID))
+        hub._ha_mqtt = FakeBridge(answer=lambda _n: hub._on_pulse_status(PULSE_ID, TOPIC))
         return await asyncio.gather(
             hub.async_request_status(PULSE_ID, RECEIVE),
             hub.async_request_status(PULSE_ID, "pulse/listens/here"),
@@ -307,7 +339,8 @@ def test_the_receive_topic_of_a_forwarder_never_reaches_the_dispatcher(monkeypat
     assert hub.dispatcher.messages == [TOPIC]
 
 
-def test_starting_the_hub_registers_the_topics_from_the_pulse_settings(monkeypatch):
+def test_starting_the_hub_registers_the_topics_from_the_pulse_settings(monkeypatch, issues):
+    issues.async_create_issue(None, *NO_ANSWER_ISSUE, data={})
     hub = make_hub(subentries=[settings(), settings("other", topic="")])
     hub.cfg = {"broker_mode": "homeassistant"}
     hub.hass.bus = SimpleNamespace(async_listen=lambda *args: lambda: None)
@@ -330,6 +363,7 @@ def test_starting_the_hub_registers_the_topics_from_the_pulse_settings(monkeypat
     run(hub.async_start())
 
     assert hub._receive_topics == {"pulse/listens/here"}
+    assert NO_ANSWER_ISSUE not in issues.issues  # the user has set the topic
     assert hub.dispatcher.on_status == hub._on_pulse_status
     assert hub.dispatcher.on_pulse_text == hub._on_pulse_text
 
@@ -347,3 +381,252 @@ def test_forwarding_without_pulse_settings_uses_the_derived_topic():
     hub = make_hub(subentries=[forwarding()])
     config = hub.forwarding_config(forwarding())
     assert config.local_receive_topic == RECEIVE
+
+
+# ------------------------- detecting the receive topic ------------------------
+
+UNKNOWN = "Debug: Unknown command 'status'"
+
+
+def answering_hub(answer: str | None, subentries=(), pulse_topic: str = TOPIC):
+    """A hub whose Pulse sends its STATUS on ``pulse_topic`` and answers a status
+    request with STATUS ("status"), "Unknown command" ("unknown") or not at all (None).
+
+    The Pulse ID is unknown until its first STATUS, as in a real start.
+    """
+    hub = make_hub(subentries=subentries, probe=True)
+
+    def status():
+        hub.dispatcher.pulses[PULSE_ID] = pulse_topic
+        hub._on_pulse_status(PULSE_ID, pulse_topic)
+
+    def reply(_count):
+        if answer == "status":
+            status()
+        elif answer == "unknown":
+            hub._on_pulse_text(hub.dispatcher.pulse_for_topic(pulse_topic), pulse_topic, UNKNOWN)
+
+    hub._ha_mqtt = FakeBridge(answer=reply)
+    hub.send_status = status
+    return hub
+
+
+async def finish_probes(hub) -> None:
+    while hub._probe_tasks:
+        await asyncio.gather(*hub._probe_tasks)
+    await settle()
+
+
+@pytest.fixture
+def short_timeout(monkeypatch):
+    monkeypatch.setattr(coordinator, "STATUS_REPLY_TIMEOUT", 0.01)
+
+
+@pytest.mark.parametrize("status_first", [True, False])
+def test_a_pulse_that_answers_on_the_derived_topic_needs_nothing(status_first, issues):
+    async def scenario():
+        hub = answering_hub("status")
+        if status_first:
+            hub.send_status()
+        hub._on_mqtt_message(TOPIC, b"meter data")
+        hub._on_mqtt_message(TOPIC, b"meter data")
+        await finish_probes(hub)
+        hub.send_status()  # a later STATUS does not ask again
+        await finish_probes(hub)
+        return hub
+
+    hub = run(scenario())
+    assert hub._ha_mqtt.published == [(RECEIVE, b"status", False)] * 2
+    assert hub.receive_topic_reply(PULSE_ID) is StatusReply.ANSWERED
+    assert RECEIVE in hub._receive_topics
+    assert NO_ANSWER_ISSUE not in issues.issues
+
+
+@pytest.mark.parametrize("status_first", [True, False])
+def test_an_unknown_command_answer_confirms_the_topic(status_first, issues):
+    async def scenario():
+        hub = answering_hub("unknown")
+        if status_first:
+            hub.send_status()
+        hub._on_mqtt_message(TOPIC, b"meter data")
+        await finish_probes(hub)
+        hub.send_status()
+        await finish_probes(hub)
+        return hub
+
+    hub = run(scenario())
+    assert hub._ha_mqtt.published == [(RECEIVE, b"status", False)]
+    assert hub.receive_topic_reply(PULSE_ID) is StatusReply.UNKNOWN_COMMAND
+    assert NO_ANSWER_ISSUE not in issues.issues
+
+
+@pytest.mark.parametrize("status_first", [True, False])
+def test_a_pulse_that_does_not_answer_is_offered_to_set_the_topic(
+    status_first, issues, short_timeout, caplog
+):
+    caplog.set_level(logging.DEBUG, logger=HUB_LOGGER)
+
+    async def scenario():
+        hub = answering_hub(None)
+        if status_first:
+            hub.send_status()
+        hub._on_mqtt_message(TOPIC, b"meter data")
+        await finish_probes(hub)
+        if not status_first:
+            assert NO_ANSWER_ISSUE not in issues.issues  # the Pulse ID is not known yet
+            hub.send_status()
+            await finish_probes(hub)
+        return hub
+
+    hub = run(scenario())
+    assert hub._ha_mqtt.published == [(RECEIVE, b"status", False)]
+    assert hub.receive_topic_reply(PULSE_ID) is StatusReply.NO_ANSWER
+    issue = issues.issues[NO_ANSWER_ISSUE]
+    assert issue["config_entry_id"] == "e1"
+    assert issue["is_fixable"] and issue["translation_key"] == "pulse_no_answer"
+    assert issue["data"] == {"entry_id": "e1", "pulse_id": PULSE_ID, "topic": TOPIC}
+    assert not [record for record in caplog.records if record.levelno > logging.DEBUG]
+
+
+def test_an_ignored_notice_stays_ignored_after_a_restart(issues, short_timeout):
+    async def start():
+        hub = answering_hub(None)
+        hub.send_status()
+        await finish_probes(hub)
+
+    run(start())
+    issues.async_get(None).async_ignore(*NO_ANSWER_ISSUE, True)
+    run(start())
+    assert NO_ANSWER_ISSUE in issues.ignored
+
+
+def test_messages_from_other_devices_are_never_asked(issues):
+    """With a wide subscription such as "#" the hub sees other devices too."""
+
+    async def scenario():
+        hub = answering_hub("status")
+        hub._on_mqtt_message("zigbee2mqtt/kitchen", b"{}")
+        hub._on_mqtt_message("home/sensor/publish", b"21.5")
+        await finish_probes(hub)
+        return hub
+
+    hub = run(scenario())
+    assert hub._ha_mqtt.published == []
+    assert hub._probe_tasks == set()
+
+
+def test_a_pulse_on_another_topic_is_asked_after_its_first_status(issues, short_timeout):
+    async def scenario():
+        hub = answering_hub("status", pulse_topic="home/pulse/publish")
+        hub._on_mqtt_message("home/pulse/publish", b"meter data")
+        await finish_probes(hub)
+        assert hub._ha_mqtt.published == []
+        hub.send_status()
+        await finish_probes(hub)
+        return hub
+
+    hub = run(scenario())
+    assert hub._ha_mqtt.published == [("home/pulse/receive", b"status", False)] * 2
+    assert NO_ANSWER_ISSUE not in issues.issues
+
+
+def test_a_topic_without_publish_cannot_be_derived(issues):
+    async def scenario():
+        hub = answering_hub("status", pulse_topic="pulse")
+        hub.send_status()
+        await finish_probes(hub)
+        return hub
+
+    hub = run(scenario())
+    assert hub._ha_mqtt.published == []
+    assert hub.receive_topic_reply(PULSE_ID) is StatusReply.NO_ANSWER
+    assert issues.issues[NO_ANSWER_ISSUE]["data"]["topic"] == "pulse"
+
+
+def test_a_forwarded_pulse_is_asked_on_the_topic_of_its_settings(issues):
+    local = SimpleNamespace(
+        subentry_type=SUBENTRY_TYPE_CLOUD_FORWARDING,
+        data={CONF_PULSE_ID: PULSE_ID, CONF_LOCAL_TOPIC: "home/pulse/publish"},
+    )
+
+    async def scenario():
+        hub = answering_hub("status", subentries=[local, settings()], pulse_topic="home/pulse/publish")
+        hub._on_mqtt_message("home/pulse/publish", b"meter data")  # known before STATUS
+        await finish_probes(hub)
+        return hub
+
+    hub = run(scenario())
+    assert hub._ha_mqtt.published == [("pulse/listens/here", b"status", False)] * 2
+    assert hub.receive_topic_reply(PULSE_ID) is StatusReply.ANSWERED
+
+
+def test_only_the_answer_on_the_topic_of_the_settings_counts(issues, short_timeout):
+    """Before its first STATUS the hub cannot know a Pulse's settings, so it asks on
+    the derived topic; once the Pulse is known it asks on the topic of its settings."""
+
+    async def scenario():
+        hub = make_hub(subentries=[settings()], probe=True)
+
+        def reply(_count):
+            if hub._ha_mqtt.published[-1][0] == RECEIVE:
+                hub.dispatcher.pulses[PULSE_ID] = TOPIC
+                hub._on_pulse_status(PULSE_ID, TOPIC)
+
+        hub._ha_mqtt = FakeBridge(answer=reply)
+        hub._on_mqtt_message(TOPIC, b"meter data")
+        await finish_probes(hub)
+        return hub
+
+    hub = run(scenario())
+    assert ("pulse/listens/here", b"status", False) in hub._ha_mqtt.published
+    # The settings name the topic, so no notice even though nothing answered there
+    assert hub.receive_topic_reply(PULSE_ID) is StatusReply.NO_ANSWER
+    assert NO_ANSWER_ISSUE not in issues.issues
+
+
+def test_forgetting_a_pulse_removes_its_notice(issues, short_timeout):
+    async def scenario():
+        hub = answering_hub(None)
+        hub.dispatcher.forget_pulse = lambda pulse_id: None
+        hub.sensor_manager = None
+        hub.send_status()
+        await finish_probes(hub)
+        assert NO_ANSWER_ISSUE in issues.issues
+        hub.async_forget_pulse(PULSE_ID)
+        return hub
+
+    hub = run(scenario())
+    assert NO_ANSWER_ISSUE not in issues.issues
+    assert hub.receive_topic_reply(PULSE_ID) is None
+
+
+def test_stopping_the_hub_cancels_a_running_request(issues):
+    async def scenario():
+        hub = answering_hub(None)
+        hub._unsub_ha_stop = hub._unsub_certificate_check = hub._unsub_broker_status = None
+
+        async def stop():
+            return None
+
+        hub.dispatcher.async_stop = stop
+        hub._ha_mqtt.async_stop = stop
+        hub._on_mqtt_message(TOPIC, b"meter data")
+        await settle()
+        (task,) = hub._probe_tasks
+        await hub.async_stop()
+        await settle()
+        return task
+
+    task = run(scenario())
+    assert task.cancelled()
+    assert NO_ANSWER_ISSUE not in issues.issues
+
+
+def test_a_request_without_pulse_id_or_publish_topic_asks_nothing():
+    async def scenario():
+        hub = make_hub(bridge=FakeBridge())
+        return await hub.async_request_status(None, RECEIVE), hub
+
+    reply, hub = run(scenario())
+    assert reply is StatusReply.NO_ANSWER
+    assert hub._ha_mqtt.published == []

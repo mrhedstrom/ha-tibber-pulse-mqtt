@@ -195,10 +195,12 @@ def test_status_fields_that_identify_the_user_are_left_out(tmp_path):
         assert value not in dumped
 
 
-def test_the_compression_setting_of_the_pulse_is_kept(tmp_path):
-    records = _with_status_fields(_load_fixture_records(RAW_FIXTURES[0]), mdb_zlib=0)
+def test_the_batching_and_compression_settings_of_the_pulse_are_kept(tmp_path):
+    settings = {"mdb": 0, "mdb_zlib": 0, "bdtl": 54}
+    records = _with_status_fields(_load_fixture_records(RAW_FIXTURES[0]), **settings)
     _hub, diagnostics = _diagnostics(tmp_path, RAW_FIXTURES[0], records)
-    assert diagnostics["pulses"]["pulse_1"]["status"]["mdb_zlib"] == 0
+    status = diagnostics["pulses"]["pulse_1"]["status"]
+    assert {name: status.get(name) for name in settings} == settings
 
 
 @pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)

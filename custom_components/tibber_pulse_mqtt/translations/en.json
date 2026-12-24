@@ -756,6 +756,49 @@
         }
       }
     },
+    "pulse_no_answer": {
+      "title": "Pulse {device} does not answer commands",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Set the topic the Pulse listens on",
+            "description": "Pulse {device} did not answer when it was asked for its status on the topic it is expected to listen on. Enter the topic from mqtt_topic_sub on the Pulse setup page, so that commands and the messages from Tibber Cloud forwarding reach the Pulse.\n\nIf the Pulse is offline or its firmware does not answer, choose Ignore and this notice will not come back.",
+            "menu_options": {
+              "topic": "Set the topic",
+              "ignore": "Ignore",
+              "unignore": "Stop ignoring"
+            }
+          },
+          "topic": {
+            "title": "Set the topic the Pulse listens on",
+            "description": "Settings for Pulse {pulse}. Before the topic is saved, the Pulse is asked for its status twice on it, which takes up to 10 seconds.",
+            "data": {
+              "mqtt_topic_sub": "Topic the Pulse listens on (mqtt_topic_sub)"
+            },
+            "data_description": {
+              "mqtt_topic_sub": "The mqtt_topic_sub value on the Pulse setup page. Commands to the Pulse are published here, and so are the messages from Tibber Cloud when the Pulse has Tibber Cloud forwarding."
+            }
+          },
+          "no_answer": {
+            "title": "The Pulse did not answer",
+            "description": "Pulse {pulse} did not answer on {topic}. Check that the topic is the same as mqtt_topic_sub on the Pulse setup page and that the Pulse is online. Some Pulse firmware may not answer at all, so you can save the topic anyway.",
+            "menu_options": {
+              "save_anyway": "Save anyway",
+              "back": "Go back and change the topic"
+            }
+          }
+        },
+        "error": {
+          "invalid_topic": "Enter an exact MQTT topic without + or #, different from the topic the Pulse publishes on."
+        },
+        "abort": {
+          "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
+          "already_configured": "This Pulse already has Pulse settings. Change the topic there.",
+          "issue_ignored": "This notice has been ignored and will not come back. You can still add Pulse settings later from the integration page.",
+          "issue_unignored": "This notice is no longer ignored. It is shown as a repair again."
+        }
+      }
+    },
     "cloud_pulse_discovered": {
       "title": "Pulse {device} can be forwarded to Tibber Cloud",
       "fix_flow": {
