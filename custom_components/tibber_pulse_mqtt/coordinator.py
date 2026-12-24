@@ -42,10 +42,12 @@ CERTIFICATE_CHECK_INTERVAL = timedelta(hours=24)
 # Asking a Pulse for its STATUS on the topic it listens on. Two answers in a row, each
 # within the window, confirm the topic: the periodic STATUS comes every 120 seconds, so
 # two of them cannot both fall inside the windows. "Unknown command 'status'" repeats our
-# own command, so one such answer confirms the topic too.
+# own command, so one such answer confirms the topic too. The pause is needed since a Pulse
+# does not answer a request sent right after its previous answer.
 STATUS_COMMAND = b"status"
 STATUS_REQUESTS = 2
 STATUS_REPLY_TIMEOUT = 5  # seconds per request
+STATUS_REQUEST_PAUSE = 1  # second from an answer to the next request
 UNKNOWN_STATUS_COMMAND = "Debug: Unknown command 'status'"
 
 # Tibber's own topic naming. Messages on such a topic come from a Pulse, so it can be
@@ -462,6 +464,8 @@ class TibberLocalHub:
         self._receive_topics.add(topic)
         loop = asyncio.get_running_loop()
         for attempt in range(1, STATUS_REQUESTS + 1):
+            if attempt > 1:
+                await asyncio.sleep(STATUS_REQUEST_PAUSE)
             future: asyncio.Future[bool] = loop.create_future()
             waiters = self._status_waiters.setdefault(key, [])
             waiters.append(future)

@@ -26,7 +26,7 @@ Readings that arrive before the first STATUS message are kept and applied as soo
 
 ## Asking a Pulse for its status
 
-Once after every start, the integration asks each Pulse for its STATUS with the `status` command on its receive topic: the topic in its [Pulse settings](../README.md#pulse-settings), or `tibber-pulse-<your device id>/receive` when it has none. It asks twice and waits up to 5 seconds for each answer. Two answers, or the answer that the Pulse does not know the command, show that the Pulse listens there.
+Once after every start, the integration asks each Pulse for its STATUS with the `status` command on its receive topic: the topic in its [Pulse settings](../README.md#pulse-settings), or `tibber-pulse-<your device id>/receive` when it has none. It asks twice, with a pause of 1 second in between, and waits up to 5 seconds for each answer. Two answers, or the answer that the Pulse does not know the command, show that the Pulse listens there.
 
 - A Pulse that publishes on `tibber-pulse-<your device id>/publish`, or on the topic of its Tibber Cloud forwarding, is asked at its first message. Its answer is a STATUS message, so its sensors appear within seconds instead of at its next periodic STATUS.
 - Any other Pulse is asked after its first STATUS message. Other devices on the same broker are never sent the command.
