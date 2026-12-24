@@ -25,15 +25,17 @@ from .cloud_certs import (
 from .cloud_forwarder import (
     CloudForwardingConfig,
     async_test_connection,
-    config_from_subentry,
     receive_topic_for,
+    validate_exact_topic,
 )
 from .mqtt_client import CONNACK_AUTH_FAILED, ExternalMQTTClient, topics_overlap
 from .util.status import pulse_model
 from .const import (
     DOMAIN,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
+    SUBENTRY_TYPE_PULSE_SETTINGS,
     CONF_PULSE_ID,
+    CONF_PULSE_RECEIVE_TOPIC,
     CONF_LOCAL_TOPIC,
     CONF_ADVANCED,
     CONF_CLOUD_CERTIFICATE,
@@ -558,8 +560,11 @@ class TibberLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def async_get_supported_subentry_types(
         cls, config_entry: config_entries.ConfigEntry
     ) -> dict[str, type[config_entries.ConfigSubentryFlow]]:
-        """Tibber Cloud forwarding is configured per Pulse as a subentry."""
-        return {SUBENTRY_TYPE_CLOUD_FORWARDING: CloudForwardingSubentryFlow}
+        """Tibber Cloud forwarding and the settings of a Pulse are subentries, one per Pulse."""
+        return {
+            SUBENTRY_TYPE_CLOUD_FORWARDING: CloudForwardingSubentryFlow,
+            SUBENTRY_TYPE_PULSE_SETTINGS: PulseSettingsSubentryFlow,
+        }
 
 
 class TibberLocalOptionsFlow(config_entries.OptionsFlow):
@@ -815,7 +820,7 @@ class CloudForwardingSubentryFlow(config_entries.ConfigSubentryFlow):
         was_running = reconfigure and hub.has_forwarder(pulse_id)
         if was_running:
             try:
-                previous_config = config_from_subentry(self.hass.config.path, subentry)
+                previous_config = hub.forwarding_config(subentry)
             except (KeyError, TypeError, ValueError):
                 previous_config = None
             await hub.async_remove_forwarder(pulse_id)
@@ -853,5 +858,162 @@ class CloudForwardingSubentryFlow(config_entries.ConfigSubentryFlow):
         )
         if not changed and was_running:
             # Nothing triggers a reload, so start forwarding again with the saved files.
-            await hub.async_add_forwarder(config_from_subentry(self.hass.config.path, subentry))
+            await hub.async_add_forwarder(hub.forwarding_config(subentry))
+        return self.async_abort(reason="reconfigure_successful")
+
+
+class PulseSettingsSubentryFlow(config_entries.ConfigSubentryFlow):
+    """Settings of one Pulse itself: the topic it listens on (mqtt_topic_sub).
+
+    Tibber Cloud forwarding publishes cloud messages there, and commands to the Pulse
+    use it. The topic is tested before it is saved by asking the Pulse for its STATUS
+    twice; a Pulse that does not answer can still be saved, since not every firmware
+    may know the command and the Pulse may be offline.
+    """
+
+    def __init__(self) -> None:
+        self._pulse_id: Optional[str] = None
+        self._publish_topic: Optional[str] = None
+        self._form_step: str = "topic"
+        self._topic: Optional[str] = None
+
+    def _hub(self):
+        return getattr(self._get_entry(), "runtime_data", None)
+
+    def _free_pulses(self, hub) -> Dict[str, Dict[str, Any]]:
+        """Discovered Pulse devices that have no settings yet."""
+        taken = {
+            subentry.unique_id
+            for subentry in self._get_entry().get_subentries_of_type(SUBENTRY_TYPE_PULSE_SETTINGS)
+        }
+        return {
+            pulse_id: info
+            for pulse_id, info in hub.dispatcher.discovered_pulses.items()
+            if pulse_id not in taken
+        }
+
+    @staticmethod
+    def _default_topic(publish_topic: Optional[str]) -> Optional[str]:
+        """The receive topic that goes with the publish topic, if it ends with /publish."""
+        try:
+            return receive_topic_for(publish_topic or "")
+        except ValueError:
+            return None
+
+    # ------------------------------- steps ------------------------------------
+
+    async def async_step_user(self, user_input: Optional[Dict[str, Any]] = None):
+        """Choose which discovered Pulse to configure."""
+        hub = self._hub()
+        if hub is None:
+            return self.async_abort(reason="entry_not_loaded")
+        free = self._free_pulses(hub)
+        if not free:
+            return self.async_abort(reason="no_pulse_available")
+
+        if user_input is not None:
+            self._pulse_id = user_input[CONF_PULSE_ID]
+            self._publish_topic = free.get(self._pulse_id, {}).get("topic")
+            return await self.async_step_topic()
+
+        options = [
+            selector.SelectOptionDict(
+                value=pulse_id, label=f"{pulse_model(info['status'])} ({pulse_id})"
+            )
+            for pulse_id, info in free.items()
+        ]
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_PULSE_ID, default=options[0]["value"]): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=options, mode=selector.SelectSelectorMode.DROPDOWN
+                    )
+                )
+            }
+        )
+        return self.async_show_form(step_id="user", data_schema=schema)
+
+    async def async_step_topic(self, user_input: Optional[Dict[str, Any]] = None):
+        """Enter the topic the chosen Pulse listens on."""
+        self._form_step = "topic"
+        return await self._async_topic_step(
+            user_input, self._default_topic(self._publish_topic)
+        )
+
+    async def async_step_reconfigure(self, user_input: Optional[Dict[str, Any]] = None):
+        """Change the topic of a Pulse that already has settings."""
+        hub = self._hub()
+        if hub is None:
+            return self.async_abort(reason="entry_not_loaded")
+        subentry = self._get_reconfigure_subentry()
+        self._form_step = "reconfigure"
+        self._pulse_id = subentry.data[CONF_PULSE_ID]
+        self._publish_topic = (
+            hub.dispatcher.discovered_pulses.get(self._pulse_id, {}).get("topic")
+        )
+        return await self._async_topic_step(
+            user_input, subentry.data.get(CONF_PULSE_RECEIVE_TOPIC)
+        )
+
+    async def _async_topic_step(
+        self, user_input: Optional[Dict[str, Any]], current: Optional[str]
+    ):
+        errors: Dict[str, str] = {}
+        if user_input is not None:
+            topic = str(user_input.get(CONF_PULSE_RECEIVE_TOPIC) or "").strip()
+            try:
+                validate_exact_topic(topic)
+                if topic == self._publish_topic:
+                    raise ValueError("The receive topic is the publish topic")
+            except ValueError:
+                errors[CONF_PULSE_RECEIVE_TOPIC] = "invalid_topic"
+            else:
+                hub = self._hub()
+                if hub is None:
+                    return self.async_abort(reason="entry_not_loaded")
+                self._topic = topic
+                if await hub.async_request_status(self._pulse_id, topic):
+                    return self._async_finish()
+                return await self.async_step_no_answer()
+        return self._show_topic_form(
+            user_input.get(CONF_PULSE_RECEIVE_TOPIC) if user_input else current, errors
+        )
+
+    def _show_topic_form(self, topic: Optional[str], errors: Dict[str, str]):
+        field = (
+            vol.Required(CONF_PULSE_RECEIVE_TOPIC, default=topic)
+            if topic
+            else vol.Required(CONF_PULSE_RECEIVE_TOPIC)
+        )
+        return self.async_show_form(
+            step_id=self._form_step,
+            data_schema=vol.Schema({field: _text_selector()}),
+            errors=errors,
+            description_placeholders={"pulse": self._pulse_id or ""},
+        )
+
+    async def async_step_no_answer(self, user_input: Optional[Dict[str, Any]] = None):
+        """The Pulse did not answer on the topic: save anyway or go back."""
+        return self.async_show_menu(
+            step_id="no_answer",
+            menu_options=["save_anyway", "back"],
+            description_placeholders={"pulse": self._pulse_id or "", "topic": self._topic or ""},
+        )
+
+    async def async_step_save_anyway(self, user_input: Optional[Dict[str, Any]] = None):
+        """Save the topic although the Pulse did not answer on it."""
+        return self._async_finish()
+
+    async def async_step_back(self, user_input: Optional[Dict[str, Any]] = None):
+        """Show the topic form again, with the topic that was tested."""
+        return self._show_topic_form(self._topic, {})
+
+    def _async_finish(self):
+        data = {CONF_PULSE_ID: self._pulse_id, CONF_PULSE_RECEIVE_TOPIC: self._topic}
+        title = f"Pulse {self._pulse_id}"
+        if self._form_step != "reconfigure":
+            return self.async_create_entry(title=title, data=data, unique_id=self._pulse_id)
+        self.hass.config_entries.async_update_subentry(
+            self._get_entry(), self._get_reconfigure_subentry(), title=title, data=data
+        )
         return self.async_abort(reason="reconfigure_successful")

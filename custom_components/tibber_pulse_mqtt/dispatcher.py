@@ -60,6 +60,10 @@ class TibberDispatcher:
         self._pulse_topics: Dict[str, str] = {}  # pulse_id -> MQTT topic its STATUS arrived on
         # Set by the hub; called on the event loop the first time a Pulse sends STATUS.
         self.on_pulse_discovered: Optional[Callable[[str, str], None]] = None
+        # Set by the hub; called on the event loop with the Pulse ID at every STATUS, and
+        # with the Pulse ID and the text of every "Debug: ..." message of a known Pulse.
+        self.on_status: Optional[Callable[[str], None]] = None
+        self.on_pulse_text: Optional[Callable[[str, str], None]] = None
         self._pending_by_topic: Dict[str, list] = {}
 
         # RawCaptureManager
@@ -127,6 +131,22 @@ class TibberDispatcher:
             self.on_pulse_discovered(pulse_id, topic)
         except Exception:
             _LOGGER.exception("Pulse discovery listener failed")
+
+    def _notify_status(self, pulse_id: str) -> None:
+        if self.on_status is None:
+            return
+        try:
+            self.on_status(pulse_id)
+        except Exception:
+            _LOGGER.exception("Pulse STATUS listener failed")
+
+    def _notify_pulse_text(self, pulse_id: str, text: str) -> None:
+        if self.on_pulse_text is None:
+            return
+        try:
+            self.on_pulse_text(pulse_id, text)
+        except Exception:
+            _LOGGER.exception("Pulse text listener failed")
 
     # ----------------------------- Lifecycle -----------------------------------
 
@@ -277,6 +297,7 @@ class TibberDispatcher:
                         self.hass.loop.call_soon_threadsafe(
                             self._notify_pulse_discovered, pulse_id, topic
                         )
+                    self.hass.loop.call_soon_threadsafe(self._notify_status, pulse_id)
 
                     # Also cache STATUS under pulse_id (used for device_info)
                     dp = self._devices.setdefault(pulse_id, {"status": {}, "sensors": {}, "has_status": True})
@@ -310,6 +331,11 @@ class TibberDispatcher:
                 _LOGGER.debug(
                     "Message from the Tibber Pulse device itself (not the integration) dev=%s: %r",
                     dev_id, pulse_text,
+                )
+            text_pulse_id = self._topic_to_pulse.get(dev_id)
+            if text_pulse_id:
+                self.hass.loop.call_soon_threadsafe(
+                    self._notify_pulse_text, text_pulse_id, pulse_text
                 )
             return
 

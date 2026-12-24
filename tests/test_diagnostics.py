@@ -25,9 +25,11 @@ from custom_components.tibber_pulse_mqtt.const import (
     CONF_PASSWORD,
     CONF_PORT,
     CONF_PULSE_ID,
+    CONF_PULSE_RECEIVE_TOPIC,
     CONF_SUBSCRIBE,
     CONF_USERNAME,
     SUBENTRY_TYPE_CLOUD_FORWARDING,
+    SUBENTRY_TYPE_PULSE_SETTINGS,
 )
 from custom_components.tibber_pulse_mqtt.diagnostics import (
     async_get_config_entry_diagnostics,
@@ -109,6 +111,15 @@ async def _hub_from_records(tmp_path, records: list[dict], entry) -> SimpleNames
         cloud_state=lambda pulse_id: cloud_states.get(pulse_id, "disabled"),
         cloud_enabled=lambda pulse_id: True,
         cloud_states=cloud_states,
+        pulse_receive_topic=lambda pulse_id: next(
+            (
+                subentry.data.get(CONF_PULSE_RECEIVE_TOPIC)
+                for subentry in entry.subentries.values()
+                if subentry.subentry_type == SUBENTRY_TYPE_PULSE_SETTINGS
+                and subentry.data.get(CONF_PULSE_ID) == pulse_id
+            ),
+            None,
+        ),
     )
     entry.runtime_data = hub
     hub.dispatcher = TibberDispatcher(hass, entry)
@@ -253,6 +264,27 @@ def test_a_forwarding_for_a_pulse_that_has_not_sent_status_is_listed(tmp_path):
     _hub, diagnostics = _diagnostics(tmp_path, RAW_FIXTURES[0], subentries={"s1": subentry})
     assert len(diagnostics["pulses"]) == 2
     assert "quiet-pulse" not in json.dumps(diagnostics)
+
+
+def test_the_receive_topic_from_the_pulse_settings_is_anonymized(tmp_path):
+    records = _load_fixture_records(RAW_FIXTURES[0])
+    thing = _thing(records[0]["topic"])
+    pulse_id = _pulse_id(_diagnostics(tmp_path / "first", RAW_FIXTURES[0])[0])
+    settings = SimpleNamespace(
+        subentry_type=SUBENTRY_TYPE_PULSE_SETTINGS,
+        title=f"Pulse {pulse_id}",
+        data={CONF_PULSE_ID: pulse_id, CONF_PULSE_RECEIVE_TOPIC: f"tibber-pulse-{thing}/sub"},
+    )
+    _hub, diagnostics = _diagnostics(tmp_path, RAW_FIXTURES[0], subentries={"s1": settings})
+    (pulse,) = diagnostics["pulses"].values()
+    assert pulse["receive_topic"] == "tibber-pulse-thing_1/sub"
+    assert thing not in json.dumps(diagnostics)
+
+
+def test_a_pulse_without_settings_has_no_receive_topic(tmp_path):
+    _hub, diagnostics = _diagnostics(tmp_path, RAW_FIXTURES[0])
+    (pulse,) = diagnostics["pulses"].values()
+    assert pulse["receive_topic"] is None
 
 
 # ----------------------------------- one device -----------------------------------

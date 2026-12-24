@@ -259,6 +259,60 @@
         "no_pulse_available": "Kein Pulse verfügbar. Ein Pulse muss seit dem letzten Neustart mindestens eine STATUS-Nachricht an diese Integration gesendet haben; Pulse-Geräte mit bestehender Weiterleitung werden nicht angezeigt.",
         "reconfigure_successful": "Die Tibber-Cloud-Weiterleitung wurde aktualisiert."
       }
+    },
+    "pulse_settings": {
+      "initiate_flow": {
+        "user": "Pulse-Einstellungen hinzufügen"
+      },
+      "entry_type": "Pulse-Einstellungen",
+      "step": {
+        "user": {
+          "title": "Pulse auswählen",
+          "description": "Wähle den Tibber Pulse, der eingestellt werden soll. Angezeigt werden nur Pulse-Geräte, die seit dem letzten Neustart eine STATUS-Nachricht gesendet haben und noch keine Einstellungen haben.",
+          "data": {
+            "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "Der Pulse, für den die Einstellungen gelten."
+          }
+        },
+        "topic": {
+          "title": "Pulse-Einstellungen",
+          "description": "Einstellungen für Pulse {pulse}. Bevor das Topic gespeichert wird, wird der Pulse darauf zweimal nach seinem Status gefragt; das dauert bis zu 10 Sekunden.",
+          "data": {
+            "mqtt_topic_sub": "Topic, auf dem der Pulse hört (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "Der Wert mqtt_topic_sub auf der Einrichtungsseite des Pulse. Befehle an den Pulse werden hier veröffentlicht, ebenso die Nachrichten der Tibber Cloud, wenn der Pulse eine Tibber-Cloud-Weiterleitung hat."
+          }
+        },
+        "reconfigure": {
+          "title": "Pulse-Einstellungen ändern",
+          "description": "Einstellungen für Pulse {pulse}. Bevor das Topic gespeichert wird, wird der Pulse darauf zweimal nach seinem Status gefragt; das dauert bis zu 10 Sekunden.",
+          "data": {
+            "mqtt_topic_sub": "Topic, auf dem der Pulse hört (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "Der Wert mqtt_topic_sub auf der Einrichtungsseite des Pulse. Befehle an den Pulse werden hier veröffentlicht, ebenso die Nachrichten der Tibber Cloud, wenn der Pulse eine Tibber-Cloud-Weiterleitung hat."
+          }
+        },
+        "no_answer": {
+          "title": "Der Pulse hat nicht geantwortet",
+          "description": "Pulse {pulse} hat auf {topic} nicht geantwortet. Prüfe, ob das Topic mit mqtt_topic_sub auf der Einrichtungsseite des Pulse übereinstimmt und ob der Pulse eingeschaltet ist. Manche Pulse-Firmware antwortet möglicherweise gar nicht, daher kannst du das Topic trotzdem speichern.",
+          "menu_options": {
+            "save_anyway": "Trotzdem speichern",
+            "back": "Zurück und Topic ändern"
+          }
+        }
+      },
+      "error": {
+        "invalid_topic": "Gib ein exaktes MQTT-Topic ohne + und # ein, das sich vom Topic unterscheidet, auf dem der Pulse veröffentlicht."
+      },
+      "abort": {
+        "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
+        "no_pulse_available": "Kein Pulse verfügbar. Ein Pulse muss seit dem letzten Neustart mindestens eine STATUS-Nachricht an diese Integration gesendet haben; Pulse-Geräte mit bestehenden Einstellungen werden nicht angezeigt.",
+        "reconfigure_successful": "Die Pulse-Einstellungen wurden aktualisiert."
+      }
     }
   },
   "entity": {

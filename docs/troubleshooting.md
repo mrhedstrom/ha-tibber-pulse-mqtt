@@ -37,6 +37,7 @@ The log is under **Settings → System → Logs**. Turn the options off again wh
 | Energy sensors change only once an hour | Normal for HAN meters that send the energy totals once an hour. |
 | A sensor is named **OBIS** followed by a code | The integration has no description for that OBIS code yet. [Share a raw capture](../README.md#sharing-raw-device-data) so it can be added. |
 | A value or unit is wrong | [Share a raw capture](../README.md#sharing-raw-device-data) and open an issue. |
+| **Pulse settings** says the Pulse did not answer | The Pulse did not answer the `status` command on the topic. Check that the topic is the same as `mqtt_topic_sub` on the Pulse setup page and that the Pulse sends data. Some Pulse firmware may not answer the command at all; then save the topic anyway. See [Pulse settings](../README.md#pulse-settings). |
 | Repairs says **Electricity meter is not yet supported** | Most messages from the meter could not be decoded, so a raw capture was started by itself. Open the notice and follow it to share the capture. |
 | Deleting a Pulse device is refused | The Pulse has Tibber Cloud forwarding, or it has sent data within the last minute. See [Removing a Pulse](../README.md#removing-a-pulse). |
 

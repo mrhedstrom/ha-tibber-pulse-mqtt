@@ -39,7 +39,7 @@ Both are written once to the Home Assistant log, when they start and when they e
 
 ## Tibber Cloud forwarding
 
-With [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud), every message from the Pulse is passed on to Tibber Cloud unchanged, before the integration reads it. Messages from Tibber Cloud, such as firmware updates, are published back to the Pulse on its receive topic.
+With [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud), every message from the Pulse is passed on to Tibber Cloud unchanged, before the integration reads it. Messages from Tibber Cloud, such as firmware updates, are published back to the Pulse on its receive topic: the topic in its [Pulse settings](../README.md#pulse-settings), or `tibber-pulse-<your device id>/receive` when it has none.
 
 If the connection to Tibber Cloud is lost, the integration reconnects by itself, waiting from 5 seconds up to 2 minutes between attempts. Up to 200 messages are kept while it is down and sent when it is back; messages beyond that are dropped. The local sensors are not affected.
 

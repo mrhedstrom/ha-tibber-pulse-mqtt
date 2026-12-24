@@ -97,6 +97,8 @@ def _pulse(hub: TibberLocalHub, pulse_id: str, anonymizer: _Anonymizer) -> dict[
     status = discovered.get("status") or {}
     result: dict[str, Any] = {
         "topic": anonymizer.topic(discovered.get("topic")),
+        # From the Pulse settings, None when the Pulse has none
+        "receive_topic": anonymizer.topic(hub.pulse_receive_topic(pulse_id)),
         "model": pulse_model(status),
         "status": _status(status),
         "decoded_messages": hub.dispatcher.decode_counters(pulse_id),

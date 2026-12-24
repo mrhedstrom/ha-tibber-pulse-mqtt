@@ -85,3 +85,9 @@ CONF_CLOUD_PORT = "mqtt_port"
 CONF_CLOUD_PUBLISH_TOPIC = "mqtt_topic"
 CONF_CLOUD_RECEIVE_TOPIC = "mqtt_topic_sub"
 CONF_CLOUD_TLS_VERSION = "tls_version"
+
+# Pulse settings subentry (one per Pulse): settings of the Pulse itself. The receive topic
+# is the topic the Pulse listens on for commands, mqtt_topic_sub on its setup page. It is
+# connection configuration only, never an identifier.
+SUBENTRY_TYPE_PULSE_SETTINGS = "pulse_settings"
+CONF_PULSE_RECEIVE_TOPIC = "mqtt_topic_sub"

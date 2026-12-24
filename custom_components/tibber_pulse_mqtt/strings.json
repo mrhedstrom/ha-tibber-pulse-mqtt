@@ -259,6 +259,60 @@
         "no_pulse_available": "No Pulse available. A Pulse must have sent at least one STATUS message to this integration since the last restart, and Pulse devices that already have forwarding are not listed.",
         "reconfigure_successful": "Tibber Cloud forwarding was updated."
       }
+    },
+    "pulse_settings": {
+      "initiate_flow": {
+        "user": "Add Pulse settings"
+      },
+      "entry_type": "Pulse settings",
+      "step": {
+        "user": {
+          "title": "Choose Pulse",
+          "description": "Select the Tibber Pulse to configure. Only Pulse devices that have sent a STATUS message since the last restart, and that have no settings yet, are listed.",
+          "data": {
+            "pulse_id": "Pulse"
+          },
+          "data_description": {
+            "pulse_id": "The Pulse these settings apply to."
+          }
+        },
+        "topic": {
+          "title": "Pulse settings",
+          "description": "Settings for Pulse {pulse}. Before the topic is saved, the Pulse is asked for its status twice on it, which takes up to 10 seconds.",
+          "data": {
+            "mqtt_topic_sub": "Topic the Pulse listens on (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "The mqtt_topic_sub value on the Pulse setup page. Commands to the Pulse are published here, and so are the messages from Tibber Cloud when the Pulse has Tibber Cloud forwarding."
+          }
+        },
+        "reconfigure": {
+          "title": "Reconfigure Pulse settings",
+          "description": "Settings for Pulse {pulse}. Before the topic is saved, the Pulse is asked for its status twice on it, which takes up to 10 seconds.",
+          "data": {
+            "mqtt_topic_sub": "Topic the Pulse listens on (mqtt_topic_sub)"
+          },
+          "data_description": {
+            "mqtt_topic_sub": "The mqtt_topic_sub value on the Pulse setup page. Commands to the Pulse are published here, and so are the messages from Tibber Cloud when the Pulse has Tibber Cloud forwarding."
+          }
+        },
+        "no_answer": {
+          "title": "The Pulse did not answer",
+          "description": "Pulse {pulse} did not answer on {topic}. Check that the topic is the same as mqtt_topic_sub on the Pulse setup page and that the Pulse is online. Some Pulse firmware may not answer at all, so you can save the topic anyway.",
+          "menu_options": {
+            "save_anyway": "Save anyway",
+            "back": "Go back and change the topic"
+          }
+        }
+      },
+      "error": {
+        "invalid_topic": "Enter an exact MQTT topic without + or #, different from the topic the Pulse publishes on."
+      },
+      "abort": {
+        "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
+        "no_pulse_available": "No Pulse available. A Pulse must have sent at least one STATUS message to this integration since the last restart, and Pulse devices that already have settings are not listed.",
+        "reconfigure_successful": "The Pulse settings were updated."
+      }
     }
   },
   "entity": {

@@ -723,6 +723,38 @@ def test_config_from_subentry_uses_defaults_when_nothing_deviates(tmp_path):
     assert config.effective_aws_receive_topic == receive_topic_for(TOPIC)
 
 
+def test_the_pulse_receive_topic_moves_local_publishing_but_not_the_cloud_subscription(tmp_path):
+    config = cloud_forwarder.config_from_subentry(
+        _config_path(tmp_path), _subentry(), receive_topic="pulse/listens/here"
+    )
+    assert config.local_receive_topic == "pulse/listens/here"
+    assert config.effective_aws_receive_topic == receive_topic_for(TOPIC)
+
+
+def test_cloud_messages_reach_the_topic_from_the_pulse_settings(cert_files):
+    async def scenario():
+        published = []
+
+        async def publish_local(topic, payload):
+            published.append((topic, payload))
+
+        forwarder, client = await start_forwarder(
+            cert_files, publish_local=publish_local, receive_topic="pulse/listens/here"
+        )
+        client.simulate_connected()
+        client.simulate_message(receive_topic_for(TOPIC), b"batching_disable 900")
+        await settle()
+        assert client.subscribed == [(receive_topic_for(TOPIC), 1)]
+        assert published == [("pulse/listens/here", b"batching_disable 900")]
+
+    run(scenario())
+
+
+def test_a_pulse_receive_topic_with_a_wildcard_is_refused(cert_files):
+    with pytest.raises(ValueError):
+        make_config(cert_files, receive_topic="pulse/+/receive")
+
+
 def test_config_from_subentry_applies_stored_deviations_and_a_custom_ca(tmp_path):
     directory = tmp_path / ".storage" / "tibber_pulse_mqtt" / "certs" / PULSE_ID
     directory.mkdir(parents=True)

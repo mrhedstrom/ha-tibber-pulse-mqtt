@@ -7,7 +7,7 @@ A Pulse listens for plain-text commands on its receive topic, the `mqtt_topic_su
 
 ## Where to send commands
 
-- **Topic:** the receive topic of the Pulse. With [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud) it is `tibber-pulse-<your device id>/receive`, the topic set as `mqtt_topic_sub`. Without forwarding it is whatever you entered as `mqtt_topic_sub`.
+- **Topic:** the receive topic of the Pulse, whatever you entered as `mqtt_topic_sub` on its setup page. Normally it is `tibber-pulse-<your device id>/receive`. If it is another topic, set it in [Pulse settings](../README.md#pulse-settings), so that Tibber Cloud forwarding publishes the messages from Tibber Cloud there too.
 - **Payload:** the command as plain text, for example `status`.
 - **Never retained.** A retained command is delivered again every time the Pulse connects, so a retained `reboot` makes the Pulse restart over and over. If you sent one by mistake, clear it by publishing an empty retained message to the same topic.
 

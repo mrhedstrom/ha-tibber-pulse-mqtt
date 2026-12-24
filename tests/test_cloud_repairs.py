@@ -56,6 +56,9 @@ class RepairHub:
     async def async_check_certificates(self):
         self.certificate_checks += 1
 
+    def pulse_receive_topic(self, pulse_id):
+        return None
+
     async def async_reset_cloud_connection(self, pulse_id):
         self.resets.append(pulse_id)
 

@@ -59,6 +59,7 @@ All paths below are under `custom_components/tibber_pulse_mqtt/`:
   - `cloud_entity.py`, `switch.py`, `sensor.py` – connection sensor and on/off switch
   - `config_flow.py` – also holds the forwarding subentry flow (`CloudForwardingSubentryFlow`)
   - `ca/verisign_class3_g5.pem` – bundled root CA of the Tibber endpoint
+- Pulse settings: `config_flow.py` holds the `pulse_settings` subentry flow (`PulseSettingsSubentryFlow`), one per Pulse, with the topic the Pulse listens on (`mqtt_topic_sub`). `TibberLocalHub.async_request_status` asks a Pulse for STATUS on a topic (twice, five seconds each, never raises); the hub drops messages on known receive topics before the dispatcher.
 - `docs/legacy-mosquitto-bridge.md` – the old broker bridge, kept as reference only
 - `docs/use-cases.md`, `docs/supported-devices.md`, `docs/supported-functions.md`, `docs/data-update.md`, `docs/known-limitations.md`, `docs/troubleshooting.md`, `docs/automation-examples.md` – user documentation required by the quality scale
 
@@ -77,6 +78,7 @@ Optional, built-in replacement for an external broker bridge. It forwards what a
 
 ### Forwarding behavior
 - Forwarding is a byte-for-byte pass-through of the local message, STATUS included, handed over by the hub before parsing. Never decode, filter or change it.
+- Cloud messages are published locally on the topic from the Pulse's settings subentry, else on the publish topic with `/receive`. The cloud subscription always follows the thing name, never that local topic.
 - The forwarder must never block setup or the local sensors: connect in the background, build the TLS context in the executor, and keep a bounded queue. paho callbacks run on its own thread and must move to the event loop with `call_soon_threadsafe` before touching Home Assistant.
 - Mirror the documented bridge: MQTT 3.1.1, TLS 1.2, clean session, QoS 1 both ways.
 - The cloud allows one connection per client ID. A running forwarder must step aside while a connection is tested, and an old bridge with the same client ID makes both fight. Documentation, CHANGELOG, setup dialogs and Repairs must keep warning that an existing bridge is removed first.
