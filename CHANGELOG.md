@@ -4,7 +4,7 @@
 
 Holiday update! This release focused on reaching the Home Assistant integration quality scale **Gold**: automated tests for every module, diagnostics, translated errors, Repairs and documentation of supported devices, functions and known limitations. Home Assistant does not verify the level for custom integrations.
 
-### ⚠️ Before you update
+### Before you update
 - **Home Assistant 2026.11 or later is required.** Repairs notices now belong to the integration entry: they are hidden while it is disabled and removed with it, and notices about Tibber Cloud forwarding also with the forwarding.
 - **Sensors now show unavailable when data stops**, instead of keeping their last value for ever: those of a Pulse that has been silent for 10 minutes, or of every Pulse when the connection to the MQTT broker is lost. They are available again with the next message. Automations and statistics that assumed the last value stays will now see `unavailable`.
 - **The MQTT connection is now changed with Reconfigure** in the menu of the entry, and a new connection is tested before it is saved. **Configure** now only holds the debug logging and raw data capture settings. Existing entries are moved over automatically.
