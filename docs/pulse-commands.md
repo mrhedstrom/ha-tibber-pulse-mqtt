@@ -57,7 +57,7 @@ After it starts, a Pulse sends one meter telegram per message. After some time i
 
 The STATUS message shows both: `mdb` is the setting (`0` or `1`) and stays `1` during a pause, and `bdtl` is the number of seconds left of the pause (`0` when there is none). Both are included in [diagnostics](../README.md#diagnostics) and raw captures, so a shared capture shows why a Pulse sends plain OBIS text.
 
-With `mdb:0`, the Pulse sends the meter telegrams as plain OBIS text. How Tibber Cloud handles that over a longer time is not tested, so be careful with `mdb:0` if you forward the Pulse to Tibber Cloud.
+With `mdb:0`, the Pulse sends the meter telegrams as plain OBIS text, one per message. If you forward the Pulse to Tibber Cloud, leave batching on: every telegram then becomes a message to Tibber Cloud, up to one per second depending on the meter, around the clock. How Tibber handles that is not known, and the forwarding queue of 200 messages covers a much shorter outage, about 3 minutes at one message per second.
 
 On a Pulse P1, `batching_disable 900` did not make messages arrive more often: the Pulse sent the meter telegrams as plain OBIS text instead of compressed envelopes, at the same rate. `batching_enable` switched it back. Other users report one message per second while batching is paused, so this seems to depend on the meter or the firmware. The integration reads both formats and gives them the same sensors.
 
