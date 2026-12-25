@@ -1,6 +1,6 @@
 # Pulse commands
 
-A Pulse listens for plain-text commands on its receive topic, the `mqtt_topic_sub` value on its setup page. Tibber Cloud uses this topic to control the Pulse, for example when the Tibber app is opened. You can send the same commands yourself.
+A Pulse listens for plain-text commands on its receive topic, the `mqtt_topic_sub` value on its setup page. Tibber Cloud uses this topic to control the Pulse, for example when the Tibber app is opened. You can send the same commands yourself. To see what Tibber Cloud sends to your Pulse, see [Troubleshooting](troubleshooting.md#see-what-tibber-cloud-sends-to-a-pulse).
 
 > [!WARNING]
 > Tibber does not document these commands. Everything on this page was found by testing and can change with a new Pulse firmware. Some commands restart the Pulse. Try one command at a time and never send a command you do not understand.

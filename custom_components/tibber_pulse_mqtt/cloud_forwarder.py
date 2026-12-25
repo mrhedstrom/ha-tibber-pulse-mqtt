@@ -77,6 +77,7 @@ MAX_QUEUED_MESSAGES = 200
 RECONNECT_MIN_DELAY = 5
 RECONNECT_MAX_DELAY = 120
 KEEPALIVE = 60
+MAX_LOGGED_BYTES = 1024  # of a cloud message in the debug log
 
 PublishLocal = Callable[[str, bytes], Awaitable[None]]
 StateCallback = Callable[[str, str], None]  # (pulse_id, state)
@@ -374,7 +375,14 @@ class CloudForwarder:
     # --------------------------- Cloud -> Pulse -------------------------------
 
     def _handle_downstream(self, payload: bytes) -> None:
-        """Publish a cloud message locally (runs on the event loop)."""
+        """Publish a cloud message locally, unchanged (runs on the event loop)."""
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug(
+                "Message from Tibber Cloud to Pulse %s (%d bytes): %s",
+                self._config.pulse_id,
+                len(payload),
+                _loggable(payload),
+            )
         self._hass.async_create_task(self._async_publish_local(payload))
 
     async def _async_publish_local(self, payload: bytes) -> None:
@@ -505,6 +513,17 @@ async def async_stage_and_test(
         await hass.async_add_executor_job(discard_staged_credentials, stage)
         return None, error
     return stage, None
+
+
+def _loggable(payload: bytes) -> str:
+    """The payload for the debug log: quoted text, or hex if it is not UTF-8. Long ones are cut."""
+    cut = " (cut)" if len(payload) > MAX_LOGGED_BYTES else ""
+    try:
+        payload.decode("utf-8")
+    except UnicodeDecodeError:
+        return f"hex {payload[:MAX_LOGGED_BYTES].hex()}{cut}"
+    # The cut may split a character, whose first bytes are then left out
+    return f"{payload[:MAX_LOGGED_BYTES].decode('utf-8', errors='ignore')!r}{cut}"
 
 
 def _read_text_if_exists(path: Path) -> Optional[str]:
