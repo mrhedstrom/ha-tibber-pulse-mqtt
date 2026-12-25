@@ -103,7 +103,7 @@ A Pulse normally collects several meter telegrams and sends them in one message.
 - **Off**: batching is off until you turn it on again. **The Pulse keeps this**, also after a restart and when the integration is removed.
 - **Paused**: batching is off for a while and then comes back by itself. The Tibber app also pauses batching when it is opened, so the list can show **Paused** without anyone choosing it. The attribute `paused_until` has the time the pause ends.
 
-What it gives depends on the meter. If the meter sends a telegram every second, the sensors can update every second instead of about every ten seconds. If it sends one every ten seconds, there is little to gain.
+What it gives depends on the meter. If the meter sends a telegram every second, the sensors can update every second instead of about every ten seconds. If it sends one every ten seconds, there is little to gain. With a meter that sends every second, the history of Home Assistant also grows several times faster with batching off, see [History and database size](data-update.md#history-and-database-size).
 
 The list shows what the Pulse reports in its STATUS message. A change shows after a second or two, and the end of a pause within about two minutes. A Pulse that does not know the `status` command shows every change at its next STATUS, within about two minutes.
 

@@ -37,7 +37,7 @@ Targets Home Assistant Core, Home Assistant OS and HACS installations.
 
 ## Architecture
 
-Message flow: MQTT message → `TibberLocalHub` (`coordinator.py`, hands it to the Tibber Cloud forwarders first) → `dispatcher.py` → parser selection → `ParsedMessage` → `SensorManager` (`sensor.py`) → HA entities.
+Message flow: MQTT message → `TibberLocalHub` (`coordinator.py`, hands it to the Tibber Cloud forwarders first) → `dispatcher.py` → parser selection → `ParsedMessage` → `SensorManager` (`sensor.py`) → HA entities. Every telegram in a message is decoded, but only the latest reading of each OBIS code is applied (`_latest_readings`), since Home Assistant would store them all with the same time. Never use just the last telegram: those of a HAN meter can hold different codes.
 
 All paths below are under `custom_components/tibber_pulse_mqtt/`:
 
