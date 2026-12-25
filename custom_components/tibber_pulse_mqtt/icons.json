@@ -117,6 +117,12 @@
         "state": {
           "off": "mdi:cloud-off-outline"
         }
+      },
+      "compression": {
+        "default": "mdi:package-variant-closed",
+        "state": {
+          "off": "mdi:package-variant"
+        }
       }
     }
   }

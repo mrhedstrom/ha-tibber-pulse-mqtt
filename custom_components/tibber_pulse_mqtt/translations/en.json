@@ -536,6 +536,9 @@
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud forwarding"
+      },
+      "compression": {
+        "name": "Compression (restarts Pulse)"
       }
     }
   },

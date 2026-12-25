@@ -536,6 +536,9 @@
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud-vidarebefordran"
+      },
+      "compression": {
+        "name": "Komprimering (startar om Pulse)"
       }
     }
   },

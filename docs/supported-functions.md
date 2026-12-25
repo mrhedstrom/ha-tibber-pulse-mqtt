@@ -111,6 +111,20 @@ The list shows what the Pulse reports in its STATUS message. A change shows afte
 
 Batching is tested on a Pulse P1 (firmware 1.0.8), but not yet on a Pulse HAN. Please [tell us](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/issues) how it works on yours.
 
+## Compression
+
+A Pulse can compress the data it sends while batching is on. The integration reads compressed and uncompressed data and gives them the same sensors, so there is normally no reason to change it.
+
+| Entity | Type | Description |
+| --- | --- | --- |
+| Compression (restarts Pulse) | Configuration switch, disabled by default | Turns compression of batched data on or off. **Every change restarts the Pulse.** |
+
+- Only a Pulse that answers commands, whose STATUS message has the field `mdb_zlib` and that sends its data as OBIS text (Pulse P1) gets the switch. A Pulse HAN does not get it, since it is not known how its compressed data would look.
+- The switch shows what the Pulse reports in its STATUS message. After a change it shows the old setting until the Pulse has restarted and sent its next STATUS. Until then, choosing the same setting again does nothing, so the Pulse is not restarted twice.
+- Choosing the setting the Pulse already has sends nothing.
+- The Pulse keeps the setting after a restart and when the integration is removed.
+- For a Pulse with Tibber Cloud forwarding, leave it as it is: the data is forwarded as the Pulse sends it, and how Tibber handles a change is not known.
+
 ## Tibber Cloud forwarding entities
 
 A Pulse with [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud) also gets:

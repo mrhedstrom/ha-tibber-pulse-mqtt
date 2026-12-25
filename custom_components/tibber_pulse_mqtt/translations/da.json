@@ -536,6 +536,9 @@
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud-videresendelse"
+      },
+      "compression": {
+        "name": "Komprimering (genstarter Pulse)"
       }
     }
   },

@@ -34,7 +34,7 @@ def environment(monkeypatch):
     monkeypatch.setattr(cloud_issues, "ir", FakeIssues())
     registry = SimpleNamespace(async_get_entity_id=lambda *args: None)
     monkeypatch.setattr(entity_module.er, "async_get", lambda hass: registry)
-    monkeypatch.setattr(coordinator, "BATCHING_ANSWER_TIMEOUT", TIMEOUT)
+    monkeypatch.setattr(coordinator, "COMMAND_ANSWER_TIMEOUT", TIMEOUT)
     monkeypatch.setattr(coordinator, "STATUS_REQUEST_PAUSE", 0)
 
 
@@ -216,7 +216,7 @@ def test_each_choice_sends_its_commands_and_shows_with_the_next_status(status, o
     assert pulse.commands == [*commands, "status"]
     assert pulse.select.current_option == option
     assert {(topic, retain) for topic, _payload, retain in pulse.hub._ha_mqtt.published} == {(RECEIVE, False)}
-    assert pulse.hub._batching_waiters == {} and pulse.hub._status_refreshes == set()
+    assert pulse.hub._command_waiters == {} and pulse.hub._status_refreshes == set()
 
 
 @pytest.mark.parametrize("answer", [False, "Debug: some other text"])
@@ -266,7 +266,7 @@ def _error(pulse, option="disabled") -> tuple[str, float]:
         choose(pulse, option)
     assert raised.value.translation_domain == DOMAIN
     assert raised.value.translation_placeholders["command"]
-    assert pulse.hub._batching_waiters == {} and pulse.hub._status_refreshes == set()
+    assert pulse.hub._command_waiters == {} and pulse.hub._status_refreshes == set()
     return raised.value.translation_key, time.monotonic() - started
 
 
@@ -297,7 +297,7 @@ def test_a_change_that_is_not_confirmed_gives_an_error_in_time(pulse_kwargs):
 def test_the_longest_wait_is_two_seconds(monkeypatch):
     """An automation such as the load balancing waits for it."""
     monkeypatch.undo()
-    assert 2 * coordinator.BATCHING_ANSWER_TIMEOUT <= 2
+    assert 2 * coordinator.COMMAND_ANSWER_TIMEOUT <= 2
 
 
 def test_a_failed_publish_gives_an_error():
@@ -327,7 +327,7 @@ def test_two_changes_at_once_each_get_their_own_answer():
 
     run(scenario())
     assert pulse.commands[:2] == ["mdb:0", "mdb:1"]
-    assert pulse.hub._batching_waiters == {}
+    assert pulse.hub._command_waiters == {}
 
 
 # ------------------------------- the pause length -----------------------------

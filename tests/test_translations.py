@@ -200,6 +200,7 @@ def test_entity_names_and_every_connection_state_are_translated(translations):
     assert sensor["name"]
     assert set(sensor["state"]) == set(CLOUD_STATES), "every sensor option needs a label"
     assert translations["entity"]["switch"]["cloud_forwarding"]["name"]
+    assert translations["entity"]["switch"]["compression"]["name"]
     batching = translations["entity"]["select"]["batching"]
     assert batching["name"]
     assert set(batching["state"]) == set(BatchingMode), "every option needs a label"
