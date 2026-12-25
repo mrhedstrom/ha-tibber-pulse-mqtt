@@ -60,7 +60,7 @@ rules:
   # Silver
   action-exceptions:
     status: done
-    comment: The only actions are turning the Tibber Cloud forwarding switch on and off. A failure raises HomeAssistantError instead of only being logged.
+    comment: The only actions are turning the Tibber Cloud forwarding switch on and off and pressing a button of a Pulse. A failure raises HomeAssistantError instead of only being logged.
   config-entry-unloading:
     status: done
     comment: The platforms are unloaded with async_unload_platforms_or_raise, so the hub is stopped only when they were unloaded. async_setup_entry, async_unload_entry and async_migrate_entry return None and raise on failure (tests/test_quality_scale.py). The raw capture download view is registered once in async_setup, since a view cannot be removed.

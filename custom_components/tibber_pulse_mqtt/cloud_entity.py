@@ -3,11 +3,9 @@ from __future__ import annotations
 
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity import DeviceInfo
 
 from .const import CONF_PULSE_ID, SUBENTRY_TYPE_CLOUD_FORWARDING
-from .entity import TibberPulseEntity, pulse_device_identifiers
-from .util.status import pulse_model, status_get
+from .entity import TibberHubEntity
 
 # unique_id suffix of the entities each platform adds for a forwarding
 CLOUD_UNIQUE_ID_SUFFIXES = {"sensor": "_cloud_connection", "switch": "_cloud_forwarding"}
@@ -40,33 +38,11 @@ def async_remove_stale_cloud_entities(hass, entry, domain: str) -> None:
             registry.async_remove(registered.entity_id)
 
 
-class TibberCloudEntity(TibberPulseEntity):
+class TibberCloudEntity(TibberHubEntity):
     """Entity of one Pulse's Tibber Cloud forwarding, attached to the Pulse device."""
 
     def __init__(self, hub, subentry) -> None:
-        self._hub = hub
-        self._pulse_id: str = subentry.data[CONF_PULSE_ID]
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        """Attach to the Pulse device, which is keyed by Pulse ID like the OBIS sensors.
-
-        Model, name and software version are only sent once the STATUS message is known,
-        so this entity never overwrites what the OBIS sensors have set.
-        """
-        identifiers = pulse_device_identifiers(self._pulse_id)
-        status = self._hub.dispatcher.discovered_pulses.get(self._pulse_id, {}).get("status") or {}
-        if not status:
-            return DeviceInfo(identifiers=identifiers)
-        model = pulse_model(status)
-        return DeviceInfo(
-            identifiers=identifiers,
-            manufacturer="Tibber",
-            model=model,
-            name=f"Tibber {model} ({self._pulse_id})",
-            sw_version=status_get(status, "Build"),
-            hw_version=status_get(status, "Hw"),
-        )
+        super().__init__(hub, subentry.data[CONF_PULSE_ID])
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self._hub.async_add_cloud_listener(self._handle_cloud_update))

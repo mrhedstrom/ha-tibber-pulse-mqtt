@@ -65,7 +65,7 @@ def _entry_functions() -> list[tuple[str, str, int]]:
 def test_the_entry_functions_are_found() -> None:
     """The check below must not pass by finding nothing."""
     names = {(module, function) for module, function, _ in _entry_functions()}
-    assert {("__init__", "async_setup_entry"), ("sensor", "async_setup_entry"), ("switch", "async_setup_entry")} <= names
+    assert {("__init__", "async_setup_entry"), ("button", "async_setup_entry"), ("sensor", "async_setup_entry"), ("switch", "async_setup_entry")} <= names
 
 
 @pytest.mark.parametrize(("module_name", "function_name", "position"), _entry_functions())
@@ -220,6 +220,14 @@ def test_every_sensor_without_a_device_class_has_an_icon() -> None:
         if info.get("device_class") and info["key"] not in MBUS_KEYS_WITH_OWN_ICON
     }
     assert set(names) - with_device_class - set(_icons()["entity"]["sensor"]) == set()
+
+
+def test_every_button_without_a_device_class_has_an_icon() -> None:
+    """The restart button keeps the icon of its device class."""
+    from custom_components.tibber_pulse_mqtt.button import BUTTONS
+
+    without = {button.translation_key for button in BUTTONS if button.device_class is None}
+    assert set(_icons()["entity"]["button"]) == without
 
 
 def test_every_state_of_the_connection_sensor_has_an_icon() -> None:

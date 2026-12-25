@@ -396,3 +396,13 @@ def test_reauthentication_can_be_finished_after_an_error(monkeypatch, error):
     result = run(flow.async_step_reauth_confirm({"username": "new", "password": "right"}))
     assert result["reason"] == "reauth_successful"
     assert entry.data["password"] == "right"
+
+
+def test_a_change_of_availability_is_reported_for_one_pulse_or_all(manager):
+    told: list = []
+    manager.on_availability_changed = told.append
+    feed(manager)
+    manager._pulse_silent(DEV)
+    feed(manager)
+    manager.set_broker_connected(False)
+    assert told == [DEV, DEV, None]

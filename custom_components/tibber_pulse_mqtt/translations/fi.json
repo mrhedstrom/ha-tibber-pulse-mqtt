@@ -505,6 +505,14 @@
         "name": "OBIS {obis}"
       }
     },
+    "button": {
+      "restart": {
+        "name": "Käynnistä Pulse uudelleen"
+      },
+      "request_status": {
+        "name": "Pyydä tila"
+      }
+    },
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud -välitys"
@@ -870,6 +878,9 @@
     },
     "cloud_forwarding_change_failed": {
       "message": "Tibber Cloud -välitystä ei voitu muuttaa Pulselle {pulse_id}: {error}"
+    },
+    "pulse_command_failed": {
+      "message": "Komentoa {command} ei voitu lähettää Pulselle {pulse_id}: {error}"
     },
     "integration_not_loaded": {
       "message": "Tibber Pulse MQTT -integraatiota ei ole ladattu. Odota, kunnes se on käynnistynyt, ja yritä uudelleen."

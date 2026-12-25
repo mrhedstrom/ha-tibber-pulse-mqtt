@@ -49,6 +49,7 @@ All paths below are under `custom_components/tibber_pulse_mqtt/`:
   - `dlms_cosem.py` – HAN, DLMS/COSEM
 - `obis/full_db.py` – all OBIS metadata and format-specific mappings; `obis/streaming.py` – OBIS stream handling
 - `sensor.py` – `SensorManager` creates and updates entities; also the Tibber Cloud connection sensor
+- `button.py` – buttons that send a command to a Pulse (`async_send_command` in the hub, never retained). They are added once the Pulse has answered on its receive topic. `TibberCommandEntity` in `entity.py` is the base of every entity that sends commands: it is available while `accepts_commands` of the hub is true, and hears about changes through `async_add_pulse_listener`
 - `repairs.py`, `views.py` – repairs, HTTP views
 - `diagnostics.py` – the diagnostics download; `util/diagnostics.py` – decoding counters and debug logging of missed payloads
 - `raw_capture.py` – collects payloads to share with developers; `raw_capture_manager.py` – user-friendly sharing workflow
