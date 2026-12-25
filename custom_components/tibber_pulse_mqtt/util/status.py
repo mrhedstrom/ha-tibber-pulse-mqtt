@@ -25,6 +25,20 @@ def status_get(status: Mapping[str, Any] | None, *names: str) -> Any:
     return None
 
 
+def status_int(status: Mapping[str, Any] | None, name: str) -> int | None:
+    """Return a STATUS field as a number, ignoring key case, or None if it is missing or no number.
+
+    Unlike ``status_get`` this tells ``0`` from a field the firmware does not send.
+    """
+    for key, value in (status or {}).items():
+        if str(key).casefold() == name.casefold():
+            try:
+                return int(value)
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
 DEFAULT_PULSE_MODEL = "Pulse"
 
 

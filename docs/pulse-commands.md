@@ -60,6 +60,8 @@ After it starts, a Pulse sends one meter telegram per message. After some time i
 - **For a while:** `batching_disable` pauses batching for the given number of seconds, for example `900`. `-1` means the longest possible time, about 49.7 days, not for ever. `batching_enable` ends the pause. The Tibber app sends `batching_disable` itself when it is opened.
 - **Until you change it:** `mdb:0` (meter data batching) turns batching off, also after a restart. `batching_enable` is then refused with `Debug: Feature not enabled, try mdb:1`. Only `mdb:1` turns batching on again, so remember to send it when you have finished testing.
 
+The **Batching** list on the device page sends these commands for you, see [Batching](supported-functions.md#batching).
+
 The STATUS message shows both: `mdb` is the setting (`0` or `1`) and stays `1` during a pause, and `bdtl` is the number of seconds left of the pause (`0` when there is none). Both are included in [diagnostics](../README.md#diagnostics) and raw captures, so a shared capture shows why a Pulse sends plain OBIS text.
 
 With `mdb:0`, the Pulse sends the meter telegrams as plain OBIS text, one per message. If you forward the Pulse to Tibber Cloud, leave batching on: every telegram then becomes a message to Tibber Cloud, up to one per second depending on the meter, around the clock. How Tibber handles that is not known, and the forwarding queue of 200 messages covers a much shorter outage, about 3 minutes at one message per second.

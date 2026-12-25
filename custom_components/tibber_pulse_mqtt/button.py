@@ -5,12 +5,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from homeassistant.components.button import ButtonDeviceClass, ButtonEntity, ButtonEntityDescription
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import StatusReply
-from .entity import TibberCommandEntity, owned_by_other_entry
+from .const import TOPIC_CONFIRMED, StatusReply
+from .entity import TibberCommandEntity, async_add_command_entities
 
 if TYPE_CHECKING:
     from .coordinator import TibberPulseConfigEntry
@@ -25,7 +25,7 @@ class TibberButtonDescription(ButtonEntityDescription):
 
     command: str
     # How the Pulse must have answered on its receive topic to get the button
-    replies: frozenset[StatusReply] = frozenset({StatusReply.ANSWERED, StatusReply.UNKNOWN_COMMAND})
+    replies: frozenset[StatusReply] = TOPIC_CONFIRMED
 
 
 BUTTONS = (
@@ -53,35 +53,16 @@ async def async_setup_entry(
 ) -> None:
     """Add the buttons of each Pulse once it has answered on its receive topic."""
     hub = entry.runtime_data
-    added: set[str] = set()
 
-    @callback
-    def _pulse_changed(pulse_id: str | None) -> None:
-        if pulse_id is None:
-            return  # only the availability of all Pulses changed
-        known = pulse_id in hub.dispatcher.discovered_pulses
+    def _supported(pulse_id: str) -> list[TibberPulseButton]:
         reply = hub.receive_topic_reply(pulse_id)
-        new = []
-        for description in BUTTONS:
-            button = TibberPulseButton(hub, pulse_id, description)
-            unique_id = button.unique_id
-            if not known:
-                # Deleted by the user: its buttons are created again if it comes back
-                added.discard(unique_id)
-            elif (
-                unique_id not in added
-                and reply in description.replies
-                and not owned_by_other_entry(hass, entry, "button", unique_id)
-            ):
-                added.add(unique_id)
-                new.append(button)
-        if new:
-            async_add_entities(new)
+        return [
+            TibberPulseButton(hub, pulse_id, description)
+            for description in BUTTONS
+            if reply in description.replies
+        ]
 
-    entry.async_on_unload(hub.async_add_pulse_listener(_pulse_changed))
-    # A Pulse can answer before this platform is set up
-    for pulse_id in hub.dispatcher.discovered_pulses:
-        _pulse_changed(pulse_id)
+    async_add_command_entities(hass, entry, async_add_entities, "button", _supported)
 
 
 class TibberPulseButton(TibberCommandEntity, ButtonEntity):

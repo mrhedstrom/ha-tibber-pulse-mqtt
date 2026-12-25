@@ -230,6 +230,12 @@ def test_every_button_without_a_device_class_has_an_icon() -> None:
     assert set(_icons()["entity"]["button"]) == without
 
 
+@pytest.mark.parametrize("platform", ["select", "switch"])
+def test_every_switch_and_list_has_an_icon(platform: str) -> None:
+    names = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))["entity"][platform]
+    assert set(_icons()["entity"][platform]) == set(names)
+
+
 def test_every_state_of_the_connection_sensor_has_an_icon() -> None:
     from custom_components.tibber_pulse_mqtt.const import CLOUD_STATES
 

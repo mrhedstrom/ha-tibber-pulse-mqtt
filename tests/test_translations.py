@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from custom_components.tibber_pulse_mqtt.button import BUTTONS
+from custom_components.tibber_pulse_mqtt.const import BatchingMode
 from custom_components.tibber_pulse_mqtt import config_flow
 from custom_components.tibber_pulse_mqtt.config_flow import CloudForwardingSubentryFlow
 from custom_components.tibber_pulse_mqtt.const import CLOUD_STATES
@@ -199,6 +200,11 @@ def test_entity_names_and_every_connection_state_are_translated(translations):
     assert sensor["name"]
     assert set(sensor["state"]) == set(CLOUD_STATES), "every sensor option needs a label"
     assert translations["entity"]["switch"]["cloud_forwarding"]["name"]
+    batching = translations["entity"]["select"]["batching"]
+    assert batching["name"]
+    assert set(batching["state"]) == set(BatchingMode), "every option needs a label"
+    assert batching["state_attributes"]["paused_until"]["name"]
+    assert translations["entity"]["number"]["batching_pause_length"]["name"]
     for description in BUTTONS:
         assert translations["entity"]["button"][description.translation_key]["name"]
 

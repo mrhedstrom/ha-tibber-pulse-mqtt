@@ -179,9 +179,13 @@ def make_hub(subentries=(), bridge=None, probe=False):
     hub._probe_tasks = set()
     hub._receive_replies = {}
     hub._pulse_listeners = []
+    hub._batching_waiters = {}
+    hub._batching_pauses = {}
+    hub._paused_until = {}
+    hub._status_refreshes = set()
     hub.broker_connected = True
     hub.sensor_manager = None
-    hub.dispatcher = SimpleNamespace(messages=[], pulses={})
+    hub.dispatcher = SimpleNamespace(messages=[], pulses={}, discovered_pulses={})
     hub.dispatcher.on_mqtt_message = lambda topic, payload: hub.dispatcher.messages.append(topic)
     hub.dispatcher.pulse_for_topic = lambda topic: next(
         (pulse for pulse, known in hub.dispatcher.pulses.items() if known == topic), None
@@ -479,6 +483,8 @@ def answering_hub(answer: str | None, subentries=(), pulse_topic: str = TOPIC):
 async def finish_probes(hub) -> None:
     while hub._probe_tasks:
         await asyncio.gather(*hub._probe_tasks)
+        # gather does not yield when every task is done, and the hub drops them in a callback
+        await asyncio.sleep(0)
     await settle()
 
 

@@ -19,6 +19,7 @@ from homeassistant.exceptions import (
 )
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import *
 from .mqtt_client import BROKER_ANSWER_TIMEOUT, BrokerAuthError, HAMQTTBridge, ExternalMQTTClient
@@ -30,6 +31,7 @@ from .cloud_forwarder import (
     config_from_subentry,
     receive_topic_for,
 )
+from .util.status import status_int
 from .cloud_issues import (
     CloudIssueReporter,
     async_clear_pulse_discovered,
@@ -53,7 +55,17 @@ STATUS_COMMAND = b"status"
 STATUS_REQUESTS = 2
 STATUS_REPLY_TIMEOUT = 5  # seconds per request
 STATUS_REQUEST_PAUSE = 1  # second from an answer to the next request
-UNKNOWN_STATUS_COMMAND = "Debug: Unknown command 'status'"
+UNKNOWN_COMMAND = "Debug: Unknown command '{command}'"
+UNKNOWN_STATUS_COMMAND = UNKNOWN_COMMAND.format(command="status")
+
+# Changing batching. The Pulse answers at once with a text or JSON. If the answer does not
+# come, for example since a firmware words it differently, STATUS is asked for instead. An
+# automation may wait for the change, so both together take 2 seconds at most.
+BATCHING_ANSWER = "Debug: Meter data batching:{value}"
+# The end of a pause is worked out from the seconds left in each STATUS. Smaller differences
+# than this come from the delivery and do not change it.
+PAUSE_END_TOLERANCE = timedelta(seconds=10)
+BATCHING_ANSWER_TIMEOUT = 1  # second, for the answer and then for STATUS
 
 # Tibber's own topic naming. Messages on such a topic come from a Pulse, so it can be
 # asked for its status before its first STATUS. Any other topic is only asked once its
@@ -79,6 +91,15 @@ class TibberLocalHub:
         # Futures of running STATUS requests, keyed by ("pulse", Pulse ID) or, before the
         # Pulse's first STATUS, by ("topic", publish topic). See async_request_status.
         self._status_waiters: dict[tuple[str, str], list[asyncio.Future[bool]]] = {}
+        # Running changes of batching: Pulse ID -> (command, answer that confirms it, mode in
+        # STATUS that confirms it, future). The future gives True when the Pulse confirms the
+        # command, False when it does not know it.
+        self._batching_waiters: dict[
+            str, list[tuple[str, str | bool, BatchingMode, asyncio.Future[bool]]]
+        ] = {}
+        self._batching_pauses: dict[str, int] = {}  # Pulse ID -> minutes, set by the user
+        self._paused_until: dict[str, datetime] = {}  # Pulse ID -> end of its batching pause
+        self._status_refreshes: set[str] = set()  # Pulses about to be asked for a fresh STATUS
         # Detecting the receive topic of each Pulse, once per receive topic and start
         self._seen_topics: set[str] = set()
         self._probes: dict[str, StatusReply | None] = {}  # receive topic -> reply, None while asking
@@ -184,6 +205,7 @@ class TibberLocalHub:
         self.dispatcher.on_pulse_discovered = self._on_pulse_discovered
         self.dispatcher.on_status = self._on_pulse_status
         self.dispatcher.on_pulse_text = self._on_pulse_text
+        self.dispatcher.on_batching_answer = self._on_batching_answer
         for subentry in self.entry.get_subentries_of_type(SUBENTRY_TYPE_PULSE_SETTINGS):
             if subentry.data.get(CONF_PULSE_RECEIVE_TOPIC):
                 self._receive_topics.add(subentry.data[CONF_PULSE_RECEIVE_TOPIC])
@@ -531,11 +553,151 @@ class TibberLocalHub:
                 },
             ) from err
 
+    def batching_mode(self, pulse_id: str) -> BatchingMode | None:
+        """The batching mode in the latest STATUS, or None if the Pulse does not report it."""
+        status = self.dispatcher.discovered_pulses.get(pulse_id, {}).get("status")
+        setting = status_int(status, STATUS_BATCHING)
+        if setting is None:
+            return None
+        if setting == 0:
+            return BatchingMode.DISABLED
+        paused = (status_int(status, STATUS_BATCHING_PAUSE) or 0) > 0
+        return BatchingMode.PAUSED if paused else BatchingMode.ENABLED
+
+    def batching_paused_until(self, pulse_id: str) -> datetime | None:
+        """When the current pause ends by the latest STATUS, or None if there is no pause."""
+        return self._paused_until.get(pulse_id)
+
+    def _update_pause_end(self, pulse_id: str) -> None:
+        """A STATUS arrived just now: it has the seconds left of a pause."""
+        if self.batching_mode(pulse_id) is not BatchingMode.PAUSED:
+            self._paused_until.pop(pulse_id, None)
+            return
+        status = self.dispatcher.discovered_pulses[pulse_id]["status"]
+        left = timedelta(seconds=status_int(status, STATUS_BATCHING_PAUSE))
+        end = (dt_util.utcnow() + left).replace(microsecond=0)
+        known = self._paused_until.get(pulse_id)
+        if known is None or abs(end - known) > PAUSE_END_TOLERANCE:
+            self._paused_until[pulse_id] = end
+
+    def batching_pause(self, pulse_id: str) -> int:
+        """Minutes a pause lasts that is started here."""
+        return self._batching_pauses.get(pulse_id, DEFAULT_BATCHING_PAUSE)
+
+    def set_batching_pause(self, pulse_id: str, minutes: int) -> None:
+        self._batching_pauses[pulse_id] = min(max(minutes, MIN_BATCHING_PAUSE), MAX_BATCHING_PAUSE)
+
+    async def async_set_batching(self, pulse_id: str, mode: BatchingMode) -> None:
+        """Turn batching on or off, or pause it, and wait until the Pulse confirms it.
+
+        Raises a translated error if it does not. Turning it on or off takes two seconds at
+        most, since automations wait for it.
+        """
+        current = self.batching_mode(pulse_id)
+        if mode is BatchingMode.PAUSED:
+            if current is BatchingMode.DISABLED:
+                # Only batching that is turned on can be paused
+                # A Pulse may drop a command sent together with another, so STATUS waits
+                self._status_refreshes.add(pulse_id)
+                try:
+                    await self._async_batching_command(
+                        pulse_id, "mdb:1", BATCHING_ANSWER.format(value=1), BatchingMode.ENABLED
+                    )
+                    await asyncio.sleep(STATUS_REQUEST_PAUSE)
+                finally:
+                    self._status_refreshes.discard(pulse_id)
+            seconds = self.batching_pause(pulse_id) * 60
+            await self._async_batching_command(pulse_id, f"batching_disable {seconds}", False, mode)
+        elif mode is BatchingMode.ENABLED and current is BatchingMode.PAUSED:
+            await self._async_batching_command(pulse_id, "batching_enable", True, mode)
+        else:
+            value = int(mode is BatchingMode.ENABLED)
+            await self._async_batching_command(
+                pulse_id, f"mdb:{value}", BATCHING_ANSWER.format(value=value), mode
+            )
+
+    async def _async_batching_command(
+        self, pulse_id: str, command: str, answer: str | bool, mode: BatchingMode
+    ) -> None:
+        """Send a command and wait until the Pulse gives ``answer`` or its STATUS shows ``mode``."""
+        future: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
+        waiter = (command, answer, mode, future)
+        self._batching_waiters.setdefault(pulse_id, []).append(waiter)
+        try:
+            await self.async_send_command(pulse_id, command)
+            await asyncio.wait([future], timeout=BATCHING_ANSWER_TIMEOUT)
+            if not future.done():
+                if self._receive_replies.get(pulse_id) is StatusReply.ANSWERED:
+                    await self.async_send_command(pulse_id, STATUS_COMMAND.decode())
+                await asyncio.wait([future], timeout=BATCHING_ANSWER_TIMEOUT)
+        finally:
+            waiters = self._batching_waiters[pulse_id]
+            waiters.remove(waiter)
+            if not waiters:
+                del self._batching_waiters[pulse_id]
+        if not future.done():
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="pulse_command_not_confirmed",
+                translation_placeholders={"pulse_id": pulse_id, "command": command},
+            )
+        if not future.result():
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="pulse_command_unknown",
+                translation_placeholders={"pulse_id": pulse_id, "command": command},
+            )
+
+    @callback
+    def _on_batching_answer(self, pulse_id: str, answer: str | bool) -> None:
+        """A Pulse answered a batching command: ours, the Tibber app's or one sent by hand.
+
+        The entities show what STATUS says, so a fresh one is asked for.
+        """
+        for _command, expected, _mode, future in self._batching_waiters.get(pulse_id, ()):
+            if expected == answer and not future.done():
+                future.set_result(True)
+        if (
+            self._receive_replies.get(pulse_id) is not StatusReply.ANSWERED
+            or pulse_id in self._status_refreshes
+        ):
+            return
+        self._status_refreshes.add(pulse_id)
+        task = self.hass.async_create_background_task(
+            self._async_refresh_status(pulse_id), name=f"tibber_pulse_status:{pulse_id}"
+        )
+        self._probe_tasks.add(task)
+        task.add_done_callback(self._probe_tasks.discard)
+
+    async def _async_refresh_status(self, pulse_id: str) -> None:
+        """Ask for STATUS after an answer. If it fails, the periodic one comes later."""
+        try:
+            await asyncio.sleep(STATUS_REQUEST_PAUSE)
+        finally:
+            # An answer from now on may be newer than this STATUS, so it gets its own
+            self._status_refreshes.discard(pulse_id)
+        try:
+            await self.async_send_command(pulse_id, STATUS_COMMAND.decode())
+        except HomeAssistantError as err:
+            _LOGGER.debug("Could not ask Pulse %s for its status (%s)", pulse_id, err.__cause__)
+
+    def _resolve_batching_waiters(self, pulse_id: str, unknown_text: str | None = None) -> None:
+        """STATUS arrived, or a text that may say that the Pulse does not know a command."""
+        for command, _answer, mode, future in self._batching_waiters.get(pulse_id, ()):
+            if future.done():
+                continue
+            if unknown_text is not None:
+                if unknown_text == UNKNOWN_COMMAND.format(command=command):
+                    future.set_result(False)
+            # Another mode is no refusal: the STATUS may be older than the command
+            elif self.batching_mode(pulse_id) is mode:
+                future.set_result(True)
+
     def accepts_commands(self, pulse_id: str) -> bool:
         """True while the Pulse can be sent commands: it has answered on its receive topic
         since the start, still sends data, and the broker is connected."""
         return (
-            self._receive_replies.get(pulse_id) in (StatusReply.ANSWERED, StatusReply.UNKNOWN_COMMAND)
+            self._receive_replies.get(pulse_id) in TOPIC_CONFIRMED
             and self.broker_connected
             and (self.sensor_manager is None or self.sensor_manager.is_available(pulse_id))
         )
@@ -573,14 +735,20 @@ class TibberLocalHub:
     def _on_pulse_status(self, pulse_id: str, topic: str) -> None:
         """A Pulse sent STATUS: it answers running requests, and is asked if it was not."""
         self._resolve_status_waiters(pulse_id, topic, True)
+        self._update_pause_end(pulse_id)
+        self._resolve_batching_waiters(pulse_id)
         self._start_probe(pulse_id, topic)
         self.notify_pulse_listeners(pulse_id)
 
     @callback
     def _on_pulse_text(self, pulse_id: str | None, topic: str, text: str) -> None:
-        """A Pulse sent a Debug text; it may say that it does not know the command."""
+        """A Pulse sent a Debug text; it may answer a command, or say that it does not know it."""
         if text == UNKNOWN_STATUS_COMMAND:
             self._resolve_status_waiters(pulse_id, topic, False)
+        if pulse_id is not None:
+            self._resolve_batching_waiters(pulse_id, text)
+            if text.startswith(BATCHING_ANSWER.format(value="")):
+                self._on_batching_answer(pulse_id, text)
 
     # ------------------------- detecting the receive topic -----------------------
 
@@ -671,6 +839,8 @@ class TibberLocalHub:
         if self.sensor_manager is not None:
             self.sensor_manager.async_forget_pulse(pulse_id)
         self._receive_replies.pop(pulse_id, None)
+        self._batching_pauses.pop(pulse_id, None)
+        self._paused_until.pop(pulse_id, None)
         async_clear_pulse_discovered(self.hass, pulse_id)
         async_clear_pulse_no_answer(self.hass, pulse_id)
         self.notify_pulse_listeners(pulse_id)

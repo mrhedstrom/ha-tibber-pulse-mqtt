@@ -110,3 +110,24 @@ class StatusReply(StrEnum):
     ANSWERED = "answered"  # STATUS twice: the Pulse listens there and knows the command
     UNKNOWN_COMMAND = "unknown_command"  # the Pulse listens there but lacks the command
     NO_ANSWER = "no_answer"  # nothing, or not in time: the topic is not confirmed
+
+
+# The replies that show that the Pulse listens on the topic
+TOPIC_CONFIRMED = frozenset({StatusReply.ANSWERED, StatusReply.UNKNOWN_COMMAND})
+
+# STATUS fields about batching: the setting, and the seconds left of a pause
+STATUS_BATCHING = "mdb"
+STATUS_BATCHING_PAUSE = "bdtl"
+
+# Minutes a pause of batching lasts when the user starts one
+DEFAULT_BATCHING_PAUSE = 15
+MIN_BATCHING_PAUSE = 1
+MAX_BATCHING_PAUSE = 1440
+
+
+class BatchingMode(StrEnum):
+    """Whether a Pulse collects several meter telegrams per message."""
+
+    ENABLED = "enabled"
+    DISABLED = "disabled"  # until it is turned on again, also after a restart of the Pulse
+    PAUSED = "paused"  # for a while; the setting itself is still on

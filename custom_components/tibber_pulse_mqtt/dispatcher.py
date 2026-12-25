@@ -27,7 +27,7 @@ from .parsers.pulse_envelope import (
 )
 from .parsers.obis_text import parse_obis_text
 from .parsers.dlms_cosem import parse_dlms, iter_dlms_frames_in_blob
-from .parsers.pulse_debug import parse_pulse_debug_text
+from .parsers.pulse_debug import parse_batching_answer, parse_pulse_debug_text
 
 from .obis.full_db import mbus_channel
 from .obis.streaming import ObisStreamManager
@@ -65,6 +65,8 @@ class TibberDispatcher:
         # and the text of every "Debug: ..." message.
         self.on_status: Optional[Callable[[str, str], None]] = None
         self.on_pulse_text: Optional[Callable[[Optional[str], str, str], None]] = None
+        # Called with the Pulse ID and whether batching is on, when a Pulse answers a batching command
+        self.on_batching_answer: Optional[Callable[[str, bool], None]] = None
         self._pending_by_topic: Dict[str, list] = {}
 
         # RawCaptureManager
@@ -155,6 +157,14 @@ class TibberDispatcher:
             self.on_pulse_text(pulse_id, topic, text)
         except Exception:
             _LOGGER.exception("Pulse text listener failed")
+
+    def _notify_batching_answer(self, pulse_id: str, enabled: bool) -> None:
+        if self.on_batching_answer is None:
+            return
+        try:
+            self.on_batching_answer(pulse_id, enabled)
+        except Exception:
+            _LOGGER.exception("Pulse batching listener failed")
 
     # ----------------------------- Lifecycle -----------------------------------
 
@@ -344,6 +354,19 @@ class TibberDispatcher:
             self.hass.loop.call_soon_threadsafe(
                 self._notify_pulse_text, self._topic_to_pulse.get(dev_id), topic, pulse_text
             )
+            return
+
+        # 1.6) The answer to a batching command, ours or Tibber Cloud's. Not meter data either.
+        batching = parse_batching_answer(payload)
+        if batching is not None:
+            if self.debug:
+                _LOGGER.debug(
+                    "The Tibber Pulse device dev=%s says that batching is %s",
+                    dev_id, "enabled" if batching else "paused",
+                )
+            pulse_id = self._topic_to_pulse.get(dev_id)
+            if pulse_id is not None:
+                self.hass.loop.call_soon_threadsafe(self._notify_batching_answer, pulse_id, batching)
             return
 
         # 2) PROTOBUF ENVELOPE

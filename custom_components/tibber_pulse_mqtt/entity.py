@@ -1,10 +1,14 @@
 """Base class shared by every entity of the integration."""
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
+from typing import Any
+
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo, Entity
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .util.status import pulse_model, status_get
@@ -65,6 +69,11 @@ class TibberHubEntity(TibberPulseEntity):
         self._pulse_id = pulse_id
 
     @property
+    def _status(self) -> dict[str, Any]:
+        """The latest STATUS of the Pulse, empty until the first one."""
+        return self._hub.dispatcher.discovered_pulses.get(self._pulse_id, {}).get("status") or {}
+
+    @property
     def device_info(self) -> DeviceInfo:
         """Attach to the Pulse device, which is keyed by Pulse ID like the OBIS sensors.
 
@@ -72,7 +81,7 @@ class TibberHubEntity(TibberPulseEntity):
         so this entity never overwrites what the OBIS sensors have set.
         """
         identifiers = pulse_device_identifiers(self._pulse_id)
-        status = self._hub.dispatcher.discovered_pulses.get(self._pulse_id, {}).get("status") or {}
+        status = self._status
         if not status:
             return DeviceInfo(identifiers=identifiers)
         model = pulse_model(status)
@@ -100,3 +109,44 @@ class TibberCommandEntity(TibberHubEntity):
     def _handle_pulse_update(self, pulse_id: str | None) -> None:
         if pulse_id in (None, self._pulse_id):
             self.async_write_ha_state()
+
+
+@callback
+def async_add_command_entities(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+    platform: str,
+    supported: Callable[[str], Sequence[TibberCommandEntity]],
+) -> None:
+    """Add the entities of each Pulse when it can use them, now or later.
+
+    ``supported(pulse_id)`` returns the entities a Pulse can use by what it has answered and
+    sent so far. It is only asked about Pulses that have sent STATUS.
+    """
+    hub = entry.runtime_data
+    added: dict[str, set[str]] = {}  # Pulse ID -> unique IDs
+
+    @callback
+    def _pulse_changed(pulse_id: str | None) -> None:
+        if pulse_id is None:
+            return  # only the availability of all Pulses changed
+        if pulse_id not in hub.dispatcher.discovered_pulses:
+            # Deleted by the user: its entities are created again if it comes back
+            added.pop(pulse_id, None)
+            return
+        known = added.setdefault(pulse_id, set())
+        new = [
+            entity
+            for entity in supported(pulse_id)
+            if entity.unique_id not in known
+            and not owned_by_other_entry(hass, entry, platform, entity.unique_id)
+        ]
+        if new:
+            known.update(entity.unique_id for entity in new)
+            async_add_entities(new)
+
+    entry.async_on_unload(hub.async_add_pulse_listener(_pulse_changed))
+    # A Pulse can answer before the platform is set up
+    for pulse_id in hub.dispatcher.discovered_pulses:
+        _pulse_changed(pulse_id)

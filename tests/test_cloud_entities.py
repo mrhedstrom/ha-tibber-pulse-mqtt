@@ -45,6 +45,7 @@ class FakeCloudHub:
     def notify_pulse_listeners(self, pulse_id):
         pass
 
+
     def async_add_cloud_listener(self, listener):
         self.listeners.append(listener)
         return lambda: self.listeners.remove(listener)

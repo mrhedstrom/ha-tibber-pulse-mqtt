@@ -8,7 +8,7 @@ Add **Total energy import** as grid consumption in **Settings → Dashboards →
 
 ## See what uses power right now
 
-**Active power (total)** shows how much the house draws at this moment, and the phase sensors show how it is spread over L1, L2 and L3. Switch an appliance on and off and you see what it uses.
+**Active power (total)** shows how much the house draws at this moment, and the phase sensors show how it is spread over L1, L2 and L3. Switch an appliance on and off and you see what it uses. If your meter sends data every second, pause [batching](supported-functions.md#batching) to see changes sooner.
 
 ## Keep the main fuse from tripping
 

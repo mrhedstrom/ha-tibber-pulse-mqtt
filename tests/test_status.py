@@ -3,7 +3,7 @@ import json
 
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES, RawMessageCapture
 from custom_components.tibber_pulse_mqtt.sensor import ALLOWED_STATUS_ATTRIBUTES
-from custom_components.tibber_pulse_mqtt.util.status import filter_status, pulse_model, status_get
+from custom_components.tibber_pulse_mqtt.util.status import filter_status, pulse_model, status_get, status_int
 
 
 def test_status_get_ignores_key_case():
@@ -17,6 +17,14 @@ def test_status_get_prefers_earlier_names_and_skips_empty_values():
     assert status_get({"hwmodel": "P1", "Hw": "F"}, "hwmodel", "Hw") == "P1"
     assert status_get({}, "ID") is None
     assert status_get(None, "ID") is None
+
+
+def test_status_int_tells_zero_from_a_missing_field():
+    status = {"mdb": 0, "BDTL": "660", "bad": "[redacted]", "none": None}
+    assert status_int(status, "mdb") == 0
+    assert status_int(status, "bdtl") == 660
+    assert [status_int(status, name) for name in ("bad", "none", "missing")] == [None] * 3
+    assert status_int(None, "mdb") is None
 
 
 def test_filter_status_keeps_canonical_attribute_names():

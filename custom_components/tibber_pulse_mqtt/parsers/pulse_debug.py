@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 # Plain-text messages the Pulse itself publishes on its data topic, for example
 # "Debug: No HAN data", "Debug: Reboot reason 7" and "Hello". They carry no meter data.
 PULSE_DEBUG_PREFIX = "Debug:"
@@ -29,3 +31,19 @@ def parse_pulse_debug_text(payload: bytes) -> str | None:
     if text == PULSE_HELLO or text.startswith(PULSE_DEBUG_PREFIX):
         return text
     return None
+
+
+def parse_batching_answer(payload: bytes) -> bool | None:
+    """Read the answer to ``batching_enable`` and ``batching_disable``.
+
+    It is JSON such as ``{"batching": "enabled"}``; the answer to ``batching_disable`` also
+    has the timeout. Returns True for enabled, False for disabled (paused) and None if the
+    payload is something else.
+    """
+    if not payload.startswith(b"{") or len(payload) > MAX_PULSE_DEBUG_LENGTH:
+        return None
+    try:
+        answer = json.loads(payload)
+    except ValueError:
+        return None
+    return {"enabled": True, "disabled": False}.get(str(answer.get("batching")))
