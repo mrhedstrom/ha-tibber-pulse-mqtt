@@ -39,6 +39,7 @@ Holiday update! This release focused on reaching the Home Assistant integration 
 - A Pulse P1 with compression turned off (`compression:0`) is now read. Before, its sensors stopped updating as soon as the Pulse started batching its data.
 - If the MQTT integration or the external broker is not available when Home Assistant starts, setup is retried automatically. The integration waits up to 10 seconds for the broker to accept the connection, instead of showing as loaded without any data, and shows the reason on the integration card.
 - The answer of a Pulse when batching is paused or resumed, for example by the Tibber app, is no longer counted as a message that could not be decoded.
+- A Pulse HAN sensor could show the second latest reading when the meter sent exactly the same data twice in one message with another reading in between.
 - An unexpected error while testing a Tibber Cloud certificate or an external broker connection no longer stops the dialog. It shows an error and lets you try again, and the files being tested are removed. The details are written to the Home Assistant log.
 - **Save sanitized raw MQTT data for sharing** is now turned off when you finish the capture in Repairs, also when it was turned on in the setup dialog. Before, such a setting stayed on and a new capture started after the next restart.
 - Repairs about a hub, such as "Pulse can be forwarded to Tibber Cloud", are now removed together with the hub, also those an earlier version left behind.

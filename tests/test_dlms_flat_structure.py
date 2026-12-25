@@ -162,3 +162,13 @@ def test_iter_dlms_frames_in_blob_finds_all_frames():
     blob += b"\x12" + bytes((len(second),)) + second
 
     assert list(iter_dlms_frames_in_blob(blob)) == [first, second]
+
+
+def test_a_repeated_frame_is_read_where_it_came_last():
+    """Readings of 4, 5 and 4 kW: the latest is 4, also when the frames are identical."""
+    def field(data: bytes) -> bytes:
+        return b"\x12" + bytes([len(data)]) + data
+
+    four, five = b"\x7e\xa0\x04", b"\x7e\xa0\x05"
+    assert list(iter_dlms_frames_in_blob(field(four) + field(five) + field(four))) == [five, four]
+    assert list(iter_dlms_frames_in_blob(field(four) + field(four))) == [four]

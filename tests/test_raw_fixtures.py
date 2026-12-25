@@ -9,6 +9,7 @@ import pytest
 
 from custom_components.tibber_pulse_mqtt.const import CONF_SAVE_RAW_DATA
 from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher, _latest_readings
+from custom_components.tibber_pulse_mqtt.parsers.dlms_cosem import iter_dlms_frames_in_blob
 from custom_components.tibber_pulse_mqtt.parsers.pulse_envelope import iter_len_delimited
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES
 from custom_components.tibber_pulse_mqtt.sensor import TibberCloudConnectionSensor, TibberSensor, _unique_id_for_obis
@@ -260,6 +261,38 @@ def test_a_message_gives_each_sensor_only_its_latest_reading(raw_file, tmp_path,
         assert latest.units == one_by_one.units
         assert latest.buffers == one_by_one.buffers
         assert latest.mbus_types == one_by_one.mbus_types
+
+
+def _stamped_telegrams(payload):
+    """(time, telegram) of each telegram in an envelope; the Pulse stamps them in milliseconds."""
+    chunks = [data for depth, _, _, data in iter_len_delimited(payload, 0, 0) if data[:1] == b"\x09"]
+    return [
+        (int.from_bytes(chunk[1:9], "little"), [data for *_, data in iter_len_delimited(chunk, 0, 0)][-1])
+        for chunk in chunks
+    ]
+
+
+@pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
+def test_the_latest_reading_is_the_one_measured_last(raw_file, tmp_path, monkeypatch):
+    """The telegrams come in the order the Pulse got them, in a message and between messages."""
+    messages = _spy_on_telegrams(monkeypatch)
+    _, records, _ = _replay_fixture(raw_file, tmp_path)
+    payloads = [base64.b64decode(r["payload"]) for r in records if not _is_status_record(r)]
+    assert len(messages) == len(payloads)
+
+    stamped = [_stamped_telegrams(payload) for payload in payloads]
+    stamps = [stamp for telegrams in stamped for stamp, _ in telegrams]
+    assert stamps == sorted(set(stamps))
+    if raw_file.name.startswith(("HAN-", "F-")):
+        assert all(stamped)
+        for payload, telegrams in zip(payloads, stamped):
+            assert list(iter_dlms_frames_in_blob(payload))[-1] == telegrams[-1][1]
+
+    # A P1 meter also sends its own clock, unless it is redacted
+    clocks = [telegram.get("0-0:1.0.0") for telegrams in messages for telegram in telegrams]
+    clocks = [clock for clock in clocks if clock not in (None, "[redacted]")]
+    assert clocks == sorted(set(clocks))
+    assert bool(clocks) == (raw_file.name.startswith("TLC01") and "3ac2ccfb54" not in raw_file.name)
 
 
 def test_units_and_buffers_of_all_telegrams_in_a_message_are_kept():
