@@ -536,6 +536,9 @@
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud -välitys"
+      },
+      "compression": {
+        "name": "Pakkaus (käynnistää Pulsen uudelleen)"
       }
     }
   },

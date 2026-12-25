@@ -68,6 +68,7 @@ class TibberDispatcher:
         # Called with the Pulse ID and whether batching is on, when a Pulse answers a batching command
         self.on_batching_answer: Optional[Callable[[str, bool], None]] = None
         self._pending_by_topic: Dict[str, list] = {}
+        self._dlms_by_topic: Dict[str, bool] = {}  # topic key -> whether its data is DLMS or OBIS text
 
         # RawCaptureManager
         self._capture_manager = RawCaptureManager(
@@ -124,6 +125,16 @@ class TibberDispatcher:
         for topic_key in [key for key, known in self._topic_to_pulse.items() if known == pulse_id]:
             del self._topic_to_pulse[topic_key]
             self._devices.pop(topic_key, None)
+            self._dlms_by_topic.pop(topic_key, None)
+
+    def sends_dlms(self, pulse_id: str) -> Optional[bool]:
+        """Whether a Pulse sends DLMS (Pulse HAN), or None before its first decoded data."""
+        formats = [
+            dlms
+            for topic_key, dlms in dict(self._dlms_by_topic).items()
+            if self._topic_to_pulse.get(topic_key) == pulse_id
+        ]
+        return any(formats) if formats else None
 
     def decode_counters(self, pulse_id: str) -> Dict[str, int]:
         """Decoded and failed data messages of a Pulse, summed over the topics it publishes on."""
@@ -384,7 +395,7 @@ class TibberDispatcher:
                         continue
                     if obis:
                         any_dlms_ok = True
-                        self.hass.loop.call_soon_threadsafe(self._apply_obis, dev_id, obis)
+                        self._decoded(dev_id, obis, dlms=True)
                 if any_dlms_ok:
                     self._bump_decode(dev_id, True, topic=topic, payload=payload, offset=None, had_blob=True, zerr=None)
                     return
@@ -399,7 +410,7 @@ class TibberDispatcher:
                     obis = parse_obis_text(frame.decode("utf-8", errors="ignore"))
                     if obis:
                         any_ok = True
-                        self.hass.loop.call_soon_threadsafe(self._apply_obis, dev_id, obis)
+                        self._decoded(dev_id, obis, dlms=False)
                 if any_ok:
                     if self.debug:
                         _LOGGER.debug(
@@ -435,7 +446,7 @@ class TibberDispatcher:
                 for frame in frames:
                     obis = parse_obis_text(frame)
                     if obis:
-                        self.hass.loop.call_soon_threadsafe(self._apply_obis, dev_id, obis)
+                        self._decoded(dev_id, obis, dlms=False)
                         self._bump_decode(dev_id, True, topic=topic, payload=payload, offset=off_used, had_blob=True)
                 return
 
@@ -455,7 +466,7 @@ class TibberDispatcher:
             try:
                 obis = parse_dlms(payload)
                 if obis:
-                    self.hass.loop.call_soon_threadsafe(self._apply_obis, dev_id, obis)
+                    self._decoded(dev_id, obis, dlms=True)
                     self._bump_decode(dev_id, True, topic=topic, payload=payload, offset=None, had_blob=False)
                     if self.debug:
                         _LOGGER.debug("RAW DLMS decoded for %s: %d codes", dev_id, len(obis) - 1)
@@ -469,7 +480,7 @@ class TibberDispatcher:
                 s = payload.decode("utf-8", errors="ignore")
                 obis = parse_obis_text(s)
                 if obis:
-                    self.hass.loop.call_soon_threadsafe(self._apply_obis, dev_id, obis)
+                    self._decoded(dev_id, obis, dlms=False)
                     self._bump_decode(dev_id, True, topic=topic, payload=payload, offset=None, had_blob=False)
                     if self.debug and self.cfg.get(CONF_LOG_OBIS, False):
                         _LOGGER.debug("RAW OBIS:\n%s", s)
@@ -498,6 +509,11 @@ class TibberDispatcher:
         )
 
     # ------------------------------ Apply to HA --------------------------------
+
+    def _decoded(self, dev_id: str, obis: Dict[str, Any], *, dlms: bool) -> None:
+        """Remember the data format of the topic and apply the readings on the event loop."""
+        self._dlms_by_topic[dev_id] = dlms
+        self.hass.loop.call_soon_threadsafe(self._apply_obis, dev_id, obis)
 
     def _apply_obis(self, dev_id_topic: str, obis: Dict[str, Any]):
         """Apply OBIS for a given inbound topic key (may not yet be mapped to pulse_id)."""

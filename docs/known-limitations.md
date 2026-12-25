@@ -4,7 +4,7 @@
 
 - Only Tibber Pulse devices that publish over MQTT are supported: Pulse P1, Pulse HAN and Pulse KM. Tibber Pulse IR and Tibber Pulse Bridge are not.
 - Only the Pulse variants and meters in [Supported devices](supported-devices.md) are tested. Others often work, but a later release can change how they are read without anyone noticing, until someone shares a raw capture of them.
-- Batching is the only setting of the Pulse the integration can change. Wi-Fi, broker and topics are set on the Pulse's own setup page, see [Configure Tibber Pulse to use a local Mosquitto broker](../README.md#configure-tibber-pulse-to-use-a-local-mosquitto-broker).
+- Batching and compression are the only settings of the Pulse the integration can change. Compression cannot be changed for a Pulse HAN. Wi-Fi, broker and topics are set on the Pulse's own setup page, see [Configure Tibber Pulse to use a local Mosquitto broker](../README.md#configure-tibber-pulse-to-use-a-local-mosquitto-broker).
 
 ## Sensors
 

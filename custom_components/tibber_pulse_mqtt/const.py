@@ -118,6 +118,7 @@ TOPIC_CONFIRMED = frozenset({StatusReply.ANSWERED, StatusReply.UNKNOWN_COMMAND})
 # STATUS fields about batching: the setting, and the seconds left of a pause
 STATUS_BATCHING = "mdb"
 STATUS_BATCHING_PAUSE = "bdtl"
+STATUS_COMPRESSION = "mdb_zlib"
 
 # Minutes a pause of batching lasts when the user starts one
 DEFAULT_BATCHING_PAUSE = 15

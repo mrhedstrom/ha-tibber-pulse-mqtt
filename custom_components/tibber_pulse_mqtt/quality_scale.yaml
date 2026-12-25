@@ -60,7 +60,7 @@ rules:
   # Silver
   action-exceptions:
     status: done
-    comment: The only actions are turning the Tibber Cloud forwarding switch on and off, changing batching and pressing a button of a Pulse. A failure raises HomeAssistantError instead of only being logged.
+    comment: The only actions are turning the Tibber Cloud forwarding switch on and off, changing batching or compression and pressing a button of a Pulse. A failure raises HomeAssistantError instead of only being logged.
   config-entry-unloading:
     status: done
     comment: The platforms are unloaded with async_unload_platforms_or_raise, so the hub is stopped only when they were unloaded. async_setup_entry, async_unload_entry and async_migrate_entry return None and raise on failure (tests/test_quality_scale.py). The raw capture download view is registered once in async_setup, since a view cannot be removed.
@@ -136,12 +136,12 @@ rules:
     comment: >-
       The reactive power and energy sensors, which few users need, are disabled by default through
       entity_registry_enabled_default in obis/full_db.py, and so is the length of a batching pause,
-      which has a default that suits most users. Sensors that are already registered keep
+      which has a default that suits most users, and the compression switch. Sensors that are already registered keep
       their state. tests/test_quality_scale.py checks that only these are disabled.
   entity-translations:
     status: done
     comment: >-
-      Known OBIS codes, the connection sensor, the buttons, the switch and the batching entities have translated names. A sensor for
+      Known OBIS codes, the connection sensor, the buttons, the switches and the batching entities have translated names. A sensor for
       an OBIS code without metadata is named "OBIS <code>" by the translation unknown_obis.
   exception-translations:
     status: done

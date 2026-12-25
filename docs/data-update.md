@@ -36,6 +36,14 @@ Once after every start, the integration asks each Pulse for its STATUS with the 
 
 A Pulse normally collects several meter telegrams per message, so the sensors can be behind the meter by up to about ten seconds. The [Batching](supported-functions.md#batching) list turns that off or pauses it, so that every telegram arrives at once. How often a telegram comes is up to the meter.
 
+## History and database size
+
+Home Assistant saves a row in its history each time a sensor gets a new value. A meter that sends data every second can give a few hundred thousand rows per day. This is the same with [batching](supported-functions.md#batching) on or off, since the integration reads every telegram in a batch.
+
+Home Assistant deletes history after 10 days by default. Long-term statistics are saved once per hour, so they do not grow with how often the meter sends.
+
+To save space, set `purge_keep_days` of the [recorder](https://www.home-assistant.io/integrations/recorder/) to fewer days, or exclude sensors you don't need history for, such as the current and voltage of each phase. An excluded sensor gets no long-term statistics either, so do not exclude the energy sensors you use in the Energy dashboard.
+
 ## New sensors
 
 A sensor is created the first time its OBIS code arrives. If the meter starts to send a new value later, for example after a firmware update, its sensor is added then, without a restart.
@@ -47,7 +55,7 @@ A sensor shows **unavailable** when:
 - the connection to the MQTT broker is lost: the Home Assistant MQTT integration, or the integration's own connection to an external broker. The sensors are available again when the connection is back and the Pulse sends again.
 - a Pulse has sent nothing for 10 minutes. Its sensors become available again with its next message.
 
-The [buttons](supported-functions.md#buttons) and the [batching](supported-functions.md#batching) entities of a Pulse are unavailable at the same times, and until the Pulse has answered on its receive topic after a start.
+The [buttons](supported-functions.md#buttons), the [batching](supported-functions.md#batching) and [compression](supported-functions.md#compression) entities of a Pulse are unavailable at the same times, and until the Pulse has answered on its receive topic after a start.
 
 Both are written once to the Home Assistant log, when they start and when they end.
 

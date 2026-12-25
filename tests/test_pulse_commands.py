@@ -179,9 +179,10 @@ def make_hub(subentries=(), bridge=None, probe=False):
     hub._probe_tasks = set()
     hub._receive_replies = {}
     hub._pulse_listeners = []
-    hub._batching_waiters = {}
+    hub._command_waiters = {}
     hub._batching_pauses = {}
     hub._paused_until = {}
+    hub._compression_pending = {}
     hub._status_refreshes = set()
     hub.broker_connected = True
     hub.sensor_manager = None

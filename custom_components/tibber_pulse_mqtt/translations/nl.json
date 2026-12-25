@@ -536,6 +536,9 @@
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud-doorsturen"
+      },
+      "compression": {
+        "name": "Compressie (herstart Pulse)"
       }
     }
   },
