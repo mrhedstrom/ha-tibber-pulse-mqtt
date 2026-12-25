@@ -19,6 +19,12 @@ Open **Settings → Devices & services → Tibber Pulse MQTT**, choose **Configu
 
 The log is under **Settings → System → Logs**. Turn the options off again when you are done, since they write a lot.
 
+### See what Tibber Cloud sends to a Pulse
+
+With [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud), **Enable component debug logging** also logs every message Tibber Cloud sends to the Pulse, for example when you open the Tibber app or during a firmware update. Look for lines that start with `Message from Tibber Cloud to Pulse`. They show the length of the message and its text, or hex if it is not text. Messages longer than 1024 bytes are cut in the log; the Pulse always gets the whole message.
+
+Tibber does not document these messages, so read them before you share a log. The line contains your Pulse ID, and a message may contain an address or ID that belongs to your Pulse, such as a firmware address. See [Pulse commands](pulse-commands.md) for the commands that are known.
+
 ## Common problems
 
 | Symptom | Likely cause and fix |
@@ -52,4 +58,4 @@ For Tibber Cloud forwarding, see [Troubleshooting Tibber Cloud forwarding](../RE
 2. A [diagnostics file](../README.md#diagnostics), as a complement.
 3. The relevant part of the log with debug logging on.
 
-Review what you attach. Debug logs, and raw captures of meters the integration cannot read, may contain identifiers such as the Pulse ID or the meter ID.
+Review what you attach. Debug logs, and raw captures of meters the integration cannot read, may contain identifiers such as the Pulse ID or the meter ID. Debug logs also contain the messages from Tibber Cloud.

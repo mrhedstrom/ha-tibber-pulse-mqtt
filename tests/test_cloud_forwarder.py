@@ -438,6 +438,46 @@ def test_cloud_receive_topic_override_maps_back_to_the_local_receive_topic(cert_
     run(scenario())
 
 
+@pytest.mark.parametrize(
+    ("payload", "logged"),
+    [
+        (b"batching_disable 900", "(20 bytes): 'batching_disable 900'"),
+        (b"two\nlines", r"(9 bytes): 'two\nlines'"),
+        (b"\xff\x00\x01", "(3 bytes): hex ff0001"),
+        (b"", "(0 bytes): ''"),
+        (b"a" * 1024, f"(1024 bytes): '{'a' * 1024}'"),
+        (b"a" * 1025, f"(1025 bytes): '{'a' * 1024}' (cut)"),
+        (b"a" * 1023 + "å".encode(), f"(1025 bytes): '{'a' * 1023}' (cut)"),
+        (b"\xff" * 1025, f"(1025 bytes): hex {'ff' * 1024} (cut)"),
+    ],
+    ids=[
+        "text", "control-characters", "binary", "empty", "longest", "long-text",
+        "cut-inside-a-character", "long-binary",
+    ],
+)
+@pytest.mark.parametrize("level", [logging.DEBUG, logging.INFO], ids=["debug", "info"])
+def test_cloud_messages_are_logged_at_debug_level_and_passed_on_unchanged(
+    cert_files, caplog, payload, logged, level
+):
+    published = []
+
+    async def scenario():
+        async def publish_local(topic, message):
+            published.append((topic, message))
+
+        _forwarder, client = await start_forwarder(cert_files, publish_local=publish_local)
+        client.simulate_message(receive_topic_for(TOPIC), payload)
+        await settle()
+
+    with caplog.at_level(level, logger=cloud_forwarder.__name__):
+        run(scenario())
+
+    assert published == [(receive_topic_for(TOPIC), payload)]
+    messages = [m for m in caplog.messages if m.startswith("Message from Tibber Cloud")]
+    expected = [f"Message from Tibber Cloud to Pulse {PULSE_ID} {logged}"]
+    assert messages == (expected if level == logging.DEBUG else [])
+
+
 def test_failed_local_publish_is_logged_and_does_not_stop_forwarding(cert_files, caplog):
     async def scenario():
         async def publish_local(topic, payload):
