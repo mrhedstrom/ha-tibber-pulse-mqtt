@@ -446,9 +446,13 @@ def parse_dlms_cosem(blob: bytes) -> Optional[Dict[str, Any]]:
 
 
 def iter_dlms_frames_in_blob(blob: bytes) -> Iterable[bytes]:
-    """Yield every unique nested length-delimited field that starts with HDLC."""
-    seen: set[bytes] = set()
+    """Yield every unique nested length-delimited field that starts with HDLC.
+
+    A repeated frame comes where it was last, so the last frame is the latest reading.
+    """
+    frames: dict[bytes, None] = {}
     for *_, field_bytes in iter_len_delimited(blob, 0, 4):
-        if field_bytes and field_bytes[0] == _HDLC_FLAG and field_bytes not in seen:
-            seen.add(field_bytes)
-            yield field_bytes
+        if field_bytes and field_bytes[0] == _HDLC_FLAG:
+            frames.pop(field_bytes, None)
+            frames[field_bytes] = None
+    yield from frames

@@ -38,7 +38,28 @@ A Pulse normally collects several meter telegrams per message, so the sensors ca
 
 ## History and database size
 
-Home Assistant saves a row in its history each time a sensor gets a new value. A meter that sends data every second can give a few hundred thousand rows per day. This is the same with [batching](supported-functions.md#batching) on or off, since the integration reads every telegram in a batch.
+Home Assistant saves a row in its history each time a sensor gets a new value, with the time the data arrived. How much that becomes depends on [batching](supported-functions.md#batching):
+
+- **On:** when a message holds several meter telegrams, each sensor gets only its latest value from it. All of them would otherwise be saved with the same time. A short peak between two messages is therefore not seen by the history, the statistics or automations.
+- **Off or paused:** every telegram arrives by itself, so every value is saved at the right time. A meter that sends data every second can then give a few hundred thousand rows per day.
+
+Energy totals are correct either way.
+
+Before version 0.7.0, every telegram in a message was saved. That was changed for two reasons:
+
+- The values were saved at the wrong time. Home Assistant uses the time the data arrived, so ten values measured over ten seconds were all saved at the end of them.
+- Batching can now be turned off, so there is a way to get every value at the right time.
+
+It also makes the database smaller. This is how many fewer rows our raw captures give with batching on:
+
+| Pulse and meter | Fewer rows |
+| --- | --- |
+| Pulse P1, meter that sends every second | 85 % |
+| Pulse HAN, several telegrams per message | 37–50 % |
+| Pulse P1, meter that sends every 10 seconds | 12–16 % |
+| Any Pulse with one telegram per message | No change |
+
+The captures are at most about 15 minutes long, so see the numbers as examples.
 
 Home Assistant deletes history after 10 days by default. Long-term statistics are saved once per hour, so they do not grow with how often the meter sends.
 

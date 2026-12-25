@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import pytest
 
 from custom_components.tibber_pulse_mqtt.const import CONF_SAVE_RAW_DATA
-from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher
+from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher, _latest_readings
+from custom_components.tibber_pulse_mqtt.parsers.dlms_cosem import iter_dlms_frames_in_blob
 from custom_components.tibber_pulse_mqtt.parsers.pulse_envelope import iter_len_delimited
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES
 from custom_components.tibber_pulse_mqtt.sensor import TibberCloudConnectionSensor, TibberSensor, _unique_id_for_obis
@@ -222,23 +223,104 @@ def test_batched_single_phase_kaifa_frames_decode_all_measurements(filename, tmp
     } <= decoded_codes
     assert sensor_manager.units["1-0:31.7.0"] == "A"
     assert sensor_manager.units["1-0:32.7.0"] == "V"
-    assert set(per_record_updates) <= {5, 12}
+    # Five telegrams: all with the power only, or one of them with every reading
+    assert set(per_record_updates) <= {1, 8}
 
 
-def test_uncompressed_batches_decode_every_telegram(tmp_path):
+def _spy_on_telegrams(monkeypatch, before=None) -> list:
+    """Collect the telegrams of every message; ``before`` can change what is applied."""
+    messages: list = []
+    decoded = TibberDispatcher._decoded
+
+    def spy(self, dev_id, telegrams, *, dlms):
+        messages.append(telegrams)
+        for part in before(telegrams) if before else [telegrams]:
+            decoded(self, dev_id, part, dlms=dlms)
+
+    monkeypatch.setattr(TibberDispatcher, "_decoded", spy)
+    return messages
+
+
+@pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
+def test_a_message_gives_each_sensor_only_its_latest_reading(raw_file, tmp_path, monkeypatch):
+    """Home Assistant would store every telegram of a batch with the same time."""
+    records = _load_fixture_records(raw_file)
+    for index, record in enumerate(records):
+        if _is_status_record(record):
+            continue
+        # One message at a time after a STATUS, so that every message is compared
+        message = [next(r for r in records if _is_status_record(r)), record]
+        with monkeypatch.context() as patch:
+            _spy_on_telegrams(patch, before=lambda telegrams: [[telegram] for telegram in telegrams])
+            one_by_one, _, _ = _replay_fixture(raw_file, tmp_path / f"{index}a", message)
+        latest, _, _ = _replay_fixture(raw_file, tmp_path / f"{index}b", message)
+
+        codes = [code for _, code, _ in latest.reading_updates]
+        assert len(codes) == len(set(codes))
+        assert latest.readings == one_by_one.readings
+        assert latest.units == one_by_one.units
+        assert latest.buffers == one_by_one.buffers
+        assert latest.mbus_types == one_by_one.mbus_types
+
+
+def _stamped_telegrams(payload):
+    """(time, telegram) of each telegram in an envelope; the Pulse stamps them in milliseconds."""
+    chunks = [data for depth, _, _, data in iter_len_delimited(payload, 0, 0) if data[:1] == b"\x09"]
+    return [
+        (int.from_bytes(chunk[1:9], "little"), [data for *_, data in iter_len_delimited(chunk, 0, 0)][-1])
+        for chunk in chunks
+    ]
+
+
+@pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
+def test_the_latest_reading_is_the_one_measured_last(raw_file, tmp_path, monkeypatch):
+    """The telegrams come in the order the Pulse got them, in a message and between messages."""
+    messages = _spy_on_telegrams(monkeypatch)
+    _, records, _ = _replay_fixture(raw_file, tmp_path)
+    payloads = [base64.b64decode(r["payload"]) for r in records if not _is_status_record(r)]
+    assert len(messages) == len(payloads)
+
+    stamped = [_stamped_telegrams(payload) for payload in payloads]
+    stamps = [stamp for telegrams in stamped for stamp, _ in telegrams]
+    assert stamps == sorted(set(stamps))
+    if raw_file.name.startswith(("HAN-", "F-")):
+        assert all(stamped)
+        for payload, telegrams in zip(payloads, stamped):
+            assert list(iter_dlms_frames_in_blob(payload))[-1] == telegrams[-1][1]
+
+    # A P1 meter also sends its own clock, unless it is redacted
+    clocks = [telegram.get("0-0:1.0.0") for telegrams in messages for telegram in telegrams]
+    clocks = [clock for clock in clocks if clock not in (None, "[redacted]")]
+    assert clocks == sorted(set(clocks))
+    assert bool(clocks) == (raw_file.name.startswith("TLC01") and "3ac2ccfb54" not in raw_file.name)
+
+
+def test_units_and_buffers_of_all_telegrams_in_a_message_are_kept():
+    first = {"a": 1.0, "b": 2.0, "_units": {"a": "kW", "b": "V"}, "_buffers": {"x": {"n": 1}}}
+    second = {"a": 3.0, "c": 4.0, "_units": {"a": "W", "c": "A"}}
+    assert _latest_readings([first, second]) == {
+        "a": 3.0, "b": 2.0, "c": 4.0,
+        "_units": {"a": "W", "b": "V", "c": "A"},
+        "_buffers": {"x": {"n": 1}},
+    }
+    assert first["_units"] == {"a": "kW", "b": "V"}, "the telegrams are not changed"
+
+
+def test_uncompressed_batches_decode_every_telegram(tmp_path, monkeypatch):
     """With compression off, a batch holds one or more plain-text telegrams."""
     raw_file = RAW_FIXTURE_DIR / "TLC01-ba93d786d1.jsonl"
     dispatchers = []
-    sensor_manager, records, per_record_updates = _replay_fixture(
-        raw_file, tmp_path, dispatcher_out=dispatchers
-    )
+    messages = _spy_on_telegrams(monkeypatch)
+    sensor_manager, records, _ = _replay_fixture(raw_file, tmp_path, dispatcher_out=dispatchers)
 
     status = next(iter(sensor_manager.status.values()))
     assert (status["mdb"], status["mdb_zlib"], status["bdtl"]) == (1, 0, 0)
 
     # The meter's clock is in every telegram, so it tells which ones were read.
     data = [base64.b64decode(r["payload"]) for r in records if not _is_status_record(r)]
-    clocks = [value for _, code, value in sensor_manager.reading_updates if code == "0-0:1.0.0"]
+    clocks = [telegram["0-0:1.0.0"] for telegrams in messages for telegram in telegrams]
+    shown = [value for _, code, value in sensor_manager.reading_updates if code == "0-0:1.0.0"]
+    assert shown == [telegrams[-1]["0-0:1.0.0"] for telegrams in messages]
     assert len(data) == 17
     assert [payload.count(b"/LGF5E360") for payload in data].count(2) == 3
     assert len(clocks) == len(set(clocks)) == 20
