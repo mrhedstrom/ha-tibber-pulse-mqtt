@@ -204,8 +204,10 @@ def _read_field_simple(buf: bytes, pos: int):
 
 def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
     """
-    Decode a Tibber Pulse P1 MQTT payload that uses a multi-chunk Zlib stream.
-    Returns the decompressed OBIS plaintext, or None if decoding fails.
+    Decode a batched Tibber Pulse P1 MQTT payload.
+    The chunks hold either the pieces of one Zlib stream or, when compression is turned
+    off in the Pulse, one plain-text telegram each.
+    Returns the OBIS plaintext of all telegrams, or None if decoding fails.
     """
     # Step 1: Collect all outer Field-2 chunks (the repeated blobs)
     outer_chunks = []
@@ -221,8 +223,8 @@ def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
     if not outer_chunks:
         return None
 
-    # Step 2: From each chunk extract the Zlib fragment (Field 3, not "P1")
-    zlib_fragments = []
+    # Step 2: From each chunk extract the data fragment (Field 3, not "P1")
+    fragments = []
     for chunk in outer_chunks:
         if b"P1" not in chunk:
             continue
@@ -232,18 +234,24 @@ def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
             if field is None:
                 break
             fn, wt, val, cpos = field
-            # Field 3 is the Zlib fragment; Field 2 = "P1" string is skipped
+            # Field 3 is the data fragment; Field 2 = "P1" string is skipped
             if wt == 2 and val != b"P1":
-                zlib_fragments.append(val)
+                fragments.append(val)
 
-    if not zlib_fragments:
+    if not fragments:
         return None
 
-    if len(zlib_fragments) < 2:
+    combined = b"".join(fragments)
+
+    # Not compressed: a telegram starts with "/", which no Zlib stream does. Unlike a
+    # compressed batch, a single telegram is enough.
+    if combined.startswith(b"/") and b"!" in combined:
+        return combined
+
+    if len(fragments) < 2:
         return None
 
-    # Step 3: Combine all fragments and decompress as one Zlib stream
-    combined = b"".join(zlib_fragments)
+    # Step 3: Decompress all fragments as one Zlib stream
     try:
         d = zlib.decompressobj(wbits=15)
         out = d.decompress(combined)

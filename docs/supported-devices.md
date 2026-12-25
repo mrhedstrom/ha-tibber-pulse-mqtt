@@ -11,6 +11,7 @@ The devices below have a raw capture in the automated tests. Every release repla
 | Pulse | Meter | Format | Pulse firmware |
 | --- | --- | --- | --- |
 | Pulse P1 (TLC01) | Landis+Gyr E360 | Compressed protobuf with OBIS text | 1.0.8 |
+| Pulse P1 (TLC01) | Landis+Gyr E360 | Uncompressed protobuf with OBIS text | 1.0.8 |
 | Pulse P1 (TLC01) | Landis+Gyr E360 | Plain OBIS text | 1.0.8 |
 | Pulse P1 (TLC01) | Unknown DSMR meter, Netherlands | Compressed protobuf with OBIS text | 1.0.8 |
 | Pulse HAN (Hw F) | Aidon 6534 | DLMS/COSEM | 1.2.5 |

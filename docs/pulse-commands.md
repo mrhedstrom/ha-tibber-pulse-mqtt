@@ -69,6 +69,8 @@ On a Pulse P1, `batching_disable 900` did not make messages arrive more often: t
 
 `compression` without a value only shows the setting. `compression:0` turns compression off and `compression:1` turns it on; the answer repeats the value that was set, and the setting is kept after the restart. The Pulse restarts every time, also when the setting already had that value.
 
+The setting only affects batched data. The integration reads both compressed and uncompressed batches and gives them the same sensors.
+
 The STATUS message shows the setting as `mdb_zlib` (`1` when compressed). It is included in [diagnostics](../README.md#diagnostics) and raw captures, so a shared capture shows which setting the Pulse had.
 
 ### Not commands
