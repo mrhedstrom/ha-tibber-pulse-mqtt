@@ -209,3 +209,5 @@ The manifest declares `"quality_scale": "gold"` and `quality_scale.yaml` records
 ## CHANGELOG.md
 
 GitHub Actions copies the current release section (the topmost one, e.g. `## [x.y.z] - future release`) into the GitHub release notes. For every user-visible change add user-friendly text there. Do not mention workflow or test changes unless explicitly requested.
+
+Keep each entry to one or two sentences about what the user notices, and link to the documentation for details. "Before you update" only holds what existing users may have to act on or must know about; everything else goes under the other headings.
