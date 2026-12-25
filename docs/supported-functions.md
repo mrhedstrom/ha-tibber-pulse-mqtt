@@ -79,6 +79,17 @@ Every sensor also has these attributes when the Pulse or the meter provides them
 - From the Pulse STATUS message: model, firmware and hardware version, Wi-Fi network and signal strength, IP address, uptime and similar values.
 - From the meter: meter time, meter serial number, meter ID, meter type and DSMR version.
 
+## Buttons
+
+A Pulse that has answered a command since the last start of Home Assistant, see [Asking a Pulse for its status](data-update.md#asking-a-pulse-for-its-status), also gets:
+
+| Entity | Type | Description |
+| --- | --- | --- |
+| Restart Pulse | Configuration button | Restarts the Pulse device, with the command `reboot`. Home Assistant and the integration are not restarted. |
+| Request status | Diagnostic button | Asks the Pulse for a STATUS message right away, with the command `status`. Only for a Pulse that knows the command. |
+
+The buttons work with and without Tibber Cloud forwarding. They are unavailable when the sensors are, and when the Pulse has not answered since the start. The commands are tested on a Pulse P1, see [Pulse commands](pulse-commands.md).
+
 ## Tibber Cloud forwarding entities
 
 A Pulse with [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud) also gets:

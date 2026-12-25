@@ -206,6 +206,7 @@ async def async_setup_entry(
     manager = SensorManager(hass, entry, async_add_entities)
     manager.set_broker_connected(hub.broker_connected)
     entry.async_on_unload(manager.async_cancel_timers)
+    manager.on_availability_changed = hub.notify_pulse_listeners
     hub.sensor_manager = manager
 
     # Attached to the Pulse device, not to the subentry. See async_remove_stale_cloud_entities.
@@ -250,10 +251,13 @@ class SensorManager:
         self._silent: set[str] = set()
         self._silence_timers: dict[str, Callable[[], None]] = {}
         self._last_message: dict[str, float] = {}  # Pulse ID -> monotonic time of its last message
+        # Told when the availability of one Pulse (its ID) or of all (None) has changed
+        self.on_availability_changed: Callable[[str | None], None] | None = None
 
     # ----------------------------- availability ------------------------------
 
-    def _is_available(self, dev_id: str) -> bool:
+    def is_available(self, dev_id: str) -> bool:
+        """True while the broker is connected and the Pulse has not gone silent."""
         return self._broker_connected and dev_id not in self._silent
 
     def diagnostics(self, dev_id: str) -> Dict[str, Any]:
@@ -262,7 +266,7 @@ class SensorManager:
             (ent for ent in self._entities.values() if ent.dev_id == dev_id), key=lambda ent: ent.obis_code
         )
         return {
-            "available": self._is_available(dev_id),
+            "available": self.is_available(dev_id),
             "sensors": [
                 {
                     "obis": ent.obis_code,
@@ -276,10 +280,12 @@ class SensorManager:
         }
 
     def _refresh_availability(self, dev_id: str | None = None) -> None:
-        """Push the current availability to the sensors of one Pulse, or of all."""
+        """Push the current availability to the entities of one Pulse, or of all."""
         for ent in self._entities.values():
             if dev_id is None or ent.dev_id == dev_id:
-                ent.set_available(self._is_available(ent.dev_id))
+                ent.set_available(self.is_available(ent.dev_id))
+        if self.on_availability_changed is not None:
+            self.on_availability_changed(dev_id)
 
     def set_broker_connected(self, connected: bool) -> None:
         """The MQTT broker connection came or went; the sensors follow it."""
@@ -502,7 +508,7 @@ class SensorManager:
                         events=self._obis_buffers.get(dev_id, {}).get(obis_code),
                     )
                     ent.set_state(scaled_value)
-                    ent.set_available(self._is_available(dev_id))
+                    ent.set_available(self.is_available(dev_id))
 
                     if not er_entry_entity_id:
                         # First-time creation, generate suggested entity_id

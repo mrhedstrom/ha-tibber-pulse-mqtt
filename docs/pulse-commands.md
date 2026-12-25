@@ -10,6 +10,7 @@ A Pulse listens for plain-text commands on its receive topic, the `mqtt_topic_su
 - **Topic:** the receive topic of the Pulse, whatever you entered as `mqtt_topic_sub` on its setup page. Normally it is `tibber-pulse-<your device id>/receive`. If it is another topic, set it in [Pulse settings](../README.md#pulse-settings), so that Tibber Cloud forwarding publishes the messages from Tibber Cloud there too.
 - **Payload:** the command as plain text, for example `status`.
 - The integration itself sends `status` once after every start, to check that the Pulse listens on the topic. See [Asking a Pulse for its status](data-update.md#asking-a-pulse-for-its-status).
+- The buttons **Restart Pulse** and **Request status** on the device page of a Pulse send `reboot` and `status` for you. See [Buttons](supported-functions.md#buttons).
 - **Never retained.** A retained command is delivered again every time the Pulse connects, so a retained `reboot` makes the Pulse restart over and over. If you sent one by mistake, clear it by publishing an empty retained message to the same topic.
 
 The Pulse answers on its publish topic (`mqtt_topic`): as a `Debug:` text, as JSON or as a STATUS message. The integration writes `Debug:` texts to the Home Assistant log only when debug logging is enabled; to see every answer, follow the publish topic in an MQTT client, for example `mosquitto_sub -t 'tibber-pulse-<your device id>/publish' -v`.

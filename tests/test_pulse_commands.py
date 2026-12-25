@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import logging
 from types import SimpleNamespace
 
@@ -19,6 +20,7 @@ from custom_components.tibber_pulse_mqtt.const import (
     SUBENTRY_TYPE_PULSE_SETTINGS,
     StatusReply,
 )
+from custom_components.tibber_pulse_mqtt.util.status import status_get
 from tests.cloud_helpers import PULSE_ID, TOPIC, FakeHass, FakeIssues, run, settle
 from tests.test_raw_fixtures import (
     RAW_FIXTURES,
@@ -104,6 +106,25 @@ def test_pulse_texts_carry_the_pulse_id_once_the_pulse_is_known(raw_file, tmp_pa
     assert dispatcher.pulse_for_topic("unknown/topic") is None
 
 
+@pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
+def test_a_status_is_stored_before_it_is_reported(raw_file, tmp_path):
+    """An entity that reads the STATUS when it is told about it must get the new one."""
+    dispatcher, _manager = make_dispatcher(tmp_path)
+    uptimes: list = []
+    dispatcher.on_status = lambda pulse_id, topic: uptimes.append(
+        status_get(dispatcher.discovered_pulses[pulse_id]["status"], "Uptime")
+    )
+    records = _load_fixture_records(raw_file)
+    _replay(dispatcher, records)
+
+    sent = [
+        json.loads(base64.b64decode(record["payload"]))["status"]
+        for record in records
+        if _is_status_record(record)
+    ]
+    assert uptimes == [status_get(status, "Uptime") for status in sent]
+
+
 def test_a_failing_status_or_text_listener_is_logged_and_ignored(tmp_path, caplog):
     dispatcher, _manager = make_dispatcher(tmp_path)
 
@@ -157,6 +178,9 @@ def make_hub(subentries=(), bridge=None, probe=False):
     hub._probes = {}
     hub._probe_tasks = set()
     hub._receive_replies = {}
+    hub._pulse_listeners = []
+    hub.broker_connected = True
+    hub.sensor_manager = None
     hub.dispatcher = SimpleNamespace(messages=[], pulses={})
     hub.dispatcher.on_mqtt_message = lambda topic, payload: hub.dispatcher.messages.append(topic)
     hub.dispatcher.pulse_for_topic = lambda topic: next(

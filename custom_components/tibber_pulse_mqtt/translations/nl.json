@@ -505,6 +505,14 @@
         "name": "OBIS {obis}"
       }
     },
+    "button": {
+      "restart": {
+        "name": "Pulse opnieuw opstarten"
+      },
+      "request_status": {
+        "name": "Status opvragen"
+      }
+    },
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud-doorsturen"
@@ -870,6 +878,9 @@
     },
     "cloud_forwarding_change_failed": {
       "message": "Het Tibber Cloud-doorsturen voor Pulse {pulse_id} kon niet worden gewijzigd: {error}"
+    },
+    "pulse_command_failed": {
+      "message": "De opdracht {command} kon niet naar Pulse {pulse_id} worden verzonden: {error}"
     },
     "integration_not_loaded": {
       "message": "De integratie Tibber Pulse MQTT is niet geladen. Wacht tot ze is gestart en probeer het opnieuw."

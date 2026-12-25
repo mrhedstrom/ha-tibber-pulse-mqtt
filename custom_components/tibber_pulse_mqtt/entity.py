@@ -3,8 +3,11 @@ from __future__ import annotations
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.entity import Entity
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.entity import DeviceInfo, Entity
+
+from .const import DOMAIN
+from .util.status import pulse_model, status_get
 
 
 _PULSE_IDENTIFIER_PREFIX = "tibber_pulse_"
@@ -38,8 +41,62 @@ def async_remove_meter_serial_connections(hass: HomeAssistant, entry: ConfigEntr
             registry.async_update_device(device.id, new_connections=kept)
 
 
+@callback
+def owned_by_other_entry(hass: HomeAssistant, entry: ConfigEntry, platform: str, unique_id: str) -> bool:
+    """True if the entity is registered by another entry that receives the same Pulse."""
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(platform, DOMAIN, unique_id)
+    registered = registry.async_get(entity_id) if entity_id else None
+    return registered is not None and registered.config_entry_id not in (None, entry.entry_id)
+
+
 class TibberPulseEntity(Entity):
     """Entity of a Tibber Pulse device. Updates are pushed, never polled."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
+
+
+class TibberHubEntity(TibberPulseEntity):
+    """Entity that shows or controls something in the hub, attached to the Pulse device."""
+
+    def __init__(self, hub, pulse_id: str) -> None:
+        self._hub = hub
+        self._pulse_id = pulse_id
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Attach to the Pulse device, which is keyed by Pulse ID like the OBIS sensors.
+
+        Model, name and software version are only sent once the STATUS message is known,
+        so this entity never overwrites what the OBIS sensors have set.
+        """
+        identifiers = pulse_device_identifiers(self._pulse_id)
+        status = self._hub.dispatcher.discovered_pulses.get(self._pulse_id, {}).get("status") or {}
+        if not status:
+            return DeviceInfo(identifiers=identifiers)
+        model = pulse_model(status)
+        return DeviceInfo(
+            identifiers=identifiers,
+            manufacturer="Tibber",
+            model=model,
+            name=f"Tibber {model} ({self._pulse_id})",
+            sw_version=status_get(status, "Build"),
+            hw_version=status_get(status, "Hw"),
+        )
+
+
+class TibberCommandEntity(TibberHubEntity):
+    """Entity that sends commands to the Pulse; available while the Pulse can get them."""
+
+    @property
+    def available(self) -> bool:
+        return self._hub.accepts_commands(self._pulse_id)
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self._hub.async_add_pulse_listener(self._handle_pulse_update))
+
+    @callback
+    def _handle_pulse_update(self, pulse_id: str | None) -> None:
+        if pulse_id in (None, self._pulse_id):
+            self.async_write_ha_state()

@@ -11,7 +11,12 @@ from homeassistant.components import mqtt as ha_mqtt
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryError,
+    ConfigEntryNotReady,
+    HomeAssistantError,
+)
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
@@ -79,6 +84,8 @@ class TibberLocalHub:
         self._probes: dict[str, StatusReply | None] = {}  # receive topic -> reply, None while asking
         self._probe_tasks: set[asyncio.Task] = set()
         self._receive_replies: dict[str, StatusReply] = {}  # Pulse ID -> reply on its receive topic
+        # Entities that send commands to a Pulse, see async_add_pulse_listener
+        self._pulse_listeners: list[Callable[[str | None], None]] = []
         # Topics Pulses listen on. What is published there is never meter data, so it
         # does not reach the dispatcher when the subscription happens to cover it.
         self._receive_topics: set[str] = set()
@@ -501,6 +508,60 @@ class TibberLocalHub:
             )
         return StatusReply.ANSWERED
 
+    async def async_send_command(self, pulse_id: str, command: str) -> None:
+        """Publish a command on the Pulse's receive topic. Never retained: the broker
+        would send a retained command again every time the Pulse connects."""
+        try:
+            if not self.broker_connected:
+                # The client would keep the message and send it whenever the broker is back
+                raise ConnectionError("not connected to the MQTT broker")
+            publish_topic = self.dispatcher.discovered_pulses.get(pulse_id, {}).get("topic", "")
+            topic = self._expected_receive_topic(pulse_id, publish_topic)
+            if topic is None:
+                raise ValueError("the topic the Pulse listens on is not known")
+            await self._async_publish_local(topic, command.encode("utf-8"))
+        except Exception as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="pulse_command_failed",
+                translation_placeholders={
+                    "pulse_id": pulse_id,
+                    "command": command,
+                    "error": str(err),
+                },
+            ) from err
+
+    def accepts_commands(self, pulse_id: str) -> bool:
+        """True while the Pulse can be sent commands: it has answered on its receive topic
+        since the start, still sends data, and the broker is connected."""
+        return (
+            self._receive_replies.get(pulse_id) in (StatusReply.ANSWERED, StatusReply.UNKNOWN_COMMAND)
+            and self.broker_connected
+            and (self.sensor_manager is None or self.sensor_manager.is_available(pulse_id))
+        )
+
+    @callback
+    def async_add_pulse_listener(
+        self, listener: Callable[[str | None], None]
+    ) -> Callable[[], None]:
+        """Call ``listener(pulse_id)`` when a Pulse sent STATUS, answered on its receive topic,
+        was forgotten or changed availability; None means all. Returns the unsubscribe."""
+        self._pulse_listeners.append(listener)
+
+        def _unsubscribe() -> None:
+            if listener in self._pulse_listeners:
+                self._pulse_listeners.remove(listener)
+
+        return _unsubscribe
+
+    @callback
+    def notify_pulse_listeners(self, pulse_id: str | None) -> None:
+        for listener in tuple(self._pulse_listeners):
+            try:
+                listener(pulse_id)
+            except Exception:
+                _LOGGER.exception("Pulse listener failed")
+
     def _resolve_status_waiters(self, pulse_id: str | None, topic: str, answered: bool) -> None:
         keys = [("topic", topic)] + ([("pulse", pulse_id)] if pulse_id else [])
         for key in keys:
@@ -513,6 +574,7 @@ class TibberLocalHub:
         """A Pulse sent STATUS: it answers running requests, and is asked if it was not."""
         self._resolve_status_waiters(pulse_id, topic, True)
         self._start_probe(pulse_id, topic)
+        self.notify_pulse_listeners(pulse_id)
 
     @callback
     def _on_pulse_text(self, pulse_id: str | None, topic: str, text: str) -> None:
@@ -596,6 +658,7 @@ class TibberLocalHub:
             async_report_pulse_no_answer(self.hass, self.entry.entry_id, pulse_id, publish_topic)
         else:
             async_clear_pulse_no_answer(self.hass, pulse_id)
+        self.notify_pulse_listeners(pulse_id)
 
     def pulse_is_sending(self, pulse_id: str) -> bool:
         """True if the Pulse has sent anything within PULSE_IN_USE_TIME."""
@@ -610,6 +673,7 @@ class TibberLocalHub:
         self._receive_replies.pop(pulse_id, None)
         async_clear_pulse_discovered(self.hass, pulse_id)
         async_clear_pulse_no_answer(self.hass, pulse_id)
+        self.notify_pulse_listeners(pulse_id)
 
     def has_forwarder(self, pulse_id: str) -> bool:
         """Return True while a Pulse is being forwarded to Tibber Cloud."""

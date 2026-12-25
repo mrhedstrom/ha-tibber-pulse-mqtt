@@ -299,6 +299,12 @@ class TibberDispatcher:
                 if pulse_id:
                     d["has_status"] = True
                     self._topic_to_pulse[dev_id] = pulse_id
+                    # Also cache STATUS under pulse_id (used for device_info). Done before the
+                    # listeners below are told, so that they never read the previous STATUS.
+                    dp = self._devices.setdefault(pulse_id, {"status": {}, "sensors": {}, "has_status": True})
+                    dp["status"] = d["status"]
+                    dp["has_status"] = True
+
                     first_status = pulse_id not in self._pulse_topics
                     self._pulse_topics[pulse_id] = topic
                     if first_status:
@@ -306,11 +312,6 @@ class TibberDispatcher:
                             self._notify_pulse_discovered, pulse_id, topic
                         )
                     self.hass.loop.call_soon_threadsafe(self._notify_status, pulse_id, topic)
-
-                    # Also cache STATUS under pulse_id (used for device_info)
-                    dp = self._devices.setdefault(pulse_id, {"status": {}, "sensors": {}, "has_status": True})
-                    dp["status"] = d["status"]
-                    dp["has_status"] = True
 
                     # Flush pending OBIS for this topic
                     pend = self._pending_by_topic.pop(dev_id, [])

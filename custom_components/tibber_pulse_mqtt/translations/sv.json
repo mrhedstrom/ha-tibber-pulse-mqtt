@@ -505,6 +505,14 @@
         "name": "OBIS {obis}"
       }
     },
+    "button": {
+      "restart": {
+        "name": "Starta om Pulse"
+      },
+      "request_status": {
+        "name": "Begär status"
+      }
+    },
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud-vidarebefordran"
@@ -870,6 +878,9 @@
     },
     "cloud_forwarding_change_failed": {
       "message": "Kunde inte ändra Tibber Cloud-vidarebefordran för Pulse {pulse_id}: {error}"
+    },
+    "pulse_command_failed": {
+      "message": "Kunde inte skicka kommandot {command} till Pulse {pulse_id}: {error}"
     },
     "integration_not_loaded": {
       "message": "Integrationen Tibber Pulse MQTT är inte inläst. Vänta tills den har startat och försök igen."

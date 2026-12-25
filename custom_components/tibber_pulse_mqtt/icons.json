@@ -97,6 +97,11 @@
         }
       }
     },
+    "button": {
+      "request_status": {
+        "default": "mdi:message-question-outline"
+      }
+    },
     "switch": {
       "cloud_forwarding": {
         "default": "mdi:cloud-upload-outline",

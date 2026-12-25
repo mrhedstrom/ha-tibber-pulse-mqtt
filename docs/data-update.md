@@ -43,6 +43,8 @@ A sensor shows **unavailable** when:
 - the connection to the MQTT broker is lost: the Home Assistant MQTT integration, or the integration's own connection to an external broker. The sensors are available again when the connection is back and the Pulse sends again.
 - a Pulse has sent nothing for 10 minutes. Its sensors become available again with its next message.
 
+The [buttons](supported-functions.md#buttons) of a Pulse are unavailable at the same times, and until the Pulse has answered on its receive topic after a start.
+
 Both are written once to the Home Assistant log, when they start and when they end.
 
 ## Tibber Cloud forwarding
