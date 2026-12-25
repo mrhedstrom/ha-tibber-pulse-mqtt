@@ -102,6 +102,15 @@
         "default": "mdi:message-question-outline"
       }
     },
+    "select": {
+      "batching": {
+        "default": "mdi:layers-outline",
+        "state": {
+          "disabled": "mdi:layers-off-outline",
+          "paused": "mdi:pause-circle-outline"
+        }
+      }
+    },
     "switch": {
       "cloud_forwarding": {
         "default": "mdi:cloud-upload-outline",

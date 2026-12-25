@@ -90,6 +90,27 @@ A Pulse that has answered a command since the last start of Home Assistant, see 
 
 The buttons work with and without Tibber Cloud forwarding. They are unavailable when the sensors are, and when the Pulse has not answered since the start. The commands are tested on a Pulse P1, see [Pulse commands](pulse-commands.md).
 
+## Batching
+
+A Pulse normally collects several meter telegrams and sends them in one message. With batching off or paused, each telegram is sent at once. Two entities control it. Only a Pulse that answers commands, like for the buttons, and whose STATUS message has the field `mdb` gets them.
+
+| Entity | Type | Description |
+| --- | --- | --- |
+| Batching | Configuration list | **On**, **Off** or **Paused**, see below. In automations the options are `enabled`, `disabled` and `paused`. |
+| Batching pause length | Configuration number, disabled by default | How many minutes a pause lasts that is started with **Paused**: 1 to 1440, 15 by default. A change is used for the next pause. While this entity is disabled, a pause lasts 15 minutes. |
+
+- **On**: the Pulse batches its data. Choosing it also ends a pause.
+- **Off**: batching is off until you turn it on again. **The Pulse keeps this**, also after a restart and when the integration is removed.
+- **Paused**: batching is off for a while and then comes back by itself. The Tibber app also pauses batching when it is opened, so the list can show **Paused** without anyone choosing it. The attribute `paused_until` has the time the pause ends.
+
+What it gives depends on the meter. If the meter sends a telegram every second, the sensors can update every second instead of about every ten seconds. If it sends one every ten seconds, there is little to gain.
+
+The list shows what the Pulse reports in its STATUS message. A change shows after a second or two, and the end of a pause within about two minutes. A Pulse that does not know the `status` command shows every change at its next STATUS, within about two minutes.
+
+**Leave batching on for a Pulse with Tibber Cloud forwarding.** Every telegram becomes a message to Tibber Cloud, see [Batching](pulse-commands.md#batching).
+
+Batching is tested on a Pulse P1 (firmware 1.0.8), but not yet on a Pulse HAN. Please [tell us](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/issues) how it works on yours.
+
 ## Tibber Cloud forwarding entities
 
 A Pulse with [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud) also gets:

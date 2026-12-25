@@ -513,6 +513,26 @@
         "name": "Be om status"
       }
     },
+    "number": {
+      "batching_pause_length": {
+        "name": "Pauselengde for batching"
+      }
+    },
+    "select": {
+      "batching": {
+        "name": "Batching",
+        "state_attributes": {
+          "paused_until": {
+            "name": "På pause til"
+          }
+        },
+        "state": {
+          "enabled": "På",
+          "disabled": "Av",
+          "paused": "Satt på pause"
+        }
+      }
+    },
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud-videresending"
@@ -881,6 +901,12 @@
     },
     "pulse_command_failed": {
       "message": "Kunne ikke sende kommandoen {command} til Pulse {pulse_id}: {error}"
+    },
+    "pulse_command_unknown": {
+      "message": "Pulse {pulse_id} kjenner ikke kommandoen {command}. Fastvaren støtter kanskje ikke innstillingen."
+    },
+    "pulse_command_not_confirmed": {
+      "message": "Pulse {pulse_id} bekreftet ikke kommandoen {command}. Innstillingen kan likevel være endret; den vises når Pulse sender sin neste status."
     },
     "integration_not_loaded": {
       "message": "Integrasjonen Tibber Pulse MQTT er ikke lastet inn. Vent til den har startet, og prøv igjen."

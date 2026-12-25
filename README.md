@@ -365,7 +365,7 @@ The file holds the firmware and model of each Pulse, its sensors and their value
 
 ## Uninstall
 1. Go to Settings → Devices & Services and open **Tibber Pulse MQTT**.
-2. Open the menu (⋮) of the integration entry and choose **Delete**. This stops the MQTT subscription and any Tibber Cloud forwarding, and removes the forwarding switch settings. The devices and sensors are removed with the entry. Stored Tibber Cloud certificates are deleted the next time Home Assistant starts.
+2. Open the menu (⋮) of the integration entry and choose **Delete**. This stops the MQTT subscription and any Tibber Cloud forwarding, and removes the forwarding switch settings. The devices and sensors are removed with the entry. If you set **Batching** of a Pulse to **Off**, set it to **On** first, since the Pulse keeps that setting. Stored Tibber Cloud certificates are deleted the next time Home Assistant starts.
 3. If you used the Tibber Cloud forwarding, the Pulse is no longer connected to Tibber Cloud afterwards, so the Tibber app and firmware updates stop. Delete only the forwarding, see [Removing the forwarding](#removing-the-forwarding), if you want to keep the integration.
 4. The Pulse keeps publishing to your local MQTT broker. To use it only with Tibber again, reset it and set it up in the Tibber app as when it was new. If you created a Home Assistant user for the Pulse, you can delete it under **Settings → People → Users**.
 5. To also remove the downloaded files, open **Marketplace**, find **Tibber Pulse MQTT**, open its menu (⋮) and choose **Remove**, then restart Home Assistant. The integration must be deleted first (step 2).

@@ -9,6 +9,7 @@ import pytest
 
 from custom_components.tibber_pulse_mqtt.const import CONF_SAVE_RAW_DATA
 from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher
+from custom_components.tibber_pulse_mqtt.parsers.pulse_envelope import iter_len_delimited
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES
 from custom_components.tibber_pulse_mqtt.sensor import TibberCloudConnectionSensor, TibberSensor, _unique_id_for_obis
 from custom_components.tibber_pulse_mqtt.util.status import pulse_model, status_get
@@ -246,6 +247,36 @@ def test_uncompressed_batches_decode_every_telegram(tmp_path):
     counters = dispatchers[0].decode_counters(next(iter(sensor_manager.status)))
     assert counters["err"] == 0
     assert counters["ok"] == len(records)
+
+
+def _han_frames(payload):
+    """The DLMS telegrams in the envelope of a Pulse HAN."""
+    fields = list(iter_len_delimited(payload, 0, 1))
+    return [data for depth, _, _, data in fields if depth == 1 and data[:1] == b"\x7e"]
+
+
+@pytest.mark.parametrize(
+    "raw_file",
+    [path for path in RAW_FIXTURES if path.name.startswith(("HAN-", "F-"))],
+    ids=lambda path: path.name,
+)
+def test_han_telegrams_are_read_one_by_one_without_batching(raw_file, tmp_path):
+    """With batching off, a Pulse HAN is expected to send each telegram as raw DLMS."""
+    records = _load_fixture_records(raw_file)
+    single = []
+    for record in records:
+        if _is_status_record(record):
+            single.append(record)
+            continue
+        frames = _han_frames(base64.b64decode(record["payload"]))
+        assert frames
+        single += [{**record, "payload": base64.b64encode(frame).decode()} for frame in frames]
+
+    batched, _, _ = _replay_fixture(raw_file, tmp_path / "batched", records)
+    unbatched, _, _ = _replay_fixture(raw_file, tmp_path / "single", single)
+
+    assert unbatched.readings == batched.readings
+    assert unbatched.units == batched.units
 
 
 def test_uncompressed_batches_have_the_same_sensors_as_compressed_ones(tmp_path):

@@ -513,6 +513,26 @@
         "name": "Pyydä tila"
       }
     },
+    "number": {
+      "batching_pause_length": {
+        "name": "Niputuksen tauon pituus"
+      }
+    },
+    "select": {
+      "batching": {
+        "name": "Niputus",
+        "state_attributes": {
+          "paused_until": {
+            "name": "Keskeytyksen päättymisaika"
+          }
+        },
+        "state": {
+          "enabled": "Päällä",
+          "disabled": "Pois",
+          "paused": "Keskeytetty"
+        }
+      }
+    },
     "switch": {
       "cloud_forwarding": {
         "name": "Tibber Cloud -välitys"
@@ -881,6 +901,12 @@
     },
     "pulse_command_failed": {
       "message": "Komentoa {command} ei voitu lähettää Pulselle {pulse_id}: {error}"
+    },
+    "pulse_command_unknown": {
+      "message": "Pulse {pulse_id} ei tunne komentoa {command}. Sen laiteohjelmisto ei ehkä tue tätä asetusta."
+    },
+    "pulse_command_not_confirmed": {
+      "message": "Pulse {pulse_id} ei vahvistanut komentoa {command}. Asetus on silti voinut muuttua; se näytetään, kun Pulse lähettää seuraavan tilansa."
     },
     "integration_not_loaded": {
       "message": "Tibber Pulse MQTT -integraatiota ei ole ladattu. Odota, kunnes se on käynnistynyt, ja yritä uudelleen."
