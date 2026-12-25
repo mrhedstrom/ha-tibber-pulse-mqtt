@@ -214,6 +214,19 @@ def test_chunks_of_one_stream_are_joined_and_decompressed():
     assert pe.decode_multi_chunk_stream(chunked(split_stream(TEXT * 4))) == TEXT * 4
 
 
+@pytest.mark.parametrize("count", [1, 2, 3])
+def test_uncompressed_telegrams_are_returned_as_they_are(count):
+    # With compression turned off, each chunk holds one telegram that ends with a NUL.
+    telegram = TEXT + b"\x00"
+    text = pe.decode_multi_chunk_stream(chunked([telegram] * count))
+    assert text == telegram * count
+    assert len(pe.split_obis_frames(text)) == count
+
+
+def test_an_uncompressed_telegram_without_an_end_gives_nothing():
+    assert pe.decode_multi_chunk_stream(chunked([TEXT[: TEXT.index(b"!")]])) is None
+
+
 def test_other_field_types_between_the_chunks_are_ignored():
     parts = split_stream(TEXT * 4)
     payload = field(1, 0, varint(7)) + field(4, 1, b"\x00" * 8) + chunked(parts) + field(5, 5, b"\x00" * 4)

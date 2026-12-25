@@ -45,6 +45,15 @@ File: TLC01-8294d970bc.jsonl
 - What behavior or unsupported data the capture demonstrates: Ok, this one is with compressed protobuf OBIS values. It is a good example of the OBIS values that are available from this meter.
 - Confirmation that the capture was reviewed and is safe to share: Yes
 
+File: TLC01-ba93d786d1.jsonl
+
+- Device type/model (Pulse P1, HAN, or KM): P1
+- Meter manufacturer and model, if known: Landis+Gyr E360
+- Firmware/build version, if known: 1.0.8
+- Home Assistant and integration versions: Integration 0.7.0 (development version)
+- What behavior or unsupported data the capture demonstrates: Batched data with compression turned off (`mdb: 1`, `mdb_zlib: 0`, `bdtl: 0`): plain-text telegrams inside the protobuf envelope. The meter sends a telegram every ten seconds, so most messages hold one telegram and three of the seventeen hold two (issue #108).
+- Confirmation that the capture was reviewed and is safe to share: Yes (no meter identifier in the telegrams; MQTT topic and STATUS fields redacted)
+
 File: TLC01-7ebae9b8f5.jsonl
 
 - Device type/model (Pulse P1, HAN, or KM): P1

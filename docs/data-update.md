@@ -20,7 +20,7 @@ A sensor gets a new value with every message that contains its OBIS code.
 Every Pulse sends two kinds of messages on its topic:
 
 - **STATUS**, a short JSON message that the Pulse sends regularly. It holds the Pulse ID, model, firmware and Wi-Fi details. The Pulse ID identifies the device in Home Assistant.
-- **Data**, the meter readings, in a format that depends on the Pulse and the meter: compressed protobuf with OBIS text, plain OBIS text, or DLMS/COSEM.
+- **Data**, the meter readings, in a format that depends on the Pulse and the meter: compressed or uncompressed protobuf with OBIS text, plain OBIS text, or DLMS/COSEM.
 
 Readings that arrive before the first STATUS message are kept and applied as soon as STATUS arrives. A new Pulse, and the sensors of a Pulse after Home Assistant has restarted, therefore appear when the Pulse has sent its next STATUS message.
 

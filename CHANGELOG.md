@@ -31,6 +31,7 @@ Holiday update! This release focused on reaching the Home Assistant integration 
 - Raw captures and diagnostics now keep the `mdb`, `bdtl` and `mdb_zlib` fields of the STATUS message, which show whether the Pulse batches its data, how long batching is paused and whether batched data is compressed.
 
 ### Fixed
+- A Pulse P1 with compression turned off (`compression:0`) is now read. Before, its sensors stopped updating as soon as the Pulse started batching its data.
 - If the MQTT integration or the external broker is not available when Home Assistant starts, setup is retried automatically. The integration waits up to 10 seconds for the broker to accept the connection, instead of showing as loaded without any data, and shows the reason on the integration card.
 - An unexpected error while testing a Tibber Cloud certificate or an external broker connection no longer stops the dialog. It shows an error and lets you try again, and the files being tested are removed. The details are written to the Home Assistant log.
 - **Save sanitized raw MQTT data for sharing** is now turned off when you finish the capture in Repairs, also when it was turned on in the setup dialog. Before, such a setting stayed on and a new capture started after the next restart.

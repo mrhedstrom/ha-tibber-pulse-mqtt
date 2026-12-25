@@ -224,6 +224,39 @@ def test_batched_single_phase_kaifa_frames_decode_all_measurements(filename, tmp
     assert set(per_record_updates) <= {5, 12}
 
 
+def test_uncompressed_batches_decode_every_telegram(tmp_path):
+    """With compression off, a batch holds one or more plain-text telegrams."""
+    raw_file = RAW_FIXTURE_DIR / "TLC01-ba93d786d1.jsonl"
+    dispatchers = []
+    sensor_manager, records, per_record_updates = _replay_fixture(
+        raw_file, tmp_path, dispatcher_out=dispatchers
+    )
+
+    status = next(iter(sensor_manager.status.values()))
+    assert (status["mdb"], status["mdb_zlib"], status["bdtl"]) == (1, 0, 0)
+
+    # The meter's clock is in every telegram, so it tells which ones were read.
+    data = [base64.b64decode(r["payload"]) for r in records if not _is_status_record(r)]
+    clocks = [value for _, code, value in sensor_manager.reading_updates if code == "0-0:1.0.0"]
+    assert len(data) == 17
+    assert [payload.count(b"/LGF5E360") for payload in data].count(2) == 3
+    assert len(clocks) == len(set(clocks)) == 20
+    assert clocks == sorted(clocks)
+
+    counters = dispatchers[0].decode_counters(next(iter(sensor_manager.status)))
+    assert counters["err"] == 0
+    assert counters["ok"] == len(records)
+
+
+def test_uncompressed_batches_have_the_same_sensors_as_compressed_ones(tmp_path):
+    """Changing the compression setting must neither add sensors nor lose any."""
+    plain, _, _ = _replay_fixture(RAW_FIXTURE_DIR / "TLC01-ba93d786d1.jsonl", tmp_path / "plain")
+    packed, _, _ = _replay_fixture(RAW_FIXTURE_DIR / "TLC01-8294d970bc.jsonl", tmp_path / "packed")
+
+    assert _decoded_obis_codes(plain) == _decoded_obis_codes(packed)
+    assert _decoded_obis_units(plain) == _decoded_obis_units(packed)
+
+
 def test_dispatcher_captures_unrecognized_data_messages(tmp_path):
     device_key = "topic-device"
     topic = f"tibber-pulse-{device_key}/publish"
