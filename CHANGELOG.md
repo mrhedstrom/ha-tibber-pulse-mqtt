@@ -2,7 +2,9 @@
 
 ## [0.7.0] - future release
 
-Holiday update! This release focuses on reliability, troubleshooting and documentation. By our own assessment, the integration now follows the rules for **Gold** on the Home Assistant integration quality scale. Home Assistant does not review custom integrations, so this is not an official rating.
+Holiday update! You can now control your Pulse from Home Assistant: [turn batching off](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#batching) for faster readings, [restart it or ask for its status](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#buttons). There is also a new [blueprint for EV charger load balancing](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md), and a lot of work has gone into reliability, [troubleshooting](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/troubleshooting.md) and [documentation](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/use-cases.md).
+
+The integration now follows the rules for **Gold** on the Home Assistant [quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/). This is our own assessment, since Home Assistant does not review custom integrations.
 
 ### Before you update
 - **Home Assistant 2026.11 or later is required.**
@@ -11,13 +13,13 @@ Holiday update! This release focuses on reliability, troubleshooting and documen
 
 ### Added
 - **Batching** list: turn batching off or pause it to get each reading at once, up to every second if your meter sends that often. Leave it on for a Pulse with Tibber Cloud forwarding. Not yet tested on a Pulse HAN. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#batching)
-- **Restart Pulse** and **Request status** buttons. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#buttons)
-- **Compression (restarts Pulse)** switch for a Pulse P1, disabled by default since few need it. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#compression)
-- **Pulse settings** for a Pulse that listens on a non-standard topic, so that it also gets firmware updates and commands from Tibber Cloud. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt#pulse-settings)
-- Each Pulse is asked for its status after a start, so sensors are usually back within seconds. If Repairs says that a Pulse does not answer commands, enter its topic there or ignore the notice. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/data-update.md#asking-a-pulse-for-its-status)
 - A blueprint for EV charger load balancing against the main fuse. It can also turn batching off while the car is charging, for faster readings if your meter supports it. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md)
+- **Restart Pulse** and **Request status** buttons. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#buttons)
+- Sensors are usually back within seconds after a restart, since each Pulse is now asked for its status. If Repairs says that a Pulse does not answer, enter its topic there or ignore the notice. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/data-update.md#asking-a-pulse-for-its-status)
 - A Pulse you no longer have can be deleted from its device page. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt#removing-a-pulse)
 - **Download diagnostics**, without personal details, as a complement to a raw capture when you report a problem. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt#diagnostics)
+- **Compression (restarts Pulse)** switch for a Pulse P1, disabled by default since few need it. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#compression)
+- **Pulse settings** for a Pulse that listens on a non-standard topic, so that it also gets firmware updates and commands from Tibber Cloud. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt#pulse-settings)
 - Debug logging now includes the messages Tibber Cloud sends to a Pulse. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/troubleshooting.md#see-what-tibber-cloud-sends-to-a-pulse)
 - New documentation, including [use cases](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/use-cases.md), [supported devices](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-devices.md), [automation examples](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/automation-examples.md), [troubleshooting](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/troubleshooting.md) and [known limitations](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/known-limitations.md).
 
@@ -30,12 +32,12 @@ Holiday update! This release focuses on reliability, troubleshooting and documen
 ### Fixed
 - A Pulse P1 with compression turned off stopped updating when it batched its data.
 - Setup is retried automatically if the MQTT broker is not available when Home Assistant starts.
-- A Pulse HAN sensor could show the second latest reading.
+- A Pulse HAN sensor could show the second latest reading instead of the latest.
 - An unexpected error while testing a certificate or broker connection no longer stops the dialog.
 - **Save sanitized raw MQTT data for sharing** is now always turned off when you finish a capture in Repairs.
 - Repairs notices no longer remain after the integration entry is removed.
 - Two entries that receive the same Pulse now give one warning instead of an error per sensor.
-- A mismatching protobuf version can no longer stop the integration from starting, since the package is no longer needed.
+- The integration no longer needs the protobuf package, so a version conflict can no longer stop it from starting.
 
 ## [0.6.3]
 
