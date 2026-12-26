@@ -172,11 +172,28 @@ blueprint:
               min: 10
               max: 600
               unit_of_measurement: s
+        batching_list:
+          name: Batching list
+          description: >
+            Optional. The Batching list of your Pulse. Batching is then turned off
+            while the car is charging, so that each meter reading arrives at once,
+            and on again when the car has not charged for 10 minutes. How much this
+            helps depends on the meter, and some meters get no faster readings.
+            Leave empty to not change batching, for example if you keep it off all
+            the time or if the Pulse has Tibber Cloud forwarding.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: tibber_pulse_mqtt
+                  domain: select
 
 # Queued, so that a decrease waits for a pending increase instead of being
-# dropped. An overload ends that wait at once, see the increase below.
+# dropped. An overload ends that wait at once, see the increase below. A change of
+# batching takes about two seconds at most and, while the car is charging, only
+# starts when nothing else runs, which leaves room for one run per meter phase to wait for it.
 mode: queued
-max: 3
+max: 4
 max_exceeded: silent
 
 # A state trigger does not accept an empty entity, so the meter phases are
@@ -185,6 +202,11 @@ trigger_variables:
   trigger_mains_l1: !input mains_l1
   trigger_mains_l2: !input mains_l2
   trigger_mains_l3: !input mains_l3
+  trigger_batching_list: !input batching_list
+  trigger_charger_l1: !input charger_l1
+  trigger_charger_l2: !input charger_l2
+  trigger_charger_l3: !input charger_l3
+  trigger_charging_threshold: !input charging_threshold
 
 triggers:
   - trigger: event
@@ -201,6 +223,30 @@ triggers:
       entity_id: "{{ trigger_mains_l3 }}"
   - trigger: time_pattern
     seconds: "/30"
+  # The car has not charged for 10 minutes, only used to turn batching on again. The
+  # time runs from when the current fell to the threshold, and a current that varies
+  # below it does not start it over.
+  - trigger: template
+    id: not_charging
+    value_template: >
+      {{ trigger_batching_list != ''
+         and [trigger_charger_l1, trigger_charger_l2, trigger_charger_l3]
+             | select | map('states') | map('float', 0)
+             | select('>', trigger_charging_threshold) | list | count == 0 }}
+    for:
+      minutes: 10
+  # The same every quarter of an hour. The trigger above only runs once, and not at
+  # all if the car was already not charging when Home Assistant started.
+  - trigger: template
+    id: not_charging
+    value_template: >
+      {{ trigger_batching_list != ''
+         and now().minute % 15 < 12
+         and [trigger_charger_l1, trigger_charger_l2, trigger_charger_l3]
+             | select | map('states') | map('float', 0)
+             | select('>', trigger_charging_threshold) | list | count == 0 }}
+    for:
+      minutes: 10
 
 variables:
   fuse_input: !input fuse
@@ -211,6 +257,7 @@ variables:
   up_delay: !input up_delay
   stale_after: !input stale_after
   limit_entity: !input limit_entity
+  batching_list: !input batching_list
   m1: !input mains_l1
   m2: !input mains_l2
   m3: !input mains_l3
@@ -287,14 +334,54 @@ variables:
       {% set t = estimate | round(0, 'floor') %}
       {{ 0 if t < min_charge else ([t, max_a] | min) | int }}
     {% endif %}
+  limit_change: >
+    {{ (decrease and target < current_limit)
+       or (not decrease and target > current_limit) }}
+  # What to choose in the batching list, or empty to leave it alone, as when it is
+  # not given or unavailable. A pause is replaced while the car is charging, since
+  # it would end by itself, but is otherwise left to end: the Tibber app starts one
+  # when it is opened.
+  # While the car is charging the limit comes first: batching is only turned off in
+  # the regular run, when the limit needs no change and no other run is active. When
+  # it is not charging the limit is never lowered, so turning batching on can wait
+  # in the queue as any other run.
+  batching_option: >
+    {% set mode = states(batching_list) if batching_list else '' %}
+    {% if mode in ['enabled', 'paused'] %}
+      {{ 'disabled' if charging and not limit_change
+         and trigger.platform == 'time_pattern'
+         and this.attributes.current == 0 else '' }}
+    {% elif mode == 'disabled' %}
+      {{ 'enabled' if not charging and trigger.id == 'not_charging' else '' }}
+    {% endif %}
 
 conditions:
   - condition: template
     value_template: >
-      {{ (decrease and target < current_limit)
-         or (not decrease and target > current_limit) }}
+      {{ limit_change or batching_option != '' }}
 
 actions:
+  - if:
+      - condition: template
+        value_template: "{{ batching_option != '' }}"
+    then:
+      # While this run waited in the queue, batching may already have been changed
+      # or the car may have started charging.
+      - condition: template
+        value_template: >
+          {{ states(batching_list) != batching_option
+             and (batching_option == 'disabled'
+                  or charger_entities | select | map('states') | map('float', 0)
+                     | select('>', charging_threshold) | list | count == 0) }}
+      # A Pulse that does not confirm the change is tried again later. It must not
+      # stop the load balancing.
+      - action: select.select_option
+        target:
+          entity_id: "{{ batching_list }}"
+        data:
+          option: "{{ batching_option }}"
+        continue_on_error: true
+      - stop: Only batching was changed
   - if:
       - condition: template
         value_template: "{{ decrease }}"

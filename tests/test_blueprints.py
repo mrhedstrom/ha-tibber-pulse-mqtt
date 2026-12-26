@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import shutil
 import tempfile
 import time
 from collections.abc import Callable
@@ -20,7 +19,8 @@ from homeassistant.components.automation.config import (  # noqa: E402
     PLATFORM_SCHEMA,
 )
 from homeassistant.components.blueprint.models import Blueprint, BlueprintInputs  # noqa: E402
-from homeassistant.core import Event, HomeAssistant, ServiceCall  # noqa: E402
+from homeassistant.core import Event, HassJob, HomeAssistant, ServiceCall  # noqa: E402
+from homeassistant.exceptions import HomeAssistantError  # noqa: E402
 from homeassistant.setup import async_setup_component  # noqa: E402
 from homeassistant.helpers import frame, template  # noqa: E402
 from homeassistant.util import dt as dt_util, yaml as yaml_util  # noqa: E402
@@ -82,6 +82,36 @@ def _automation(inputs: dict[str, Any] | None = None) -> dict[str, Any]:
 # A short stability time, so that the automation tests run in real time.
 STABILITY = 0.5
 
+BATCHING = "select.pulse_batching"
+# Stands in for the clock of the trigger that checks again every quarter of an hour
+RECHECK = "input_boolean.recheck"
+RECHECK_CLOCK = "now().minute % 15 < 12"
+NOT_CHARGING_TIME = "minutes: 10"
+# As an entity in the list of changes: the regular 30-second run
+REGULAR_RUN = "regular run"
+
+
+class FakeBatching:
+    """The batching list of a Pulse, which takes a while to confirm or fails."""
+
+    def __init__(self, state: str, *, delay: float = 0, fails: bool = False) -> None:
+        self.state = state
+        self.delay = delay
+        self.fails = fails
+        self.calls: list[str] = []
+
+    def setup(self, hass: HomeAssistant) -> None:
+        async def select_option(call: ServiceCall) -> None:
+            assert call.data["entity_id"] == [BATCHING]
+            self.calls.append(call.data["option"])
+            await asyncio.sleep(self.delay)
+            if self.fails:
+                raise HomeAssistantError("The Pulse did not confirm the command")
+            hass.states.async_set(BATCHING, call.data["option"])
+
+        hass.services.async_register("select", "select_option", select_option)
+        hass.states.async_set(BATCHING, self.state)
+
 # The timer of the blueprint's time pattern trigger, which follows the wall clock.
 TIME_PATTERN_TIMER = "homeassistant.components.homeassistant.triggers.time_pattern.async_track_time_change"
 
@@ -94,18 +124,35 @@ def _run_automation(
     *,
     limit: str = "6",
     settle: float = 0,
+    batching: FakeBatching | None = None,
+    recheck: str = "off",
 ) -> tuple[list[str], list[tuple[float, Any]]]:
     """Set up the blueprint as a real automation, apply the changes and report what ran.
 
     Each change is (seconds to wait before it, entity_id, state); after the last
-    one, the test waits settle seconds. Returns the trigger sources of the runs
+    one, the test waits settle seconds. REGULAR_RUN as the entity runs the time
+    pattern, and RECHECK turns the quarter-hour check on or off. Returns the trigger sources of the runs
     and the number.set_value calls as (seconds since the first change, value).
     """
+
+    regular_runs: list[Callable[[], None]] = []
+
+    def capture_timer(hass: HomeAssistant, action: Callable[..., Any], **_: Any) -> Callable[[], None]:
+        regular_runs.append(lambda: hass.async_run_hass_job(HassJob(action), dt_util.now()))
+        return lambda: None
 
     async def runner() -> tuple[list[str], list[tuple[float, Any]]]:
         target = config_dir / "blueprints" / "automation" / "tibber_pulse_mqtt"
         target.mkdir(parents=True)
-        shutil.copy(BLUEPRINT, target / BLUEPRINT.name)
+        text = BLUEPRINT.read_text(encoding="utf-8")
+        # Real time as well, so the 10 minutes without charging are shortened
+        for old, new, count in (
+            (NOT_CHARGING_TIME, f"seconds: {STABILITY}", 2),
+            (RECHECK_CLOCK, f"is_state('{RECHECK}', 'on')", 1),
+        ):
+            assert text.count(old) == count
+            text = text.replace(old, new)
+        (target / BLUEPRINT.name).write_text(text, encoding="utf-8")
 
         hass = HomeAssistant(str(config_dir))
         loader.async_setup(hass)
@@ -130,6 +177,9 @@ def _run_automation(
         hass.states.async_set(LIMIT, limit, {"min": 0, "max": 16})
         for entity_id, state in states.items():
             hass.states.async_set(entity_id, state)
+        hass.states.async_set(RECHECK, recheck)
+        if batching is not None:
+            batching.setup(hass)
 
         config = {
             "automation": [
@@ -149,7 +199,11 @@ def _run_automation(
             start = loop.time()
             for wait, entity_id, state in changes:
                 await asyncio.sleep(wait)
-                hass.states.async_set(entity_id, state)
+                if entity_id == REGULAR_RUN:
+                    for run in regular_runs:
+                        run()
+                else:
+                    hass.states.async_set(entity_id, state)
             await asyncio.sleep(settle)
             await hass.async_block_till_done()
         finally:
@@ -161,10 +215,9 @@ def _run_automation(
 
     # A time pattern run that starts while Home Assistant starts up is awaited by
     # async_block_till_done, so it sets the limit from the initial states before the
-    # first change, and the result would depend on the time of day. The tests drive
-    # the automation by state changes only; the trigger itself is checked in the
-    # configuration test.
-    with patch(TIME_PATTERN_TIMER, return_value=lambda: None):
+    # first change, and the result would depend on the time of day. So the tests decide
+    # when it runs; the trigger itself is checked in the configuration test.
+    with patch(TIME_PATTERN_TIMER, capture_timer):
         return asyncio.run(runner())
 
 
@@ -223,7 +276,7 @@ def test_inputs_are_grouped_in_sections() -> None:
 def test_automation_is_valid() -> None:
     config = _run_in_hass(lambda hass: _automation())
 
-    branches = config["actions"][0]
+    branches = config["actions"][1]
     # Both the decrease and the increase end in setting the limit.
     assert branches["then"][-1]["action"] == "number.set_value"
     assert branches["else"][-1]["action"] == "number.set_value"
@@ -240,7 +293,10 @@ def test_automation_is_valid() -> None:
         "event",
         "event",
         "time_pattern",
+        "template",
+        "template",
     ]
+    assert [trigger["for"] for trigger in config["triggers"][-2:]] == [{"minutes": 10}] * 2
 
 
 def test_raises_limit_when_there_is_capacity() -> None:
@@ -646,3 +702,310 @@ def test_increase_given_up_sends_nothing(tmp_path: Path) -> None:
     )
 
     assert calls == []
+
+
+# Batching: off while the car is charging and on again afterwards, changed only in
+# off only in the regular run and never before the limit.
+
+WITH_BATCHING = {**SINGLE_PHASE, "batching_list": BATCHING}
+# The limit is 11 A and household 4 A leaves room for just that, so it needs no change.
+CHARGING = {MAINS[0]: "15", CHARGER[0]: "11"}
+NOT_CHARGING = {MAINS[0]: "4", CHARGER[0]: "0"}
+
+
+def _regular_run(
+    tmp_path: Path,
+    states: dict[str, str],
+    batching: FakeBatching,
+    *,
+    inputs: dict[str, Any] = WITH_BATCHING,
+) -> list[tuple[float, Any]]:
+    """Do one regular run while the limit needs no change, and return the limit calls."""
+    _, calls = _run_automation(
+        tmp_path, inputs, states, [(0, REGULAR_RUN, "")], limit="11", batching=batching
+    )
+    return calls
+
+
+def test_batching_list_is_optional(tmp_path: Path) -> None:
+    batching = FakeBatching("enabled")
+
+    calls = _regular_run(tmp_path, CHARGING, batching, inputs=SINGLE_PHASE)
+
+    assert _load_blueprint().inputs["batching_list"]["default"] == ""
+    assert (batching.calls, calls) == ([], [])
+
+
+@pytest.mark.parametrize("mode", ["enabled", "paused"])
+def test_batching_is_turned_off_when_charging_starts(tmp_path: Path, mode: str) -> None:
+    batching = FakeBatching(mode)
+
+    calls = _regular_run(tmp_path, CHARGING, batching)
+
+    assert (batching.calls, calls) == (["disabled"], [])
+
+
+def _batching_after(
+    tmp_path: Path,
+    batching: FakeBatching,
+    states: dict[str, str],
+    changes: list[tuple[float, str, str]],
+    *,
+    settle: float,
+    recheck: str = "off",
+) -> tuple[list[str], list[tuple[float, Any]]]:
+    """Apply the changes with batching off, and return the options chosen and the limit calls."""
+    _, calls = _run_automation(
+        tmp_path,
+        WITH_BATCHING,
+        states,
+        changes,
+        limit="11",
+        settle=settle,
+        batching=batching,
+        recheck=recheck,
+    )
+    return batching.calls, calls
+
+
+STOPS = [(0, MAINS[0], "4"), (0, CHARGER[0], "0")]
+
+
+def test_batching_is_turned_on_after_charging(tmp_path: Path) -> None:
+    result = _batching_after(
+        tmp_path, FakeBatching("disabled"), CHARGING, STOPS, settle=1.5 * STABILITY
+    )
+
+    assert result == (["enabled"], [])
+
+
+def test_noise_below_the_threshold_does_not_start_the_time_over(tmp_path: Path) -> None:
+    # The sensor changes all the time, also just before the time is up.
+    noise = [(STABILITY / 5, CHARGER[0], state) for state in ("0.02", "0.4", "0.01", "0.03")]
+
+    chosen, _ = _batching_after(
+        tmp_path, FakeBatching("disabled"), CHARGING, [*STOPS, *noise], settle=STABILITY / 2
+    )
+
+    assert chosen == ["enabled"]
+
+
+def test_batching_stays_off_during_short_pauses(tmp_path: Path) -> None:
+    # Two pauses that together are longer than the time.
+    pauses = [
+        *STOPS,
+        (0.7 * STABILITY, CHARGER[0], "11"),
+        (0, CHARGER[0], "0"),
+        (0.7 * STABILITY, CHARGER[0], "11"),
+    ]
+
+    chosen, _ = _batching_after(
+        tmp_path, FakeBatching("disabled"), CHARGING, pauses, settle=1.5 * STABILITY
+    )
+
+    assert chosen == []
+
+
+def test_batching_is_turned_on_if_charging_ended_before_a_restart(tmp_path: Path) -> None:
+    # The car is not charging from the start, so only the quarter-hour check sees it.
+    chosen, _ = _batching_after(
+        tmp_path,
+        FakeBatching("disabled"),
+        NOT_CHARGING,
+        [(0, RECHECK, "on")],
+        settle=1.5 * STABILITY,
+    )
+
+    assert chosen == ["enabled"]
+
+
+def test_quarter_hour_check_also_needs_the_whole_time(tmp_path: Path) -> None:
+    chosen, _ = _batching_after(
+        tmp_path,
+        FakeBatching("disabled"),
+        CHARGING,
+        [(0, RECHECK, "on"), *STOPS],
+        settle=STABILITY / 2,
+    )
+
+    assert chosen == []
+
+
+def test_batching_is_turned_on_once_when_both_checks_run(tmp_path: Path) -> None:
+    chosen, _ = _batching_after(
+        tmp_path,
+        FakeBatching("disabled", delay=STABILITY / 5),
+        CHARGING,
+        [(0, RECHECK, "on"), *STOPS],
+        settle=2 * STABILITY,
+    )
+
+    assert chosen == ["enabled"]
+
+
+def test_turning_batching_on_is_tried_again(tmp_path: Path) -> None:
+    batching = FakeBatching("disabled", fails=True)
+
+    chosen, _ = _batching_after(
+        tmp_path,
+        batching,
+        CHARGING,
+        [*STOPS, (1.5 * STABILITY, RECHECK, "on")],
+        settle=1.5 * STABILITY,
+    )
+
+    assert chosen == ["enabled", "enabled"]
+
+
+def test_batching_stays_off_if_charging_starts_while_the_change_waits(tmp_path: Path) -> None:
+    # An increase to 13 A is pending when the time is up, and the car starts before it is done.
+    changes = [
+        *STOPS,
+        (0.8 * STABILITY, MAINS[0], "2"),
+        (0.6 * STABILITY, CHARGER[0], "6"),
+        (0, MAINS[0], "8"),
+    ]
+
+    chosen, calls = _batching_after(
+        tmp_path, FakeBatching("disabled"), CHARGING, changes, settle=1.5 * STABILITY
+    )
+
+    assert chosen == []
+    assert [value for _, value in calls] == [13]
+
+
+@pytest.mark.parametrize(
+    ("states", "mode"),
+    [
+        (CHARGING, "disabled"),
+        (CHARGING, "unavailable"),
+        (NOT_CHARGING, "enabled"),
+        # The Tibber app pauses batching when it is opened; that ends by itself.
+        (NOT_CHARGING, "paused"),
+        (NOT_CHARGING, "unavailable"),
+    ],
+)
+def test_batching_list_is_left_alone(tmp_path: Path, states: dict[str, str], mode: str) -> None:
+    batching = FakeBatching(mode)
+
+    _run_automation(
+        tmp_path,
+        WITH_BATCHING,
+        states,
+        [(0, REGULAR_RUN, ""), (0, RECHECK, "on")],
+        limit="11",
+        settle=2 * STABILITY,
+        batching=batching,
+    )
+
+    assert batching.calls == []
+
+
+def test_meter_reading_does_not_change_batching(tmp_path: Path) -> None:
+    batching = FakeBatching("enabled")
+
+    sources, _ = _run_automation(
+        tmp_path, WITH_BATCHING, CHARGING, [(0, MAINS[0], "14.9")], limit="11", batching=batching
+    )
+
+    assert (sources, batching.calls) == ([], [])
+
+
+def test_limit_is_lowered_before_batching_is_changed(tmp_path: Path) -> None:
+    # L1 is 2 A over at the first regular run, which only lowers the limit.
+    batching = FakeBatching("enabled")
+
+    _, calls = _run_automation(
+        tmp_path,
+        WITH_BATCHING,
+        {MAINS[0]: "17", CHARGER[0]: "11"},
+        [(0, REGULAR_RUN, "")],
+        limit="11",
+        batching=batching,
+    )
+
+    assert [value for _, value in calls] == [9]
+    assert batching.calls == []
+
+
+def test_batching_waits_for_a_pending_increase(tmp_path: Path) -> None:
+    # Household 2 A starts an increase. It is back at 4 A in the regular run, when the
+    # increase has just been given up or still runs, so batching waits for the next one.
+    batching = FakeBatching("enabled")
+    states = {MAINS[0]: "15", CHARGER[0]: "11"}
+
+    _, calls = _run_automation(
+        tmp_path,
+        WITH_BATCHING,
+        states,
+        [(0, MAINS[0], "13"), (STABILITY / 5, REGULAR_RUN, "")],
+        limit="11",
+        settle=2 * STABILITY,
+        batching=batching,
+    )
+
+    assert [value for _, value in calls] == [13]
+    assert batching.calls == []
+
+
+def test_batching_is_not_changed_while_another_run_is_active(tmp_path: Path) -> None:
+    # The Pulse has not confirmed the first change yet, so the list still says enabled.
+    batching = FakeBatching("enabled", delay=STABILITY)
+
+    _run_automation(
+        tmp_path,
+        WITH_BATCHING,
+        CHARGING,
+        [(0, REGULAR_RUN, ""), (STABILITY / 5, REGULAR_RUN, "")],
+        limit="11",
+        settle=2 * STABILITY,
+        batching=batching,
+    )
+
+    assert batching.calls == ["disabled"]
+
+
+def test_overload_while_batching_is_changed_is_lowered_after_it(tmp_path: Path) -> None:
+    # Every phase goes over while the Pulse confirms the change. No run is dropped, so
+    # the limit follows the most loaded phase, the last one to report.
+    batching = FakeBatching("enabled", delay=STABILITY)
+    inputs = {**INPUTS, "batching_list": BATCHING}
+
+    sources, calls = _run_automation(
+        tmp_path,
+        inputs,
+        {**{entity_id: "15" for entity_id in MAINS}, **{entity_id: "11" for entity_id in CHARGER}},
+        [
+            (0, REGULAR_RUN, ""),
+            (STABILITY / 5, MAINS[0], "16"),
+            (0, MAINS[1], "17"),
+            (0, MAINS[2], "18"),
+        ],
+        limit="11",
+        settle=2 * STABILITY,
+        batching=batching,
+    )
+
+    assert batching.calls == ["disabled"]
+    assert len(sources) == 4
+    assert [value for _, value in calls] == [10, 9, 8]
+    # As soon as the change is done
+    assert calls[-1][0] < 1.6 * STABILITY
+
+
+def test_failed_batching_change_does_not_stop_the_load_balancing(tmp_path: Path) -> None:
+    batching = FakeBatching("enabled", fails=True)
+
+    _, calls = _run_automation(
+        tmp_path,
+        WITH_BATCHING,
+        CHARGING,
+        [(0, REGULAR_RUN, ""), (0.1, REGULAR_RUN, ""), (0.1, MAINS[0], "17")],
+        limit="11",
+        settle=0.1,
+        batching=batching,
+    )
+
+    # Tried again in the next regular run, and the overload is still lowered for.
+    assert batching.calls == ["disabled", "disabled"]
+    assert [value for _, value in calls] == [9]
