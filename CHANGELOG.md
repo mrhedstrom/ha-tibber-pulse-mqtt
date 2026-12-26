@@ -2,7 +2,7 @@
 
 ## [0.7.0] - future release
 
-Holiday update! This release meets the requirements of the Home Assistant integration quality scale **Gold** (Home Assistant does not verify the level for custom integrations).
+Holiday update! This release focuses on reliability, troubleshooting and documentation. By our own assessment, the integration now follows the rules for **Gold** on the Home Assistant integration quality scale. Home Assistant does not review custom integrations, so this is not an official rating.
 
 ### Before you update
 - **Home Assistant 2026.11 or later is required.**
