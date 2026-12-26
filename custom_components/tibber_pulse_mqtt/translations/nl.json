@@ -789,6 +789,34 @@
         }
       }
     },
+    "cloud_batching_off": {
+      "title": "Batching staat uit voor Pulse {device} met Tibber Cloud-doorsturen",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Batching inschakelen",
+            "description": "Batching staat al minstens {hours} uur uit voor Pulse {device} terwijl de gegevens worden doorgestuurd naar Tibber Cloud. Elke meting van de meter wordt dan een eigen bericht naar Tibber Cloud, tot één per seconde, dag en nacht. Het is niet bekend hoe Tibber daarmee omgaat, en als de verbinding met Tibber Cloud wegvalt, is de wachtrij veel sneller vol.\n\nWe raden af batching langere tijd uit te laten staan terwijl Tibber Cloud-doorsturen aan staat. Met batching aan worden de sensoren in Home Assistant minder vaak bijgewerkt. Wil je de snelle updates behouden, kies dan Negeren.",
+            "menu_options": {
+              "enable_batching": "Batching inschakelen",
+              "ignore": "Negeren",
+              "unignore": "Niet meer negeren"
+            }
+          },
+          "enable_batching": {
+            "title": "Batching inschakelen",
+            "description": "Pulse {device} wordt gevraagd batching in te schakelen. Kies Verzenden om het opnieuw te proberen."
+          }
+        },
+        "error": {
+          "batching_not_confirmed": "De Pulse heeft niet bevestigd dat batching aan staat. Controleer of hij online is en of zijn topic klopt, en probeer het opnieuw."
+        },
+        "abort": {
+          "entry_not_loaded": "De integratie draait niet. Wacht tot deze is gestart en probeer het opnieuw.",
+          "issue_ignored": "Deze melding is genegeerd en komt niet terug.",
+          "issue_unignored": "Deze melding wordt niet meer genegeerd. Ze wordt weer als reparatie getoond."
+        }
+      }
+    },
     "pulse_no_answer": {
       "title": "Pulse {device} reageert niet op opdrachten",
       "fix_flow": {

@@ -33,6 +33,7 @@ from .cloud_forwarder import (
 )
 from .util.status import status_int
 from .cloud_issues import (
+    BATCHING_OFF_NOTICE_TIME,
     CloudIssueReporter,
     async_clear_pulse_discovered,
     async_clear_pulse_no_answer,
@@ -87,6 +88,8 @@ class TibberLocalHub:
         self._cloud_disabled: set[str] = set()  # forwardings switched off by the user
         self._cloud_listeners: list[Callable[[str], None]] = []
         self._reporters: dict[str, CloudIssueReporter] = {}
+        # Pulse ID -> since when batching has been off while its forwarding is switched on
+        self._batching_off_since: dict[str, datetime] = {}
         self._cloud_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.cloud_forwarding")
         self._unsub_certificate_check: Callable[[], None] | None = None
         # Futures of running STATUS requests, keyed by ("pulse", Pulse ID) or, before the
@@ -252,6 +255,7 @@ class TibberLocalHub:
 
         stored = await self._cloud_store.async_load() or {}
         self._cloud_disabled = set(stored.get("disabled", []))
+        await self._async_load_batching_off(stored.get("batching_off_since", {}))
 
         for subentry in self.entry.get_subentries_of_type(SUBENTRY_TYPE_CLOUD_FORWARDING):
             pulse_id = subentry.data.get(CONF_PULSE_ID)
@@ -274,6 +278,26 @@ class TibberLocalHub:
         self._unsub_certificate_check = async_track_time_interval(
             self.hass, self._async_certificate_check_due, CERTIFICATE_CHECK_INTERVAL
         )
+
+    async def _async_load_batching_off(self, stored: dict[str, str]) -> None:
+        """Restore since when batching is off, except for forwardings removed since then."""
+        self._batching_off_since = {
+            pulse_id: since
+            for pulse_id, value in stored.items()
+            if self._subentry_for(pulse_id) is not None
+            and (since := dt_util.parse_datetime(value)) is not None
+        }
+        if len(self._batching_off_since) != len(stored):
+            await self._async_save_cloud_store()
+
+    async def _async_save_cloud_store(self) -> None:
+        data: dict[str, list[str] | dict[str, str]] = {"disabled": sorted(self._cloud_disabled)}
+        if self._batching_off_since:
+            data["batching_off_since"] = {
+                pulse_id: since.isoformat()
+                for pulse_id, since in self._batching_off_since.items()
+            }
+        await self._cloud_store.async_save(data)
 
     # ----------------------------- Tibber Cloud state ----------------------------
 
@@ -360,13 +384,46 @@ class TibberLocalHub:
             self._cloud_disabled.discard(pulse_id)
         else:
             self._cloud_disabled.add(pulse_id)
-        await self._cloud_store.async_save({"disabled": sorted(self._cloud_disabled)})
+            self._clear_batching_off(pulse_id)
+        await self._async_save_cloud_store()
 
         if enabled:
             await self.async_add_forwarder(config)
         else:
             await self.async_remove_forwarder(pulse_id)
         self._notify_cloud_listeners(pulse_id)
+
+    @callback
+    def _check_batching_off(self, pulse_id: str) -> None:
+        """A STATUS arrived: report batching that has been off for long during forwarding.
+
+        A pause does not count, since it ends by itself. Neither does the connection to
+        Tibber Cloud, only whether the forwarding is switched on.
+        """
+        reporter = self._reporter_for(pulse_id)
+        if (
+            reporter is None
+            or not self.cloud_enabled(pulse_id)
+            or self.batching_mode(pulse_id) is not BatchingMode.DISABLED
+        ):
+            self._clear_batching_off(pulse_id)
+            return
+        now = dt_util.utcnow()
+        since = self._batching_off_since.get(pulse_id)
+        if since is None:
+            self._batching_off_since[pulse_id] = now
+            self.hass.async_create_task(self._async_save_cloud_store())
+        elif now - since >= BATCHING_OFF_NOTICE_TIME:
+            reporter.report_batching_off()
+
+    @callback
+    def _clear_batching_off(self, pulse_id: str) -> None:
+        """Batching is on or paused, or the forwarding is off: start over and drop the notice."""
+        if self._batching_off_since.pop(pulse_id, None) is not None:
+            self.hass.async_create_task(self._async_save_cloud_store())
+        reporter = self._reporter_for(pulse_id)
+        if reporter is not None:
+            reporter.clear_batching_off()
 
     async def async_reset_cloud_connection(self, pulse_id: str) -> None:
         """Restart a forwarding and forget earlier connection drops (after removing a bridge)."""
@@ -623,6 +680,8 @@ class TibberLocalHub:
             await self._async_confirmed_command(
                 pulse_id, f"mdb:{value}", BATCHING_ANSWER.format(value=value), _shown
             )
+        if mode is not BatchingMode.DISABLED:
+            self._clear_batching_off(pulse_id)
 
     def compression(self, pulse_id: str) -> bool | None:
         """Whether batched data is compressed by the latest STATUS, or None if not reported."""
@@ -775,6 +834,7 @@ class TibberLocalHub:
         """A Pulse sent STATUS: it answers running requests, and is asked if it was not."""
         self._resolve_status_waiters(pulse_id, topic, True)
         self._update_pause_end(pulse_id)
+        self._check_batching_off(pulse_id)
         self._compression_pending.pop(pulse_id, None)
         self._resolve_command_waiters(pulse_id)
         self._start_probe(pulse_id, topic)

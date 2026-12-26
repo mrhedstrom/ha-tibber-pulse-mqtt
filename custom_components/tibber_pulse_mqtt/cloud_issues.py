@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import time
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Deque, Dict, Optional
 
@@ -33,6 +33,7 @@ ISSUE_CERT_EXPIRED = "cloud_certificate_expired"
 ISSUE_CERT_INVALID = "cloud_certificate_invalid"
 ISSUE_AUTH_REJECTED = "cloud_auth_rejected"
 ISSUE_UNSTABLE = "cloud_connection_unstable"
+ISSUE_BATCHING_OFF = "cloud_batching_off"
 ISSUE_PULSE_DISCOVERED = "cloud_pulse_discovered"
 ISSUE_PULSE_NO_ANSWER = "pulse_no_answer"
 
@@ -43,7 +44,7 @@ CERTIFICATE_ISSUES = (
     ISSUE_CERT_INVALID,
 )
 # Issues that belong to an existing forwarding (as opposed to a discovered Pulse).
-FORWARDING_ISSUES = CERTIFICATE_ISSUES + (ISSUE_AUTH_REJECTED, ISSUE_UNSTABLE)
+FORWARDING_ISSUES = CERTIFICATE_ISSUES + (ISSUE_AUTH_REJECTED, ISSUE_UNSTABLE, ISSUE_BATCHING_OFF)
 
 EXPIRING_DAYS = 30
 EXPIRING_SOON_DAYS = 7
@@ -52,6 +53,10 @@ EXPIRING_SOON_DAYS = 7
 # second client (an old bridge) using the same client ID.
 UNSTABLE_DROPS = 5
 UNSTABLE_WINDOW_SECONDS = 600
+
+# Batching may be off for a while on purpose, for example while a car is charging. The
+# notice comes once it has been off for longer than that with forwarding switched on.
+BATCHING_OFF_NOTICE_TIME = timedelta(hours=24)
 
 
 def issue_id(kind: str, pulse_id: str) -> str:
@@ -131,6 +136,22 @@ class CloudIssueReporter:
         """Forget earlier drops, e.g. after the user removed the old bridge."""
         self._drops.clear()
         self._delete(ISSUE_UNSTABLE)
+
+    # -------------------------------- batching --------------------------------
+
+    def report_batching_off(self) -> None:
+        """Tell that every meter telegram has become a message to Tibber Cloud for long."""
+        hours = int(BATCHING_OFF_NOTICE_TIME.total_seconds() // 3600)
+        self._create(ISSUE_BATCHING_OFF, ir.IssueSeverity.WARNING, {"hours": str(hours)})
+
+    def clear_batching_off(self) -> None:
+        """Remove the notice, unless the user ignored it: the registry only remembers that
+        as long as the issue exists, and an ignored notice must not come back."""
+        issue = ir.async_get(self._hass).async_get_issue(
+            DOMAIN, issue_id(ISSUE_BATCHING_OFF, self._pulse_id)
+        )
+        if issue is not None and issue.dismissed_version is None:
+            self._delete(ISSUE_BATCHING_OFF)
 
     # ------------------------------ certificate -------------------------------
 

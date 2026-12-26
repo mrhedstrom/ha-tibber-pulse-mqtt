@@ -789,6 +789,34 @@
         }
       }
     },
+    "cloud_batching_off": {
+      "title": "Batching er slået fra for Pulse {device} med Tibber Cloud-videresendelse",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Slå batching til",
+            "description": "Batching har været slået fra for Pulse {device} i mindst {hours} timer, mens dens data videresendes til Tibber Cloud. Hver aflæsning fra måleren bliver så til sin egen meddelelse til Tibber Cloud, op til én i sekundet døgnet rundt. Det vides ikke, hvordan Tibber håndterer det, og hvis forbindelsen til Tibber Cloud afbrydes, rækker køen i meget kortere tid.\n\nVi anbefaler ikke at have batching slået fra i længere tid, mens Tibber Cloud-videresendelse er slået til. Når batching er slået til, opdateres sensorerne i Home Assistant sjældnere. Vil du beholde de hurtige opdateringer, så vælg Ignorer.",
+            "menu_options": {
+              "enable_batching": "Slå batching til",
+              "ignore": "Ignorer",
+              "unignore": "Hold op med at ignorere"
+            }
+          },
+          "enable_batching": {
+            "title": "Slå batching til",
+            "description": "Pulse {device} bliver bedt om at slå batching til. Vælg Send for at prøve igen."
+          }
+        },
+        "error": {
+          "batching_not_confirmed": "Pulsen bekræftede ikke, at batching er slået til. Kontrollér, at den er online, og at dens topic er rigtigt, og prøv igen."
+        },
+        "abort": {
+          "entry_not_loaded": "Integrationen kører ikke. Vent, til den er startet, og prøv igen.",
+          "issue_ignored": "Denne meddelelse er ignoreret og kommer ikke tilbage.",
+          "issue_unignored": "Denne meddelelse ignoreres ikke længere. Den vises igen som en reparation."
+        }
+      }
+    },
     "pulse_no_answer": {
       "title": "Pulse {device} svarer ikke på kommandoer",
       "fix_flow": {

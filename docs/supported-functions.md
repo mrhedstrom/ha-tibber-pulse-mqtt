@@ -109,7 +109,7 @@ The list shows what the Pulse reports in its STATUS message. A change shows afte
 
 The blueprint [EV charger load balancing](ev-charger-load-balancing.md#faster-readings-while-charging) can turn batching off while the car is charging and on again afterwards.
 
-**Leave batching on for a Pulse with Tibber Cloud forwarding.** Every telegram becomes a message to Tibber Cloud, see [Batching](pulse-commands.md#batching).
+**We recommend not having batching off for a long time while Tibber Cloud forwarding is on.** Every telegram then becomes a message to Tibber Cloud, see [Batching](pulse-commands.md#batching). When batching has been **Off** for 24 hours while the forwarding is switched on, Repairs shows a notice that can turn it on, also if the list is disabled. If you want to keep it off, choose **Ignore** and the notice does not come back for that Pulse. A pause gives no notice.
 
 Batching is tested on a Pulse P1 (firmware 1.0.8), but not yet on a Pulse HAN. Please [tell us](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/issues) how it works on yours.
 
@@ -140,7 +140,7 @@ A Pulse with [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud
 
 - **Pulse settings**: the topic a Pulse listens on, tested by asking the Pulse for its status before it is saved. Tibber Cloud forwarding publishes the messages from Tibber Cloud there. See [Pulse settings](../README.md#pulse-settings).
 - **Receive topic check**: after every start each Pulse is asked once for its status on its receive topic, which also brings a restarted Pulse's sensors back sooner. Repairs offers to set the topic of a Pulse that does not answer. See [Asking a Pulse for its status](data-update.md#asking-a-pulse-for-its-status).
-- **Repairs**: notices when a Tibber Cloud certificate is about to expire or is rejected, when a new Pulse can be forwarded to Tibber Cloud, when the connection to Tibber Cloud keeps dropping, and when a raw capture is ready to share.
+- **Repairs**: notices when a Tibber Cloud certificate is about to expire or is rejected, when a new Pulse can be forwarded to Tibber Cloud, when the connection to Tibber Cloud keeps dropping, when [batching](#batching) has been off for 24 hours for a forwarded Pulse, and when a raw capture is ready to share.
 - **Diagnostics**: a [diagnostics file](../README.md#diagnostics) for the whole integration or for one Pulse.
 - **Raw capture**: [saves the messages a Pulse sends](../README.md#sharing-raw-device-data) so they can be shared with the developer.
 - **Blueprint**: [EV charger load balancing](ev-charger-load-balancing.md) against the main fuse.

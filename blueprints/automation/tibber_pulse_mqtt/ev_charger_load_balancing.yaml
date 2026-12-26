@@ -180,7 +180,8 @@ blueprint:
             and on again when the car has not charged for 10 minutes. How much this
             helps depends on the meter, and some meters get no faster readings.
             Leave empty to not change batching, for example if you keep it off all
-            the time or if the Pulse has Tibber Cloud forwarding.
+            the time. We recommend not having batching off for a long time while
+            Tibber Cloud forwarding is on.
           default: ""
           selector:
             entity:

@@ -28,6 +28,7 @@ from .cloud_forwarder import (
 )
 from .const import (
     DOMAIN,
+    BatchingMode,
     RAW_CAPTURE_DIR,
     CAPTURE_RETENTION_DAYS,
     CONF_LOCAL_TOPIC,
@@ -323,6 +324,37 @@ class CloudConnectionRepairFlow(_CloudRepairFlow):
         return self._finish()
 
 
+class CloudBatchingRepairFlow(_CloudRepairFlow):
+    """Turn batching on for a forwarded Pulse, or ignore that it is off.
+
+    The command is sent by the hub, so it also works when the batching list is disabled.
+    """
+
+    async def async_step_init(self, user_input=None) -> FlowResult:
+        # See CloudCertificateRepairFlow: the input of the first call is the issue data.
+        if (finished := self._finish_if_entry_removed()) is not None:
+            return finished
+        return self._show_menu("enable_batching")
+
+    async def async_step_enable_batching(self, user_input=None) -> FlowResult:
+        """Runs at once when chosen in the menu; the form is only shown to try again."""
+        if (finished := self._finish_if_entry_removed()) is not None:
+            return finished
+        hub = self._hub()
+        if hub is None:
+            return self.async_abort(reason="entry_not_loaded")
+        try:
+            await hub.async_set_batching(self.data["pulse_id"], BatchingMode.ENABLED)
+        except HomeAssistantError as err:
+            _LOGGER.debug("Could not turn on batching from Repairs: %s", err)
+            return self.async_show_form(
+                step_id="enable_batching",
+                errors={"base": "batching_not_confirmed"},
+                description_placeholders=self._placeholders(),
+            )
+        return self._finish()
+
+
 class CloudSetupRepairFlow(_CloudRepairFlow):
     """Set up Tibber Cloud forwarding for a newly discovered Pulse."""
 
@@ -465,6 +497,7 @@ REPAIR_FLOWS = {
     "cloud_certificate_*": CloudCertificateRepairFlow,
     "cloud_auth_rejected_*": CloudCertificateRepairFlow,
     "cloud_connection_unstable_*": CloudConnectionRepairFlow,
+    "cloud_batching_off_*": CloudBatchingRepairFlow,
     "cloud_pulse_discovered_*": CloudSetupRepairFlow,
     "pulse_no_answer_*": PulseTopicRepairFlow,
 }

@@ -789,6 +789,34 @@
         }
       }
     },
+    "cloud_batching_off": {
+      "title": "Batchning är av för Pulse {device} med Tibber Cloud-vidarebefordran",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Slå på batchning",
+            "description": "Batchning har varit av för Pulse {device} i minst {hours} timmar medan dess data vidarebefordras till Tibber Cloud. Varje avläsning från mätaren blir då ett eget meddelande till Tibber Cloud, upp till ett i sekunden dygnet runt. Det är inte känt hur Tibber hanterar det, och om anslutningen till Tibber Cloud bryts räcker kön en mycket kortare tid.\n\nVi rekommenderar att inte ha batchning avslagen under en längre period när Tibber Cloud-vidarebefordran är på. Med batchning på uppdateras sensorerna i Home Assistant mer sällan. Vill du behålla de snabba uppdateringarna väljer du Ignorera.",
+            "menu_options": {
+              "enable_batching": "Slå på batchning",
+              "ignore": "Ignorera",
+              "unignore": "Sluta ignorera"
+            }
+          },
+          "enable_batching": {
+            "title": "Slå på batchning",
+            "description": "Pulse {device} ombeds att slå på batchning. Välj Skicka för att försöka igen."
+          }
+        },
+        "error": {
+          "batching_not_confirmed": "Pulsen bekräftade inte att batchning är på. Kontrollera att den är igång och att dess topic stämmer, och försök igen."
+        },
+        "abort": {
+          "entry_not_loaded": "Integrationen körs inte. Vänta tills den har startat och försök igen.",
+          "issue_ignored": "Den här notisen har ignorerats och kommer inte tillbaka.",
+          "issue_unignored": "Den här notisen ignoreras inte längre. Den visas som en reparation igen."
+        }
+      }
+    },
     "pulse_no_answer": {
       "title": "Pulse {device} svarar inte på kommandon",
       "fix_flow": {

@@ -234,6 +234,17 @@ def test_unstable_connection_repair_has_its_texts(translations):
     assert "entry_not_loaded" in fix_flow["abort"]
 
 
+def test_batching_repair_has_its_texts(translations):
+    issue = translations["issues"]["cloud_batching_off"]
+    fix_flow = issue["fix_flow"]
+    init, retry = fix_flow["step"]["init"], fix_flow["step"]["enable_batching"]
+    assert set(init["menu_options"]) == {"enable_batching", "ignore", "unignore"}
+    assert retry["title"] and fix_flow["error"]["batching_not_confirmed"]
+    assert {"entry_not_loaded", "issue_ignored", "issue_unignored"} <= set(fix_flow["abort"])
+    assert "{device}" in issue["title"]
+    assert "{hours}" in init["description"], "the limit comes from the code"
+
+
 def test_discovered_pulse_repair_offers_setup_or_ignore_and_can_abort(translations):
     fix_flow = translations["issues"]["cloud_pulse_discovered"]["fix_flow"]
     init = fix_flow["step"]["init"]

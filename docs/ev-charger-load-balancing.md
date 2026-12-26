@@ -56,7 +56,7 @@ A Pulse normally collects several meter readings per message. If you choose its 
 - The limit always comes first. Batching is only turned off when the limit needs no change. A decrease can be delayed by about two seconds while the Pulse confirms a change of batching.
 - **The Pulse keeps batching off until it is turned on again.** If you turn off or remove the automation while the car is charging, set **Batching** to **On** yourself.
 - Leave the input empty if you want batching to be off all the time, since the blueprint turns it on after charging.
-- Leave it empty for a Pulse with Tibber Cloud forwarding. Otherwise every reading becomes a message to Tibber Cloud during the whole charging session, see [Batching](pulse-commands.md#batching).
+- We recommend not having batching off for a long time while Tibber Cloud forwarding is on, so leave the input empty if your car often charges for many hours. While batching is off, every reading becomes a message to Tibber Cloud, see [Batching](pulse-commands.md#batching).
 - The list only exists for a Pulse that answers commands and reports the setting. While it is unavailable, it is left alone.
 
 ## Limitations
