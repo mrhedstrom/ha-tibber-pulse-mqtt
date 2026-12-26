@@ -97,6 +97,11 @@ rules:
   discovery:
     status: exempt
     comment: >-
+      A Pulse sends its data to Tibber Cloud until the user opens its setup page
+      and points it to their own MQTT broker. Finding it on the network, such as
+      with DHCP or mDNS, would not make it usable: the integration connects to the
+      broker, never to the address of the Pulse, and gets no data before that
+      manual step.
       A Pulse is not discoverable with Home Assistant's MQTT discovery. Its topic
       tibber-pulse-<id>/publish has the varying part inside a topic level, and
       tibber-pulse-+/publish is not a valid MQTT subscription, so the manifest would
