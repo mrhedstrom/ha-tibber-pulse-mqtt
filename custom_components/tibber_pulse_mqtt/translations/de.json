@@ -789,6 +789,34 @@
         }
       }
     },
+    "cloud_batching_off": {
+      "title": "Batching ist für Pulse {device} mit Tibber-Cloud-Weiterleitung aus",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Batching einschalten",
+            "description": "Batching ist für Pulse {device} seit mindestens {hours} Stunden aus, während seine Daten an die Tibber Cloud weitergeleitet werden. Jede Ablesung des Zählers wird dann zu einer eigenen Nachricht an die Tibber Cloud, bis zu einer pro Sekunde rund um die Uhr. Es ist nicht bekannt, wie Tibber damit umgeht, und wenn die Verbindung zur Tibber Cloud abbricht, reicht die Warteschlange für eine viel kürzere Zeit.\n\nWir empfehlen, Batching nicht über längere Zeit ausgeschaltet zu lassen, während die Tibber-Cloud-Weiterleitung eingeschaltet ist. Mit Batching werden die Sensoren in Home Assistant seltener aktualisiert. Möchtest du die schnellen Aktualisierungen behalten, wähle Ignorieren.",
+            "menu_options": {
+              "enable_batching": "Batching einschalten",
+              "ignore": "Ignorieren",
+              "unignore": "Nicht mehr ignorieren"
+            }
+          },
+          "enable_batching": {
+            "title": "Batching einschalten",
+            "description": "Pulse {device} wird aufgefordert, Batching einzuschalten. Wähle Absenden, um es erneut zu versuchen."
+          }
+        },
+        "error": {
+          "batching_not_confirmed": "Der Pulse hat nicht bestätigt, dass Batching eingeschaltet ist. Prüfe, ob er online ist und ob sein Topic stimmt, und versuche es erneut."
+        },
+        "abort": {
+          "entry_not_loaded": "Die Integration läuft nicht. Warte, bis sie gestartet ist, und versuche es erneut.",
+          "issue_ignored": "Dieser Hinweis wurde ignoriert und kommt nicht wieder.",
+          "issue_unignored": "Dieser Hinweis wird nicht mehr ignoriert. Er wird wieder als Reparatur angezeigt."
+        }
+      }
+    },
     "pulse_no_answer": {
       "title": "Pulse {device} antwortet nicht auf Befehle",
       "fix_flow": {

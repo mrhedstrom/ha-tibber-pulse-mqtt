@@ -87,3 +87,5 @@ With [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud), every
 If the connection to Tibber Cloud is lost, the integration reconnects by itself, waiting from 5 seconds up to 2 minutes between attempts. Up to 200 messages are kept while it is down and sent when it is back; messages beyond that are dropped. The local sensors are not affected.
 
 Certificates are checked once a day. A certificate that expires within 30 days gives a Repairs notice.
+
+Batching that is off for a forwarded Pulse is checked at each STATUS message. After 24 hours Repairs shows a notice, see [Batching](supported-functions.md#batching). The time is kept when Home Assistant restarts.

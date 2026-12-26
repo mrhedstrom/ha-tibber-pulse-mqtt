@@ -789,6 +789,34 @@
         }
       }
     },
+    "cloud_batching_off": {
+      "title": "Niputus on pois päältä Pulsessa {device}, jolla on Tibber Cloud -välitys",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Ota niputus käyttöön",
+            "description": "Niputus on ollut pois päältä Pulsessa {device} vähintään {hours} tuntia, kun sen tietoja välitetään Tibber Cloudiin. Jokainen mittarin lukema lähetetään silloin omana viestinään Tibber Cloudiin, jopa kerran sekunnissa ympäri vuorokauden. Ei tiedetä, miten Tibber käsittelee sen, ja jos yhteys Tibber Cloudiin katkeaa, jono riittää paljon lyhyemmäksi ajaksi.\n\nSuosittelemme, ettei niputusta pidetä pitkään pois päältä, kun Tibber Cloud -välitys on käytössä. Kun niputus on päällä, Home Assistantin anturit päivittyvät harvemmin. Jos haluat säilyttää nopeat päivitykset, valitse Ohita.",
+            "menu_options": {
+              "enable_batching": "Ota niputus käyttöön",
+              "ignore": "Ohita",
+              "unignore": "Lopeta ohittaminen"
+            }
+          },
+          "enable_batching": {
+            "title": "Ota niputus käyttöön",
+            "description": "Pulsea {device} pyydetään ottamaan niputus käyttöön. Yritä uudelleen valitsemalla Lähetä."
+          }
+        },
+        "error": {
+          "batching_not_confirmed": "Pulse ei vahvistanut, että niputus on käytössä. Tarkista, että se on verkossa ja että sen topic on oikein, ja yritä uudelleen."
+        },
+        "abort": {
+          "entry_not_loaded": "Integraatio ei ole käynnissä. Odota, että se on käynnistynyt, ja yritä uudelleen.",
+          "issue_ignored": "Tämä ilmoitus on ohitettu eikä se palaa.",
+          "issue_unignored": "Tätä ilmoitusta ei enää ohiteta. Se näytetään taas korjauksena."
+        }
+      }
+    },
     "pulse_no_answer": {
       "title": "Pulse {device} ei vastaa komentoihin",
       "fix_flow": {

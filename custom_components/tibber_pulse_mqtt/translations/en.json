@@ -789,6 +789,34 @@
         }
       }
     },
+    "cloud_batching_off": {
+      "title": "Batching is off for Pulse {device} with Tibber Cloud forwarding",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Turn on batching",
+            "description": "Batching has been off for Pulse {device} for at least {hours} hours while its data is forwarded to Tibber Cloud. Every reading from the meter then becomes a message of its own to Tibber Cloud, up to one per second around the clock. It is not known how Tibber handles that, and if the connection to Tibber Cloud is lost, the queue covers a much shorter time.\n\nWe recommend not having batching off for a long time while Tibber Cloud forwarding is on. When batching is on, the sensors in Home Assistant are updated less often. If you want to keep the fast updates, choose Ignore.",
+            "menu_options": {
+              "enable_batching": "Turn on batching",
+              "ignore": "Ignore",
+              "unignore": "Stop ignoring"
+            }
+          },
+          "enable_batching": {
+            "title": "Turn on batching",
+            "description": "Pulse {device} is asked to turn on batching. Choose Submit to try again."
+          }
+        },
+        "error": {
+          "batching_not_confirmed": "The Pulse did not confirm that batching is on. Check that it is online and that its topic is right, then try again."
+        },
+        "abort": {
+          "entry_not_loaded": "The integration is not running. Wait until it has started and try again.",
+          "issue_ignored": "This notice has been ignored and will not come back.",
+          "issue_unignored": "This notice is no longer ignored. It is shown as a repair again."
+        }
+      }
+    },
     "pulse_no_answer": {
       "title": "Pulse {device} does not answer commands",
       "fix_flow": {

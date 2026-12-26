@@ -16,6 +16,7 @@ from custom_components.tibber_pulse_mqtt.cloud_certs import (
 from custom_components.tibber_pulse_mqtt.cloud_forwarder import CloudAuthError
 from custom_components.tibber_pulse_mqtt.const import DOMAIN, SUBENTRY_TYPE_CLOUD_FORWARDING
 from custom_components.tibber_pulse_mqtt.repairs import (
+    CloudBatchingRepairFlow,
     CloudCertificateRepairFlow,
     CloudConnectionRepairFlow,
     CloudSetupRepairFlow,
@@ -162,6 +163,7 @@ def pems(**kwargs):
         ("cloud_certificate_invalid_x", CloudCertificateRepairFlow),
         ("cloud_auth_rejected_x", CloudCertificateRepairFlow),
         ("cloud_connection_unstable_x", CloudConnectionRepairFlow),
+        ("cloud_batching_off_x", CloudBatchingRepairFlow),
         ("cloud_pulse_discovered_x", CloudSetupRepairFlow),
     ],
 )
@@ -179,6 +181,7 @@ def test_every_cloud_issue_has_a_repair_flow(issue_id, expected):
         "cloud_certificate_expiring_x",
         "cloud_auth_rejected_x",
         "cloud_connection_unstable_x",
+        "cloud_batching_off_x",
         "cloud_pulse_discovered_x",
     ],
 )

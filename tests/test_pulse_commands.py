@@ -184,6 +184,9 @@ def make_hub(subentries=(), bridge=None, probe=False):
     hub._paused_until = {}
     hub._compression_pending = {}
     hub._status_refreshes = set()
+    hub._reporters = {}
+    hub._cloud_disabled = set()
+    hub._batching_off_since = {}
     hub.broker_connected = True
     hub.sensor_manager = None
     hub.dispatcher = SimpleNamespace(messages=[], pulses={}, discovered_pulses={})
