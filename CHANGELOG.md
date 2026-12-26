@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.7.0] - future release
+## [0.7.0]
 
 Holiday update! You can now control your Pulse from Home Assistant: [turn batching off](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#batching) for faster readings, [restart it or ask for its status](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#buttons). There is also a new [blueprint for EV charger load balancing](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md), and a lot of work has gone into reliability, [troubleshooting](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/troubleshooting.md) and [documentation](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/use-cases.md).
 
