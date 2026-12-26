@@ -30,7 +30,7 @@ To get a new version of the blueprint later, open it under **Blueprints** and ch
 
 ## Settings
 
-The settings are grouped in the sections **Main meter**, **Charger**, **Main fuse and limits** and **Advanced**. The last three settings below are in **Advanced**, which is collapsed; their defaults suit most installations.
+The settings are grouped in the sections **Main meter**, **Charger**, **Main fuse and limits** and **Advanced**. The last four settings below are in **Advanced**, which is collapsed; their defaults suit most installations.
 
 | Input | Default | Description |
 | --- | --- | --- |
@@ -43,6 +43,21 @@ The settings are grouped in the sections **Main meter**, **Charger**, **Main fus
 | Charging detection threshold | 0.5 A | The car counts as charging when any charger phase is above this. The limit is only lowered while the car is charging |
 | Stability time for increases | 60 s | How long the room for a higher limit must last. The limit is raised to what lasted for the whole time. Decreases are always immediate |
 | Main meter data timeout | 120 s | Charging is paused when the meter has not reported for this long while the car is charging |
+| Batching list | | Optional. The **Batching** list of your Pulse, to turn batching off while the car is charging. See [Faster readings while charging](#faster-readings-while-charging) |
+
+## Faster readings while charging
+
+A Pulse normally collects several meter readings per message. If you choose its [Batching](supported-functions.md#batching) list as **Batching list**, the blueprint turns batching off while the car is charging, so that each reading arrives at once and an overload can be seen sooner. The input is empty by default, and batching is then never changed.
+
+- **How much it helps depends on your meter**, and some meters get no faster readings at all. It is not yet confirmed during a real charging session, so please [tell us](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/issues) how it works on yours.
+- Batching is turned off within about 30 seconds after the charger reports that the car is charging, or later if the limit is being changed. It is turned on again when the car has not charged for 10 minutes, so it does not follow every short pause.
+- The 10 minutes are counted from when the current of every charger phase fell to the **Charging detection threshold** or below. A sensor that varies below the threshold does not start them over. If your charger shows more than the threshold while the car is not charging, raise the threshold.
+- If Home Assistant is restarted during the 10 minutes, or the Pulse does not confirm the change, batching is turned on up to about 25 minutes later instead.
+- The limit always comes first. Batching is only turned off when the limit needs no change. A decrease can be delayed by about two seconds while the Pulse confirms a change of batching.
+- **The Pulse keeps batching off until it is turned on again.** If you turn off or remove the automation while the car is charging, set **Batching** to **On** yourself.
+- Leave the input empty if you want batching to be off all the time, since the blueprint turns it on after charging.
+- Leave it empty for a Pulse with Tibber Cloud forwarding. Otherwise every reading becomes a message to Tibber Cloud during the whole charging session, see [Batching](pulse-commands.md#batching).
+- The list only exists for a Pulse that answers commands and reports the setting. While it is unavailable, it is left alone.
 
 ## Limitations
 

@@ -107,6 +107,8 @@ What it gives depends on the meter. If the meter sends a telegram every second, 
 
 The list shows what the Pulse reports in its STATUS message. A change shows after a second or two, and the end of a pause within about two minutes. A Pulse that does not know the `status` command shows every change at its next STATUS, within about two minutes.
 
+The blueprint [EV charger load balancing](ev-charger-load-balancing.md#faster-readings-while-charging) can turn batching off while the car is charging and on again afterwards.
+
 **Leave batching on for a Pulse with Tibber Cloud forwarding.** Every telegram becomes a message to Tibber Cloud, see [Batching](pulse-commands.md#batching).
 
 Batching is tested on a Pulse P1 (firmware 1.0.8), but not yet on a Pulse HAN. Please [tell us](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/issues) how it works on yours.
