@@ -101,11 +101,17 @@ blueprint:
                   device_class: current
         limit_entity:
           name: Charger max current
-          description: Number entity that sets the charger current limit for all phases.
+          description: >
+            Number entity that sets the charger current limit for all phases. It must
+            accept 0, which pauses charging. If your charger has no such entity, choose
+            a number helper and send its value to the charger with an automation of
+            your own.
           selector:
             entity:
               filter:
-                - domain: number
+                - domain:
+                    - number
+                    - input_number
     limits:
       name: Main fuse and limits
       icon: mdi:fuse
@@ -391,7 +397,7 @@ actions:
       # value the limit already has.
       - condition: template
         value_template: "{{ target < states(limit_entity) | float(0) }}"
-      - action: number.set_value
+      - action: "{{ limit_entity.split('.')[0] }}.set_value"
         target:
           entity_id: "{{ limit_entity }}"
         data:
@@ -426,7 +432,7 @@ actions:
           {{ not wait.completed
              and target > states(limit_entity) | float(0)
              and (now() - (s | map(attribute='last_updated') | max)).total_seconds() < stale_after }}
-      - action: number.set_value
+      - action: "{{ limit_entity.split('.')[0] }}.set_value"
         target:
           entity_id: "{{ limit_entity }}"
         data:

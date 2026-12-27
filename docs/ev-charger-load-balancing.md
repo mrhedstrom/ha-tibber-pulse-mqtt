@@ -16,7 +16,7 @@ To get a new version of the blueprint later, open it under **Blueprints** and ch
 ## What you need
 
 - A Pulse whose meter reports the current per phase: the sensors **Current L1**, **Current L2** and **Current L3**. Leave a phase empty if your meter does not have it, for example on a single-phase meter.
-- A charger integration with a sensor for the current per phase and a number entity that sets the charger's maximum current. The number entity must accept 0, which is how charging is paused.
+- A charger integration with a sensor for the current per phase and a number entity that sets the charger's maximum current. The number entity must accept 0, which is how charging is paused. If your charger has no such entity, you can [use a number helper](#use-a-number-helper) instead.
 - Each charger current sensor is entered at the meter phase it is connected to: the sensor for the phase connected to meter L1 as **Charger current L1**, and so on. For a single-phase charger, enter only the phase it is connected to and leave the other two empty. Every phase with a charger sensor also needs its main meter phase; without it, charging is paused as when the meter stops reporting.
 
 ## How it works
@@ -36,7 +36,7 @@ The settings are grouped in the sections **Main meter**, **Charger**, **Main fus
 | --- | --- | --- |
 | Main meter current L1–L3 | | The **Current L1–L3** sensors of your Pulse. Leave a phase empty if your meter does not have it |
 | Charger current L1–L3 | | The current the charger draws per phase. Leave a phase empty if the charger is not connected to it |
-| Charger max current | | Number entity that sets the charger current limit |
+| Charger max current | | Number entity or [number helper](#use-a-number-helper) that sets the charger current limit |
 | Main fuse size (A) | 16 | Your main fuse |
 | Safety margin | 1 A | Kept free on every phase |
 | Minimum charge current | 6 A | Below this, charging is paused |
@@ -44,6 +44,15 @@ The settings are grouped in the sections **Main meter**, **Charger**, **Main fus
 | Stability time for increases | 60 s | How long the room for a higher limit must last. The limit is raised to what lasted for the whole time. Decreases are always immediate |
 | Main meter data timeout | 120 s | Charging is paused when the meter has not reported for this long while the car is charging |
 | Batching list | | Optional. The **Batching** list of your Pulse, to turn batching off while the car is charging. See [Faster readings while charging](#faster-readings-while-charging) |
+
+## Use a number helper
+
+If your charger has no number entity for its maximum current, for example because its integration has an action for it instead, choose a number helper (`input_number`) as **Charger max current**. The blueprint then only sets the value of the helper, and an automation of your own has to send it to the charger.
+
+1. Create the helper in **Settings → Devices & services → Helpers → Create helper → Number**. Set the minimum to 0, since the blueprint sets 0 to pause charging, the maximum to the highest current of your charger and the step size to 1.
+2. Create an automation that runs when the helper changes and sends the value to the charger. It must also pause charging at 0, if the charger does not do that by itself.
+
+**Make sure that the value reaches the charger.** The blueprint only sees the helper. If your automation fails to set the limit, the blueprint takes it as already set and does not send the same value again, so an overload may remain.
 
 ## Faster readings while charging
 

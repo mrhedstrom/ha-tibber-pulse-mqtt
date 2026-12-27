@@ -37,6 +37,7 @@ REPO_URL = "https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/"
 MAINS = ["sensor.pulse_current_l1", "sensor.pulse_current_l2", "sensor.pulse_current_l3"]
 CHARGER = ["sensor.charger_current_l1", "sensor.charger_current_l2", "sensor.charger_current_l3"]
 LIMIT = "number.charger_max_current"
+LIMIT_HELPER = "input_number.charger_max_current"
 
 # Only the entities; every other input keeps its default
 # (16 A fuse, 1 A margin, 6 A minimum, 0.5 A threshold, 60 s delay, 120 s timeout).
@@ -123,6 +124,7 @@ def _run_automation(
     changes: list[tuple[float, str, str]],
     *,
     limit: str = "6",
+    limit_entity: str = LIMIT,
     settle: float = 0,
     batching: FakeBatching | None = None,
     recheck: str = "off",
@@ -132,7 +134,7 @@ def _run_automation(
     Each change is (seconds to wait before it, entity_id, state); after the last
     one, the test waits settle seconds. REGULAR_RUN as the entity runs the time
     pattern, and RECHECK turns the quarter-hour check on or off. Returns the trigger sources of the runs
-    and the number.set_value calls as (seconds since the first change, value).
+    and the set_value calls for limit_entity as (seconds since the first change, value).
     """
 
     regular_runs: list[Callable[[], None]] = []
@@ -165,16 +167,17 @@ def _run_automation(
         start = loop.time()
 
         async def set_value(call: ServiceCall) -> None:
-            assert call.data["entity_id"] == [LIMIT]
+            assert call.data["entity_id"] == [limit_entity]
             calls.append((loop.time() - start, call.data["value"]))
-            hass.states.async_set(LIMIT, str(call.data["value"]), {"min": 0, "max": 16})
+            hass.states.async_set(limit_entity, str(call.data["value"]), {"min": 0, "max": 16})
 
         def triggered(event: Event) -> None:
             sources.append(event.data["source"])
 
-        hass.services.async_register("number", "set_value", set_value)
+        # Only in the domain of the entity, so a call to another domain fails
+        hass.services.async_register(limit_entity.split(".")[0], "set_value", set_value)
         hass.bus.async_listen("automation_triggered", triggered)
-        hass.states.async_set(LIMIT, limit, {"min": 0, "max": 16})
+        hass.states.async_set(limit_entity, limit, {"min": 0, "max": 16})
         for entity_id, state in states.items():
             hass.states.async_set(entity_id, state)
         hass.states.async_set(RECHECK, recheck)
@@ -187,7 +190,7 @@ def _run_automation(
                     "id": "load_balancing",
                     "use_blueprint": {
                         "path": f"tibber_pulse_mqtt/{BLUEPRINT.name}",
-                        "input": {"limit_entity": LIMIT, "up_delay": STABILITY, **inputs},
+                        "input": {"limit_entity": limit_entity, "up_delay": STABILITY, **inputs},
                     },
                 }
             ]
@@ -278,8 +281,8 @@ def test_automation_is_valid() -> None:
 
     branches = config["actions"][1]
     # Both the decrease and the increase end in setting the limit.
-    assert branches["then"][-1]["action"] == "number.set_value"
-    assert branches["else"][-1]["action"] == "number.set_value"
+    for branch in (branches["then"], branches["else"]):
+        assert branch[-1]["action"].template.endswith(".set_value")
     # Both compare with the limit as it is when they run, so that a queued run
     # never sends a value the limit already has.
     for branch in (branches["then"], branches["else"]):
@@ -623,6 +626,34 @@ def test_raises_after_the_room_lasted(tmp_path: Path) -> None:
 
     assert [value for _, value in calls] == [11]
     assert calls[0][0] >= STABILITY
+
+
+@pytest.mark.parametrize("limit_entity", [LIMIT, LIMIT_HELPER], ids=["number", "helper"])
+@pytest.mark.parametrize(
+    ("load", "limit", "expected"), [("18", "10", 7), ("10", "6", 11)], ids=["lower", "raise"]
+)
+def test_limit_can_be_a_number_entity_or_a_helper(
+    tmp_path: Path, limit_entity: str, load: str, limit: str, expected: int
+) -> None:
+    # The car draws its whole limit. 18 A is 3 A above the 15 A, and 10 A with a
+    # car that draws 6 A leaves room for 11 A.
+    _, calls = _run_automation(
+        tmp_path,
+        {"mains_l1": MAINS[0], "charger_l1": CHARGER[0]},
+        {MAINS[0]: "12", CHARGER[0]: limit},
+        [(0, MAINS[0], load)],
+        limit=limit,
+        limit_entity=limit_entity,
+        settle=STABILITY * 2,
+    )
+
+    assert [value for _, value in calls] == [expected]
+
+
+def test_limit_selector_offers_number_entities_and_helpers() -> None:
+    selector = _load_blueprint().inputs["limit_entity"]["selector"]
+
+    assert selector["entity"]["filter"] == [{"domain": ["number", "input_number"]}]
 
 
 def test_load_that_rises_during_the_stability_time_lowers_the_increase(tmp_path: Path) -> None:
