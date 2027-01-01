@@ -363,6 +363,54 @@ def test_limit_never_exceeds_fuse_or_charger_maximum() -> None:
     assert by_charger == (10, True)
 
 
+@pytest.mark.parametrize(
+    ("mains", "charger", "limit", "inputs", "expected"),
+    [
+        # An empty house on a 25 A fuse leaves 24 A
+        ("0", "0", "6", {}, (24, True)),
+        ("0", "0", "6", {"max_charge": 16}, (16, True)),
+        # The room is less than the maximum
+        ("20", "6", "6", {"max_charge": 16}, (10, True)),
+        # At the maximum nothing is sent
+        ("16", "16", "16", {"max_charge": 16}, (16, False)),
+        # A limit set too high by something else is lowered, but only while charging
+        ("20", "20", "20", {"max_charge": 16}, (16, True)),
+        ("0", "0", "20", {"max_charge": 16}, (16, False)),
+        # The household load seems to leave only 9 A, but there is no overload
+        ("23", "8", "20", {"max_charge": 16}, (16, True)),
+        # Overload: 32 A - 8 A is still above the maximum
+        ("32", "32", "32", {"max_charge": 16}, (16, True)),
+        ("28", "16", "16", {"max_charge": 16}, (12, True)),
+        # Below the minimum charge current: paused, and not raised again
+        ("10", "10", "10", {"max_charge": 6, "min_charge": 8}, (0, True)),
+        ("0", "0", "0", {"max_charge": 6, "min_charge": 8}, (0, False)),
+    ],
+)
+def test_maximum_charge_current(
+    mains: str, charger: str, limit: str, inputs: dict[str, Any], expected: tuple[int, bool]
+) -> None:
+    result = _run_in_hass(
+        lambda hass: _evaluate(
+            hass, [mains] * 3, [charger] * 3, limit, inputs={"fuse": "25", **inputs}
+        )
+    )
+
+    assert result == expected
+
+
+def test_limit_above_the_maximum_is_lowered_once(tmp_path: Path) -> None:
+    _, calls = _run_automation(
+        tmp_path,
+        {"mains_l1": MAINS[0], "charger_l1": CHARGER[0], "max_charge": 10},
+        {MAINS[0]: "12", CHARGER[0]: "12"},
+        [(0, MAINS[0], "13"), (0.1, MAINS[0], "12.5")],
+        limit="16",
+        settle=STABILITY * 2,
+    )
+
+    assert [value for _, value in calls] == [10]
+
+
 def test_larger_fuse_input() -> None:
     # Household 14 A on L1 of a 25 A fuse leaves 10 A. On a 16 A fuse L1 would be overloaded.
     result = _run_in_hass(
