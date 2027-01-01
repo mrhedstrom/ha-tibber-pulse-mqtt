@@ -140,6 +140,19 @@ blueprint:
               min: 1
               max: 16
               unit_of_measurement: A
+        max_charge:
+          name: Maximum charge current
+          description: >
+            The limit is never set higher than this. Set it to what the charger's own
+            circuit is made for, if that is less than the main fuse. The default, 63 A,
+            is the largest main fuse and therefore has no effect. It does not replace
+            the maximum current set in the charger by the electrician.
+          default: 63
+          selector:
+            number:
+              min: 6
+              max: 63
+              unit_of_measurement: A
     advanced:
       name: Advanced
       icon: mdi:tune
@@ -260,6 +273,7 @@ variables:
   fuse: "{{ fuse_input | int }}"
   margin: !input margin
   min_charge: !input min_charge
+  max_charge: !input max_charge
   charging_threshold: !input charging_threshold
   up_delay: !input up_delay
   stale_after: !input stale_after
@@ -314,7 +328,8 @@ variables:
     {{ ns.v }}
   # Lowering while the car is not charging changes nothing at the fuse and only
   # costs calls to the charger, which a cloud service may start to refuse.
-  decrease: "{{ charging and (not meter_ok or excess > 0) }}"
+  # A limit above the maximum charge current, set by something else, is also lowered.
+  decrease: "{{ charging and (not meter_ok or excess > 0 or current_limit > max_charge) }}"
   # Room for the charger on the most loaded phase. Charger readings that are
   # out of step with the main meter make this wrong for a while, which is why
   # it is only used to raise the limit, never to lower it.
@@ -335,10 +350,13 @@ variables:
          not yet followed a decrease, the same overload gives the same target
          instead of lowering again at every meter reading. While the car is not
          charging this is 0, so the limit is not raised during an overload. #}
-      {% set t = ([draw - excess, current_limit] | min) | round(0, 'floor') %}
+      {% set t = ([draw - excess, current_limit, max_charge] | min) | round(0, 'floor') %}
       {{ 0 if t < min_charge else t | int }}
+    {% elif decrease %}
+      {# Only the limit is too high. The estimate is never used to lower it. #}
+      {{ 0 if max_charge < min_charge else max_charge | int }}
     {% else %}
-      {% set t = estimate | round(0, 'floor') %}
+      {% set t = [estimate, max_charge] | min | round(0, 'floor') %}
       {{ 0 if t < min_charge else ([t, max_a] | min) | int }}
     {% endif %}
   limit_change: >

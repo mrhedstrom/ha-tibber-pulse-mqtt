@@ -22,8 +22,8 @@ To get a new version of the blueprint later, open it under **Blueprints** and ch
 ## How it works
 
 - The blueprint runs whenever one of the given main meter phases changes, and every 30 seconds. Only the phases with a charger current sensor are taken into account.
-- **Lowering** only happens while the car is charging, and only for the phases the car draws current on. When such a phase is above the main fuse minus the safety margin on the main meter, the limit is lowered at once by the excess, counted from the current the car draws. An overload on a phase the car does not use is not lowered for, since a lower limit would not help. While the car is not charging, the limit is never lowered: it would change nothing at the fuse, and many calls can make a charger's cloud service stop responding. The same overload gives the same limit until the car has followed, so a charger that responds slowly does not make the limit drop step by step.
-- **Raising** also happens while the car is not charging. It uses the household load per phase, the meter current minus the charger current. The new limit is the main fuse minus the safety margin minus the household load on the most loaded phase, capped at the fuse size and the charger's maximum. The room must last for the whole **Stability time for increases** (default 60 seconds): if the household load leaves less room at any moment during that time, the increase starts over with the lower value. So the limit is only raised to what the house has left room for during the whole time, and a load that dips for a moment does not raise it.
+- **Lowering** only happens while the car is charging, and only for the phases the car draws current on. When such a phase is above the main fuse minus the safety margin on the main meter, the limit is lowered at once by the excess, counted from the current the car draws. An overload on a phase the car does not use is not lowered for, since a lower limit would not help. While the car is not charging, the limit is never lowered: it would change nothing at the fuse, and many calls can make a charger's cloud service stop responding. A limit above the **Maximum charge current**, for example set in the charger's app, is also lowered while the car is charging. The same overload gives the same limit until the car has followed, so a charger that responds slowly does not make the limit drop step by step.
+- **Raising** also happens while the car is not charging. It uses the household load per phase, the meter current minus the charger current. The new limit is the main fuse minus the safety margin minus the household load on the most loaded phase, capped at the fuse size, the **Maximum charge current** and the charger's maximum. The room must last for the whole **Stability time for increases** (default 60 seconds): if the household load leaves less room at any moment during that time, the increase starts over with the lower value. So the limit is only raised to what the house has left room for during the whole time, and a load that dips for a moment does not raise it.
 - The charger and the main meter often report at different times, for example a charger that reports through the cloud and a Pulse that reports locally. In between, the household load can look much higher or lower than it is. A too high value only holds back the next increase and never pauses charging. A too low value has to last for the stability time before it raises the limit; if it still does, the overload shows on the meter and the limit is lowered at the next reading.
 - **Chargers that switch between one and three phases**, such as some Zaptec models, are supported. A decrease only looks at the phases the car charges on at the moment. An increase leaves room on every phase with a charger sensor, so that the charger can switch to three phases without overloading the others.
 - Charging is paused (limit 0) when less than the **Minimum charge current** (default 6 A) is available, or when the meter has not reported for **Main meter data timeout** (default 120 seconds) while the car is charging, for example when the Pulse goes offline. The limit is not raised while the meter data is too old.
@@ -40,10 +40,19 @@ The settings are grouped in the sections **Main meter**, **Charger**, **Main fus
 | Main fuse size (A) | 16 | Your main fuse |
 | Safety margin | 1 A | Kept free on every phase |
 | Minimum charge current | 6 A | Below this, charging is paused |
+| Maximum charge current | 63 A | The limit is never set higher than this. The default has no effect. See [Maximum charge current](#maximum-charge-current) |
 | Charging detection threshold | 0.5 A | The car counts as charging when any charger phase is above this. The limit is only lowered while the car is charging |
 | Stability time for increases | 60 s | How long the room for a higher limit must last. The limit is raised to what lasted for the whole time. Decreases are always immediate |
 | Main meter data timeout | 120 s | Charging is paused when the meter has not reported for this long while the car is charging |
 | Batching list | | Optional. The **Batching** list of your Pulse, to turn batching off while the car is charging. See [Faster readings while charging](#faster-readings-while-charging) |
+
+## Maximum charge current
+
+The blueprint knows the size of your main fuse, but not what the charger's own circuit is made for. If that is less than the main fuse, set it as **Maximum charge current**. For example, with a 25 A main fuse and a charger on a 16 A circuit, set 16 A.
+
+This is an extra safeguard. The electrician who installs the charger must still set its maximum current in the charger itself, and the installation must be safe without Home Assistant.
+
+If you set it lower than the **Minimum charge current**, charging is paused.
 
 ## Use a number helper
 
