@@ -7,6 +7,7 @@ import zlib
 import pytest
 
 from custom_components.tibber_pulse_mqtt.obis.streaming import ObisStream, ObisStreamManager
+from custom_components.tibber_pulse_mqtt.parsers.pulse_envelope import MAX_INFLATED_BYTES
 
 DEV = "dev"
 LOGGER = logging.getLogger("streaming-test")
@@ -38,6 +39,16 @@ class Sender:
     def blob(self, text: str, prefix: bytes = b"") -> bytes:
         data = self._compressor.compress(text.encode()) + self._compressor.flush(zlib.Z_SYNC_FLUSH)
         return prefix + data
+
+
+def test_unterminated_telegram_cannot_grow_across_messages_without_limit():
+    sender = Sender()
+    stream = ObisStream(DEV)
+    stream.off = 0
+    stream.z = zlib.decompressobj(-15)
+    assert stream.continue_decompress(sender.blob("x" * MAX_INFLATED_BYTES))[0] == "ok"
+    assert stream.continue_decompress(sender.blob("!"))[0] == "exception"
+    assert not stream.buf and not stream.has_stream()
 
 
 @pytest.fixture

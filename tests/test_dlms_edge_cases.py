@@ -199,6 +199,14 @@ def numeric_item(code: bytes = None, value: bytes = b"\x06\x00\x00\x00\x2a", sca
     return structure(code or obis(), value, scale)
 
 
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+@pytest.mark.parametrize("scaled", [True, False])
+def test_non_finite_measurements_invalidate_the_array(value, scaled):
+    number = b"\x17" + struct.pack(">f", value)
+    bad = numeric_item(value=number) if scaled else structure(obis(), number)
+    assert dlms.parse_dlms_cosem(array_frame(numeric_item(), bad)) is None
+
+
 def test_scaled_values_get_their_unit_and_scale():
     result = dlms.parse_dlms_cosem(array_frame(numeric_item(value=b"\x06\x00\x00\x03\xe8", scale=scaler_unit(-1, 35))))
     assert result == {"1-0:1.7.0": pytest.approx(100.0), "_units": {"1-0:1.7.0": "V"}}

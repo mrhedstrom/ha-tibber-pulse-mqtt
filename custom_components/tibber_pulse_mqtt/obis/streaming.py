@@ -4,6 +4,8 @@ import logging
 import zlib
 from typing import Dict, Optional, Tuple, Literal, List
 
+from ..parsers.pulse_envelope import inflate_bounded
+
 
 class ObisStream:
     """Holds per-device deflate/OBIS parsing state."""
@@ -38,11 +40,14 @@ class ObisStream:
     def continue_decompress(self, blob: bytes) -> Tuple[Literal["ok", "stall", "exception"], Optional[str]]:
         """Try to continue the existing raw-deflate stream."""
         try:
-            out = self.z.decompress(blob[self.off:])  # type: ignore[index]
+            out = inflate_bounded(self.z, blob[self.off:], len(self.buf))
             if out:
                 self.buf.extend(out)
                 return "ok", None
             return "stall", None
+        except ValueError as exc:
+            self.reset()
+            return "exception", str(exc)
         except Exception as exc:  # zlib.error
             return "exception", str(exc)
 
@@ -194,7 +199,7 @@ class ObisStreamManager:
         for off in range(0, max(0, limit) + 1):
             try:
                 z = zlib.decompressobj(-15)
-                out = z.decompress(blob[off:])
+                out = inflate_bounded(z, blob[off:])
                 if out and len(out) > 20 and self._has_obis_markers(out):
                     return off
             except Exception:
@@ -208,7 +213,7 @@ class ObisStreamManager:
         if last is not None and last < len(blob):
             try:
                 z = zlib.decompressobj(-15)
-                out = z.decompress(blob[last:])
+                out = inflate_bounded(z, blob[last:])
                 if out and len(out) > 50 and self._has_obis_markers(out):
                     st.off = last
                     st.z = z
@@ -222,7 +227,7 @@ class ObisStreamManager:
         for off in range(0, max(0, limit) + 1):
             try:
                 z = zlib.decompressobj(-15)
-                out = z.decompress(blob[off:])
+                out = inflate_bounded(z, blob[off:])
                 if out and len(out) > 50 and self._has_obis_markers(out):
                     st.off = off
                     st.z = z

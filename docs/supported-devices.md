@@ -6,7 +6,7 @@ The integration does not depend on a list of known meters. It recognizes the mes
 
 ## Tested devices
 
-The devices below have a raw capture in the automated tests. Every release replays these captures, so a change that breaks one of them is found before it is released.
+The automated tests replay raw captures for the devices below. For the Aidon 6534 with Pulse P1, the tests use a synthetic message matching a verified capture.
 
 | Pulse | Meter | Format | Pulse firmware |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ The devices below have a raw capture in the automated tests. Every release repla
 | Pulse P1 (TLC01) | Landis+Gyr E360 | Uncompressed protobuf with OBIS text | 1.0.8 |
 | Pulse P1 (TLC01) | Landis+Gyr E360 | Plain OBIS text | 1.0.8 |
 | Pulse P1 (TLC01) | Unknown DSMR meter, Netherlands | Compressed protobuf with OBIS text | 1.0.8 |
+| Pulse P1 (TLC01 rev C, Lando Edition) | Aidon 6534 | Compressed protobuf with binary DLMS/COSEM | 1.0.8 |
 | Pulse HAN (Hw F) | Aidon 6534 | DLMS/COSEM | 1.2.5 |
 | Pulse HAN (Hw F) | Kaifa MA105H2E, single-phase, Norway | DLMS/COSEM, Kaifa lists | 1.2.5 |
 | Pulse HAN (Hw F) | Kaifa MA304H3E, three-phase, Norway | DLMS/COSEM, Kaifa lists | 1.2.5 |

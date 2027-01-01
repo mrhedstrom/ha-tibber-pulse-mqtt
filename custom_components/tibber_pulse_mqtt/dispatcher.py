@@ -26,7 +26,7 @@ from .parsers.pulse_envelope import (
     split_obis_frames,
 )
 from .parsers.obis_text import parse_obis_text
-from .parsers.dlms_cosem import parse_dlms, iter_dlms_frames_in_blob
+from .parsers.dlms_cosem import iter_dlms_frames_in_blob, parse_compressed_hdlc, parse_dlms
 from .parsers.pulse_debug import parse_batching_answer, parse_pulse_debug_text
 
 from .obis.full_db import mbus_channel
@@ -418,9 +418,19 @@ class TibberDispatcher:
             except Exception:
                 pass
 
-            multi_text = decode_multi_chunk_stream(payload)
-            if multi_text:
-                obis_frames = split_obis_frames(multi_text)
+            try:
+                decoded_batch = decode_multi_chunk_stream(payload)
+            except ValueError as exc:
+                self._bump_decode(dev_id, False, topic=topic, payload=payload, had_blob=True, zerr=str(exc))
+                return
+            if decoded_batch and decoded_batch.startswith(b"\x7e"):
+                obis = parse_compressed_hdlc(decoded_batch)
+                if obis:
+                    self._decoded(dev_id, [obis], dlms=True)
+                self._bump_decode(dev_id, bool(obis), topic=topic, payload=payload, had_blob=True)
+                return
+            if decoded_batch:
+                obis_frames = split_obis_frames(decoded_batch)
                 telegrams = []
                 for frame in obis_frames:
                     obis = parse_obis_text(frame.decode("utf-8", errors="ignore"))
@@ -431,7 +441,7 @@ class TibberDispatcher:
                     if self.debug:
                         _LOGGER.debug(
                             "multi-chunk decode OK for %s (%d bytes, %d frames)",
-                            dev_id, len(multi_text), len(obis_frames)
+                            dev_id, len(decoded_batch), len(obis_frames)
                         )
                     self._bump_decode(dev_id, True, topic=topic, payload=payload, offset=None, had_blob=True)
                     return

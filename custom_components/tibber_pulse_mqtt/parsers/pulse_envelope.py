@@ -115,13 +115,27 @@ def iter_len_delimited(buf: bytes, depth: int = 0, max_depth: int = 8) -> Iterab
 # Try multiple wbits (auto zlib/gzip, zlib, raw-deflate, gzip)
 _WBITS_TRY = (47, 15, -15, 31)
 
+# Allow large text batches but never inflate an arbitrary MQTT payload without a limit.
+MAX_INFLATED_BYTES = 256 * 1024
+
+
+def inflate_bounded(stream, data: bytes, buffered: int = 0) -> bytes:
+    remaining = MAX_INFLATED_BYTES - buffered
+    out = stream.decompress(data, remaining + 1)
+    if len(out) > remaining:
+        raise ValueError("Pulse decompression limit exceeded")
+    return out
+
+
 def _try_decompress_once(blob: bytes):
     """Try to decompress blob from offset 0 with several wbits."""
     for w in _WBITS_TRY:
         try:
-            out = zlib.decompress(blob, wbits=w)
-            return (0, w, out)  # (offset, wbits, out)
-        except Exception:
+            stream = zlib.decompressobj(w)
+            out = inflate_bounded(stream, blob)
+            if stream.eof:
+                return (0, w, out)
+        except (ValueError, zlib.error):
             continue
     return None
 
@@ -135,13 +149,8 @@ def _scan_offsets_and_decompress(buf: bytes, max_offset: int = 512):
         return None
     scan_upto = min(max_offset, max(0, n - 8))
     for off in range(0, scan_upto + 1):
-        chunk = buf[off:]
-        for w in _WBITS_TRY:
-            try:
-                out = zlib.decompress(chunk, wbits=w)
-                return (off, w, out)
-            except Exception:
-                continue
+        if hit := _try_decompress_once(buf[off:]):
+            return off, hit[1], hit[2]
     return None
 
 def pick_best_candidate_from_blob(blob: bytes) -> bytes | None:
@@ -168,14 +177,7 @@ def pick_best_candidate_from_blob(blob: bytes) -> bytes | None:
 
 def _read_varint_simple(buf: bytes, pos: int):
     """Simple varint reader for the multi-chunk decoder."""
-    result, shift = 0, 0
-    while pos < len(buf):
-        b = buf[pos]; pos += 1
-        result |= (b & 0x7F) << shift
-        if not (b & 0x80):
-            return result, pos
-        shift += 7
-    raise ValueError("unexpected EOF in varint")
+    return _read_varint(buf, pos, len(buf))
 
 def _read_field_simple(buf: bytes, pos: int):
     """Read one protobuf field. Returns (field_number, wire_type, value, new_pos) or None."""
@@ -207,7 +209,7 @@ def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
     Decode a batched Tibber Pulse P1 MQTT payload.
     The chunks hold either the pieces of one Zlib stream or, when compression is turned
     off in the Pulse, one plain-text telegram each.
-    Returns the OBIS plaintext of all telegrams, or None if decoding fails.
+    Return text telegrams or a binary HDLC frame, even when labelled P1.
     """
     # Step 1: Collect all outer Field-2 chunks (the repeated blobs)
     outer_chunks = []
@@ -217,7 +219,7 @@ def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
         if field is None:
             break
         fn, wt, val, pos = field
-        if wt == 2:
+        if fn == 2 and wt == 2:
             outer_chunks.append(val)
 
     if not outer_chunks:
@@ -226,17 +228,22 @@ def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
     # Step 2: From each chunk extract the data fragment (Field 3, not "P1")
     fragments = []
     for chunk in outer_chunks:
-        if b"P1" not in chunk:
-            continue
+        marker = None
+        parts = []
         cpos = 0
         while cpos < len(chunk):
             field = _read_field_simple(chunk, cpos)
             if field is None:
-                break
+                return None
             fn, wt, val, cpos = field
-            # Field 3 is the data fragment; Field 2 = "P1" string is skipped
-            if wt == 2 and val != b"P1":
-                fragments.append(val)
+            if cpos > len(chunk) or not 0 < fn <= _MAX_FIELD_NUMBER:
+                return None
+            if fn == 2 and wt == 2:
+                marker = val
+            if fn == 3 and wt == 2:
+                parts.append(val)
+        if marker == b"P1":
+            fragments.extend(parts)
 
     if not fragments:
         return None
@@ -248,19 +255,21 @@ def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
     if combined.startswith(b"/") and b"!" in combined:
         return combined
 
-    if len(fragments) < 2:
+    # A P1-labelled chunk can contain binary DLMS. A sync flush emits all
+    # bytes but leaves the zlib stream open, so HDLC must verify integrity.
+    try:
+        stream = zlib.decompressobj()
+        out = inflate_bounded(stream, combined)
+    except zlib.error as exc:
+        _LOGGER.debug("decode_multi_chunk_stream: zlib failed: %s", exc)
         return None
 
-    # Step 3: Decompress all fragments as one Zlib stream
-    try:
-        d = zlib.decompressobj(wbits=15)
-        out = d.decompress(combined)
-        out += d.flush()
-        if out:
-            return out
-    except Exception as exc:
-        _LOGGER.debug("decode_multi_chunk_stream: zlib failed: %s", exc)
-
+    if out.startswith(b"\x7e"):
+        if stream.unused_data or not (stream.eof or combined.endswith(b"\x00\x00\xff\xff")):
+            raise ValueError("Incomplete or trailing compressed HDLC data")
+        return out
+    if len(fragments) >= 2 and out:
+        return out
     return None
 
 
