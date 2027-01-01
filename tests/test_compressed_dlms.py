@@ -38,7 +38,6 @@ def test_binary_measurements_in_a_single_p1_fragment(tmp_path, compress):
     assert manager.units["1-0:1.7.0"] == "W"
     assert manager.units["1-0:31.7.0"] == "A"
     assert manager.units["1-0:32.7.0"] == "V"
-    assert dispatcher.sends_dlms(PULSE_ID)
     assert dispatcher.decode_counters(PULSE_ID)["err"] == 0
 
 

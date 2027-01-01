@@ -232,10 +232,10 @@ def _spy_on_telegrams(monkeypatch, before=None) -> list:
     messages: list = []
     decoded = TibberDispatcher._decoded
 
-    def spy(self, dev_id, telegrams, *, dlms):
+    def spy(self, dev_id, telegrams):
         messages.append(telegrams)
         for part in before(telegrams) if before else [telegrams]:
-            decoded(self, dev_id, part, dlms=dlms)
+            decoded(self, dev_id, part)
 
     monkeypatch.setattr(TibberDispatcher, "_decoded", spy)
     return messages

@@ -121,7 +121,7 @@ A Pulse can compress the data it sends while batching is on. The integration rea
 | --- | --- | --- |
 | Compression (restarts Pulse) | Configuration switch, disabled by default | Turns compression of batched data on or off. **Every change restarts the Pulse.** |
 
-- Only a Pulse that answers commands, whose STATUS message has the field `mdb_zlib` and that sends its data as OBIS text (Pulse P1) gets the switch. A Pulse HAN does not get it, since it is not known how its compressed data would look.
+- Only a Pulse that answers commands and whose STATUS message has the field `mdb_zlib` gets the switch. Every tested Pulse P1 has the field, whatever data the meter sends. No tested Pulse HAN has it.
 - The switch shows what the Pulse reports in its STATUS message. After a change it shows the old setting until the Pulse has restarted and sent its next STATUS. Until then, choosing the same setting again does nothing, so the Pulse is not restarted twice.
 - Choosing the setting the Pulse already has sends nothing.
 - The Pulse keeps the setting after a restart and when the integration is removed.

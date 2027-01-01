@@ -8,6 +8,7 @@
 
 ### Fixed
 - Electricity sensors now appear when a Pulse P1 sends compressed binary meter readings, as seen with the Aidon 6534.
+- The **Compression (restarts Pulse)** switch is now also available for such a Pulse P1. It is disabled by default. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#compression)
 
 ## [0.7.0]
 
