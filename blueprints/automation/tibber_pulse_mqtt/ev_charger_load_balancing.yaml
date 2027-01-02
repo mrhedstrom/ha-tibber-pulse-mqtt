@@ -326,6 +326,18 @@ variables:
       {% set ns.v = [ns.v, (states(mains_entities[i]) | float(0)) - (fuse - margin)] | max %}
     {% endfor %}
     {{ ns.v }}
+  # The limit that removes the overload on every phase above. The phases can draw
+  # different currents, so each overload is taken from the current of its own phase
+  # and the lowest result counts.
+  reduced: >
+    {% set ns = namespace(v=[]) %}
+    {% for i in phases if states(charger_entities[i]) | float(0) > charging_threshold %}
+      {% set over = (states(mains_entities[i]) | float(0)) - (fuse - margin) %}
+      {% if over > 0 %}
+        {% set ns.v = ns.v + [(states(charger_entities[i]) | float(0)) - over] %}
+      {% endif %}
+    {% endfor %}
+    {{ ns.v | min if ns.v | count > 0 else current_limit }}
   # Lowering while the car is not charging changes nothing at the fuse and only
   # costs calls to the charger, which a cloud service may start to refuse.
   # A limit above the maximum charge current, set by something else, is also lowered.
@@ -348,9 +360,8 @@ variables:
     {% elif excess > 0 %}
       {# Lowered from what the car draws, not from the limit: while the car has
          not yet followed a decrease, the same overload gives the same target
-         instead of lowering again at every meter reading. While the car is not
-         charging this is 0, so the limit is not raised during an overload. #}
-      {% set t = ([draw - excess, current_limit, max_charge] | min) | round(0, 'floor') %}
+         instead of lowering again at every meter reading. #}
+      {% set t = ([reduced, current_limit, max_charge] | min) | round(0, 'floor') %}
       {{ 0 if t < min_charge else t | int }}
     {% elif decrease %}
       {# Only the limit is too high. The estimate is never used to lower it. #}
