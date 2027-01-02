@@ -599,6 +599,33 @@ def test_lowers_again_when_overload_remains_after_the_car_followed() -> None:
 
 
 
+@pytest.mark.parametrize(
+    ("mains", "charger", "limit", "expected"),
+    [
+        # Only L2 is overloaded, by 3 A, and the car draws 10 A on it
+        (["15", "18", "12"], ["16", "10", "10"], "16", (7, True)),
+        # The same overload gives the same limit until the car has followed
+        (["15", "18", "12"], ["16", "10", "10"], "7", (7, False)),
+        # L1 is the most overloaded (16 - 4 = 12 A), but L2 needs a lower limit (10 - 2 = 8 A)
+        (["19", "17", "12"], ["16", "10", "10"], "16", (8, True)),
+        # The other way around: L1 needs 9 - 2 = 7 A, L2 16 - 4 = 12 A
+        (["17", "19", "12"], ["9", "16", "9"], "16", (7, True)),
+        # The phase with the lowest current is not overloaded, so it does not count
+        (["18", "10", "10"], ["16", "7", "7"], "16", (13, True)),
+        # Even the minimum charge current does not help L2, so charging is paused
+        (["10", "16", "10"], ["10", "4", "10"], "10", (0, True)),
+        # The same current on every phase: the largest overload decides
+        (["18", "16", "12"], ["12", "12", "12"], "12", (9, True)),
+    ],
+)
+def test_decrease_is_calculated_per_phase(
+    mains: list[str], charger: list[str], limit: str, expected: tuple[int, bool]
+) -> None:
+    result = _run_in_hass(lambda hass: _evaluate(hass, mains, charger, limit))
+
+    assert result == expected
+
+
 def test_charger_phase_without_meter_phase_pauses_while_charging() -> None:
     # Charger L2 is given, but meter L2 is left empty: treated as missing meter data.
     result = _run_in_hass(
