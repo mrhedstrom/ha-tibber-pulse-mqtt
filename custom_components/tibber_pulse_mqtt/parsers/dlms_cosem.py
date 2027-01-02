@@ -323,30 +323,7 @@ def parse_dlms(blob: bytes) -> Optional[Dict[str, Any]]:
     return _parse_positional_dlms(blob)
 
 
-def _valid_hdlc_crc(data: bytes) -> bool:
-    """CRC-16/X-25 residue over the protected bytes including the transmitted CRC."""
-    crc = 0xFFFF
-    for byte in data:
-        crc ^= byte
-        for _ in range(8):
-            crc = (crc >> 1) ^ (0x8408 if crc & 1 else 0)
-    return crc == 0xF0B8
-
-
-def parse_compressed_hdlc(frame: bytes) -> Optional[Dict[str, Any]]:
-    """Accept a single unsegmented, checksum-protected DLMS array notification."""
-    if len(frame) < 14 or frame[0] != _HDLC_FLAG or frame[-1] != _HDLC_FLAG:
-        return None
-    # Type A, segmentation bit clear, 11-bit length excluding the two flags.
-    if len(frame) > 2049 or int.from_bytes(frame[1:3], "big") != 0xA000 + len(frame) - 2:
-        return None
-    llc = frame.find(_LLC_HEADER, 8, 30)
-    if llc < 0 or not _valid_hdlc_crc(frame[1:llc]) or not _valid_hdlc_crc(frame[1:-1]):
-        return None
-    return parse_dlms_cosem(frame[:-3], strict=True)
-
-
-def parse_dlms_cosem(blob: bytes, *, strict: bool = False) -> Optional[Dict[str, Any]]:
+def parse_dlms_cosem(blob: bytes) -> Optional[Dict[str, Any]]:
     """
     Parse an HDLC-framed DLMS/COSEM DataNotification with OBIS-coded values.
     Returns {obis_code: float, "_units": {obis_code: unit_str}} or None.
@@ -355,7 +332,7 @@ def parse_dlms_cosem(blob: bytes, *, strict: bool = False) -> Optional[Dict[str,
     if pos is None:
         return None
 
-    if not strict and pos < len(blob) and blob[pos] == _TAG_STRUCTURE:
+    if pos < len(blob) and blob[pos] == _TAG_STRUCTURE:
         flat = _parse_flat_structure(blob, pos)
         if flat:
             result, units = flat
@@ -376,27 +353,27 @@ def parse_dlms_cosem(blob: bytes, *, strict: bool = False) -> Optional[Dict[str,
 
     for _ in range(count):
         if pos >= len(blob) or blob[pos] != _TAG_STRUCTURE:
-            return None
+            break
         pos += 1
 
         if pos >= len(blob):
-            return None
+            break
         num_members = blob[pos]
         pos += 1
 
-        if num_members not in (2, 3):
-            return None
+        if num_members < 2:
+            break
 
         # Member 1: OBIS code — octet-string of exactly 6 bytes
         if pos >= len(blob) or blob[pos] != _TAG_OCTET_STRING:
-            return None
+            break
         pos += 1
         if pos >= len(blob):
-            return None
+            break
         obis_len = blob[pos]
         pos += 1
         if obis_len != 6 or pos + 6 > len(blob):
-            return None
+            break
         a, b, c, d, e, _f = blob[pos:pos + 6]
         obis_code = f"{a}-{b}:{c}.{d}.{e}"
         pos += 6
@@ -404,12 +381,12 @@ def parse_dlms_cosem(blob: bytes, *, strict: bool = False) -> Optional[Dict[str,
         # 2-member structure: second member is a non-numeric value (e.g. datetime)
         if num_members == 2:
             if pos >= len(blob):
-                return None
+                break
             numeric = _read_numeric(blob, pos)
             if numeric is not None:
                 raw_val, pos = numeric
                 if not math.isfinite(raw_val):
-                    return None
+                    continue
                 result[obis_code] = raw_val
                 unit = _obis_metadata(obis_code).get("unit")
                 if unit:
@@ -420,11 +397,10 @@ def parse_dlms_cosem(blob: bytes, *, strict: bool = False) -> Optional[Dict[str,
             pos += 1
             if val_tag in (_TAG_OCTET_STRING, _TAG_VISIBLE_STRING):
                 if pos >= len(blob):
-                    return None
+                    break
                 skip_len = blob[pos]
                 pos += 1 + skip_len
-            elif strict:
-                return None
+            # skip and continue — we don't emit non-numeric values
             continue
 
         # Member 2: numeric value
@@ -461,13 +437,13 @@ def parse_dlms_cosem(blob: bytes, *, strict: bool = False) -> Optional[Dict[str,
 
         actual = raw_val * (10.0 ** scaler) if scaler != 0 else raw_val
         if not math.isfinite(actual):
-            return None
+            continue
         result[obis_code] = actual
         unit_str = _DLMS_UNITS.get(unit_code)
         if unit_str:
             units[obis_code] = unit_str
 
-    if not result or (strict and pos != len(blob)):
+    if not result:
         return None
 
     result["_units"] = units
@@ -485,3 +461,22 @@ def iter_dlms_frames_in_blob(blob: bytes) -> Iterable[bytes]:
             frames.pop(field_bytes, None)
             frames[field_bytes] = None
     yield from frames
+
+
+def split_hdlc_frames(data: bytes) -> Iterable[bytes]:
+    """Yield every whole HDLC frame of a decompressed batch, oldest first.
+
+    The frames follow each other without a length of their own in the envelope, so the
+    length in the frame header is used. What comes after data that is not a whole frame
+    cannot be found. Checksums are not verified, as for the other formats.
+    """
+    pos = 0
+    while pos + 3 <= len(data) and data[pos] == _HDLC_FLAG and data[pos + 1] >> 4 == 0xA:
+        length = int.from_bytes(data[pos + 1:pos + 3], "big") & 0x07FF  # without the two flags
+        end = pos + length + 2
+        frame = data[pos:end]
+        if len(frame) != length + 2 or frame[-1] != _HDLC_FLAG:
+            return
+        yield frame
+        # Two frames may share one flag
+        pos = end if data[end:end + 1] == bytes([_HDLC_FLAG]) else end - 1

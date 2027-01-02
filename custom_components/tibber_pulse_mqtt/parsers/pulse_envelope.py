@@ -209,7 +209,8 @@ def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
     Decode a batched Tibber Pulse P1 MQTT payload.
     The chunks hold either the pieces of one Zlib stream or, when compression is turned
     off in the Pulse, one plain-text telegram each.
-    Return text telegrams or a binary HDLC frame, even when labelled P1.
+    Returns the OBIS plaintext or the HDLC frames (DLMS) of all telegrams, or None if
+    decoding fails. Raises ValueError if the data is too large.
     """
     # Step 1: Collect all outer Field-2 chunks (the repeated blobs)
     outer_chunks = []
@@ -255,8 +256,8 @@ def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
     if combined.startswith(b"/") and b"!" in combined:
         return combined
 
-    # A P1-labelled chunk can contain binary DLMS. A sync flush emits all
-    # bytes but leaves the zlib stream open, so HDLC must verify integrity.
+    # Step 3: Decompress all fragments as one Zlib stream. The Pulse flushes it after each
+    # telegram but never ends it.
     try:
         stream = zlib.decompressobj()
         out = inflate_bounded(stream, combined)
@@ -264,11 +265,8 @@ def decode_multi_chunk_stream(payload: bytes) -> Optional[bytes]:
         _LOGGER.debug("decode_multi_chunk_stream: zlib failed: %s", exc)
         return None
 
-    if out.startswith(b"\x7e"):
-        if stream.unused_data or not (stream.eof or combined.endswith(b"\x00\x00\xff\xff")):
-            raise ValueError("Incomplete or trailing compressed HDLC data")
-        return out
-    if len(fragments) >= 2 and out:
+    # A single fragment of text is left to ObisStream, which can continue a stream
+    if out.startswith(b"\x7e") or (len(fragments) >= 2 and out):
         return out
     return None
 

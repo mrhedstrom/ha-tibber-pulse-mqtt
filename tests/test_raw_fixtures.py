@@ -10,6 +10,7 @@ import pytest
 from custom_components.tibber_pulse_mqtt.const import CONF_SAVE_RAW_DATA
 from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher, _latest_readings
 from custom_components.tibber_pulse_mqtt.parsers.dlms_cosem import iter_dlms_frames_in_blob
+from custom_components.tibber_pulse_mqtt.parsers.pulse_debug import parse_batching_answer, parse_pulse_debug_text
 from custom_components.tibber_pulse_mqtt.parsers.pulse_envelope import iter_len_delimited
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES
 from custom_components.tibber_pulse_mqtt.sensor import TibberCloudConnectionSensor, TibberSensor, _unique_id_for_obis
@@ -68,7 +69,13 @@ def _load_fixture_records(raw_file):
         if line.strip()
     ]
     assert records, f"{raw_file.name} contains no MQTT messages"
-    return records
+    return [record for record in records if not _is_pulse_answer(record)]
+
+
+def _is_pulse_answer(record):
+    """Whether the Pulse answers a command or sends a Debug text, which carry no readings."""
+    payload = base64.b64decode(record["payload"])
+    return parse_pulse_debug_text(payload) is not None or parse_batching_answer(payload) is not None
 
 
 def _is_status_record(record):

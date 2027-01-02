@@ -5,7 +5,7 @@ import logging
 import asyncio
 from collections import defaultdict
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Dict, Any, Optional
+from typing import TYPE_CHECKING, Callable, Dict, Any, Iterable, Optional
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -26,7 +26,7 @@ from .parsers.pulse_envelope import (
     split_obis_frames,
 )
 from .parsers.obis_text import parse_obis_text
-from .parsers.dlms_cosem import iter_dlms_frames_in_blob, parse_compressed_hdlc, parse_dlms
+from .parsers.dlms_cosem import iter_dlms_frames_in_blob, parse_dlms, split_hdlc_frames
 from .parsers.pulse_debug import parse_batching_answer, parse_pulse_debug_text
 
 from .obis.full_db import mbus_channel
@@ -391,21 +391,8 @@ class TibberDispatcher:
         if blob:
             # DLMS/COSEM binary path (Aidon V2 and similar HAN meters).
             # Checked before feed_blob to avoid wasted deflate attempts on binary frames.
-            try:
-                telegrams = []
-                for hdlc_frame in iter_dlms_frames_in_blob(payload):
-                    try:
-                        obis = parse_dlms(hdlc_frame)
-                    except Exception:
-                        continue
-                    if obis:
-                        telegrams.append(obis)
-                if telegrams:
-                    self._decoded(dev_id, telegrams)
-                    self._bump_decode(dev_id, True, topic=topic, payload=payload, offset=None, had_blob=True, zerr=None)
-                    return
-            except Exception:
-                pass
+            if self._decode_dlms_frames(dev_id, topic, payload, iter_dlms_frames_in_blob(payload)):
+                return
 
             try:
                 decoded_batch = decode_multi_chunk_stream(payload)
@@ -413,10 +400,8 @@ class TibberDispatcher:
                 self._bump_decode(dev_id, False, topic=topic, payload=payload, had_blob=True, zerr=str(exc))
                 return
             if decoded_batch and decoded_batch.startswith(b"\x7e"):
-                obis = parse_compressed_hdlc(decoded_batch)
-                if obis:
-                    self._decoded(dev_id, [obis])
-                self._bump_decode(dev_id, bool(obis), topic=topic, payload=payload, had_blob=True)
+                if not self._decode_dlms_frames(dev_id, topic, payload, split_hdlc_frames(decoded_batch)):
+                    self._bump_decode(dev_id, False, topic=topic, payload=payload, had_blob=True)
                 return
             if decoded_batch:
                 obis_frames = split_obis_frames(decoded_batch)
@@ -514,6 +499,25 @@ class TibberDispatcher:
             return
 
         self._bump_decode(dev_id, False, topic=topic, payload=payload, offset=None, had_blob=False)
+
+    def _decode_dlms_frames(self, dev_id: str, topic: str, payload: bytes, frames: Iterable[bytes]) -> bool:
+        """Apply the DLMS frames of an envelope, which were compressed or not. False if none could be read."""
+        telegrams = []
+        try:
+            for frame in frames:
+                try:
+                    obis = parse_dlms(frame)
+                except Exception:
+                    continue
+                if obis:
+                    telegrams.append(obis)
+        except Exception:
+            return False
+        if not telegrams:
+            return False
+        self._decoded(dev_id, telegrams)
+        self._bump_decode(dev_id, True, topic=topic, payload=payload, offset=None, had_blob=True, zerr=None)
+        return True
 
     # ------------------------ Logging and raw captures -------------------------
 

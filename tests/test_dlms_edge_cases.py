@@ -201,10 +201,16 @@ def numeric_item(code: bytes = None, value: bytes = b"\x06\x00\x00\x00\x2a", sca
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf")])
 @pytest.mark.parametrize("scaled", [True, False])
-def test_non_finite_measurements_invalidate_the_array(value, scaled):
+def test_a_value_that_is_not_a_finite_number_is_left_out(value, scaled):
     number = b"\x17" + struct.pack(">f", value)
-    bad = numeric_item(value=number) if scaled else structure(obis(), number)
-    assert dlms.parse_dlms_cosem(array_frame(numeric_item(), bad)) is None
+    other = obis(1, 0, 2, 7, 0)
+    bad = numeric_item(other, number) if scaled else structure(other, number)
+    assert dlms.parse_dlms_cosem(array_frame(bad, numeric_item())) == {"1-0:1.7.0": 42.0, "_units": {"1-0:1.7.0": "W"}}
+
+
+@pytest.mark.parametrize("item", [b"\x06\x00\x00\x00\x01", b"\x02\x01" + obis(), b"\x02\x02\x06\x00"])
+def test_the_values_before_an_unexpected_item_are_kept(item):
+    assert dlms.parse_dlms_cosem(array_frame(numeric_item(), item))["1-0:1.7.0"] == 42.0
 
 
 def test_scaled_values_get_their_unit_and_scale():
