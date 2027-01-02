@@ -7,6 +7,7 @@
 - The same blueprint has a new optional setting, **Maximum charge current**, for a charger whose circuit is made for less than the main fuse. Nothing changes until you set it. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md#maximum-charge-current)
 
 ### Improved
+- Troubleshooting for the Pulse setup page: how to start the access point when a short press does not, how to check that the settings were stored, and which device id the topic needs. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/troubleshooting.md#pulse-setup-page)
 - The blueprint for EV charger load balancing now calculates a decrease for each phase, so an overload is removed in one step also when the car draws different currents on the phases. Choose **Re-import blueprint** to get it. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md#how-it-works)
 
 ## [0.7.0]

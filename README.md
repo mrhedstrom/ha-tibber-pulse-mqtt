@@ -158,7 +158,8 @@ If you only need local MQTT, follow only the steps below to configure Tibber Pul
 
 1. Reset the Tibber Pulse  
    Press and hold the side button on the Tibber Pulse for 5 seconds until it resets.  
-   **DO NOT** disconnect the Pulse Power-Up from the Tibber app this time.
+   **DO NOT** disconnect the Pulse Power-Up from the Tibber app this time.  
+   If no Pulse Wi‑Fi appears, see [Troubleshooting](docs/troubleshooting.md#pulse-setup-page).
 2. Connect to the Tibber Pulse Wi‑Fi access point  
    After reset, the Pulse will start its own Wi‑Fi access point.  
      * Connect to it using the Wi‑Fi password printed on the back of the Pulse device (include the dash - in the password).
@@ -175,7 +176,7 @@ If you only need local MQTT, follow only the steps below to configure Tibber Pul
    * Set **mqtt_topic**  
      Use the plain device topic, for example:  
      `tibber-pulse-<your device id>/publish`  
-     If you extracted the certificates, `<your device id>` is the part from your saved `mqtt_topic`, without any `$aws/rules/push_to_kinesis/` prefix.
+     If you extracted the certificates, `<your device id>` is the part from your saved `mqtt_topic`, without any `$aws/rules/push_to_kinesis/` prefix. It is not the `ChipID` in the header of the setup page.
    * Set **mqtt_topic_sub**  
      Use the matching receive topic, for example:  
      `tibber-pulse-<your device id>/receive`  
