@@ -62,9 +62,9 @@ After it starts, a Pulse sends one meter telegram per message. After some time i
 
 The **Batching** list on the device page sends these commands for you, see [Batching](supported-functions.md#batching).
 
-The STATUS message shows both: `mdb` is the setting (`0` or `1`) and stays `1` during a pause, and `bdtl` is the number of seconds left of the pause (`0` when there is none). Both are included in [diagnostics](../README.md#diagnostics) and raw captures, so a shared capture shows why a Pulse sends plain OBIS text.
+The STATUS message shows both: `mdb` is the setting (`0` or `1`) and stays `1` during a pause, and `bdtl` is the number of seconds left of the pause (`0` when there is none). Both are included in [diagnostics](../README.md#diagnostics) and raw captures, so a shared capture shows why a Pulse sends its telegrams one by one.
 
-With `mdb:0`, the Pulse sends the meter telegrams as plain OBIS text, one per message. If you forward the Pulse to Tibber Cloud, we recommend not having batching off for a long time: every telegram then becomes a message to Tibber Cloud, up to one per second depending on the meter, around the clock. How Tibber handles that is not known, and the forwarding queue of 200 messages covers a much shorter outage, about 3 minutes at one message per second.
+With `mdb:0`, the Pulse sends the meter telegrams as they are, one per message: plain OBIS text or, from a meter that uses it, DLMS/COSEM. If you forward the Pulse to Tibber Cloud, we recommend not having batching off for a long time: every telegram then becomes a message to Tibber Cloud, up to one per second depending on the meter, around the clock. How Tibber handles that is not known, and the forwarding queue of 200 messages covers a much shorter outage, about 3 minutes at one message per second.
 
 On a Pulse P1, `batching_disable 900` did not make messages arrive more often: the Pulse sent the meter telegrams as plain OBIS text instead of compressed envelopes, at the same rate. `batching_enable` switched it back. Other users report one message per second while batching is paused, so this seems to depend on the meter or the firmware. The integration reads both formats and gives them the same sensors.
 

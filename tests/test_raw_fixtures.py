@@ -279,6 +279,10 @@ def _stamped_telegrams(payload):
     ]
 
 
+# The clock is redacted in the first one; the others send DLMS, whose clock is not read
+P1_WITHOUT_CLOCK = {"TLC01-3ac2ccfb54", "TLC01-eb6e66df22", "TLC01-1e5451f5b9", "TLC01-2942cf3ea6"}
+
+
 @pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
 def test_the_latest_reading_is_the_one_measured_last(raw_file, tmp_path, monkeypatch):
     """The telegrams come in the order the Pulse got them, in a message and between messages."""
@@ -299,7 +303,7 @@ def test_the_latest_reading_is_the_one_measured_last(raw_file, tmp_path, monkeyp
     clocks = [telegram.get("0-0:1.0.0") for telegrams in messages for telegram in telegrams]
     clocks = [clock for clock in clocks if clock not in (None, "[redacted]")]
     assert clocks == sorted(set(clocks))
-    assert bool(clocks) == (raw_file.name.startswith("TLC01") and "3ac2ccfb54" not in raw_file.name)
+    assert bool(clocks) == (raw_file.name.startswith("TLC01") and raw_file.stem not in P1_WITHOUT_CLOCK)
 
 
 def test_units_and_buffers_of_all_telegrams_in_a_message_are_kept():

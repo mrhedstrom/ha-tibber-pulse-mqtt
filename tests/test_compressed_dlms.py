@@ -1,23 +1,16 @@
-"""Synthetic P1 envelope with a binary DLMS DataNotification, as on a TLC01."""
+"""A Pulse P1 on a meter that sends DLMS, compressed or not: real captures, and batches made of their telegrams."""
+import base64
+import json
 import zlib
 
 import pytest
 
-from tests.test_dispatcher import PULSE_ID, STATUS, TOPIC, make_dispatcher
+from tests.test_dispatcher import PULSE_ID, STATUS, TOPIC, first_record, make_dispatcher
 from tests.test_pulse_envelope import chunked, length_delimited
+from tests.test_raw_fixtures import RAW_FIXTURE_DIR
 
-# Seven numeric fields, no meter identifiers, timestamps or energy totals.
-FRAME = bytes.fromhex("""
-    7e a0a841088313 d98f e6e700 0f4000000000 0107
-    020309060100010700ff06000012d902020f00161b
-    0203090601001f0700ff060000006e02020fff1621
-    020309060100330700ff060000000c02020fff1621
-    020309060100470700ff060000005b02020fff1621
-    020309060100200700ff060000091502020fff1623
-    020309060100340700ff060000092602020fff1623
-    020309060100480700ff060000091802020fff1623
-    f77c 7e
-""")
+PACKED, UNBATCHED, PLAIN = "TLC01-eb6e66df22.jsonl", "TLC01-1e5451f5b9.jsonl", "TLC01-2942cf3ea6.jsonl"  # Aidon 6534
+FRAME = first_record(UNBATCHED)  # one telegram, as the meter sends it
 
 
 def sync_flush(data):
@@ -25,20 +18,30 @@ def sync_flush(data):
     return compressor.compress(data) + compressor.flush(zlib.Z_SYNC_FLUSH)
 
 
-@pytest.mark.parametrize("compress", [sync_flush, zlib.compress])
-def test_binary_measurements_in_a_single_p1_fragment(tmp_path, compress):
+@pytest.mark.parametrize(
+    ("name", "settings", "packed", "raw", "answers"),
+    [(PACKED, (1, 1), 64, 22, 2), (UNBATCHED, (0, 1), 0, 88, 0), (PLAIN, (1, 0), 18, 30, 5)],
+    ids=["compressed", "batching-off", "uncompressed"],
+)
+def test_every_message_of_the_captures_is_read(tmp_path, name, settings, packed, raw, answers):
+    """The answers of the Pulse to commands are in the captures too, and are not decode failures."""
+    lines = (RAW_FIXTURE_DIR / name).read_text(encoding="utf-8").splitlines()
+    records = [json.loads(line) for line in lines]
+    payloads = [base64.b64decode(record["payload"]) for record in records if record["message_type"] == "data"]
+    assert sum(payload.startswith(b"\x7e") for payload in payloads) == raw
+    assert len(payloads) == packed + raw + answers
+    statuses = [json.loads(base64.b64decode(r["payload"]))["status"] for r in records if r["message_type"] == "status"]
+    assert settings in {(status["mdb"], status["mdb_zlib"]) for status in statuses}
+
     dispatcher, manager = make_dispatcher(tmp_path)
-    dispatcher._process_payload_sync("abc", TOPIC, STATUS)
-    dispatcher._process_payload_sync("abc", TOPIC, chunked([compress(FRAME)]))
-    assert manager.readings[PULSE_ID] == pytest.approx({
-        "1-0:1.7.0": 4825,
-        "1-0:31.7.0": 11.0, "1-0:51.7.0": 1.2, "1-0:71.7.0": 9.1,
-        "1-0:32.7.0": 232.5, "1-0:52.7.0": 234.2, "1-0:72.7.0": 232.8,
-    })
-    assert manager.units["1-0:1.7.0"] == "W"
-    assert manager.units["1-0:31.7.0"] == "A"
-    assert manager.units["1-0:32.7.0"] == "V"
-    assert dispatcher.decode_counters(PULSE_ID)["err"] == 0
+    for record in records:
+        dispatcher._process_payload_sync("abc", TOPIC, base64.b64decode(record["payload"]))
+    (pulse_id,) = manager.readings
+    counters = dispatcher.decode_counters(pulse_id)
+    assert (counters["ok"], counters["err"]) == (len(records) - answers, 0)
+    assert len(manager.readings[pulse_id]) == 26
+    assert len(manager.reading_updates) == 26 * (packed + raw)
+    assert manager.units["1-0:1.8.0"] == "Wh" and manager.units["1-0:32.7.0"] == "V"
 
 
 def frame_with_power(watts):
@@ -76,7 +79,7 @@ BATCH = [frame_with_power(watts) for watts in (100, 200, 300)]
 def test_every_telegram_of_a_batch_is_read_and_the_latest_is_shown(tmp_path, parts):
     powers, dispatcher, manager = replay(tmp_path, chunked(parts))
     assert powers == [100, 200, 300]
-    assert len(manager.reading_updates) == 7
+    assert len(manager.reading_updates) == 26
     assert manager.readings[PULSE_ID]["1-0:1.7.0"] == 300
     assert dispatcher.decode_counters(PULSE_ID) == {"total": 2, "ok": 2, "err": 0}
 
@@ -102,7 +105,7 @@ def test_damaged_binary_data_never_publishes_partial_readings(tmp_path, packed):
     assert powers == [] and not manager.reading_updates
     assert dispatcher.decode_counters(PULSE_ID)["err"] == 1
     dispatcher._process_payload_sync("abc", TOPIC, chunked([sync_flush(FRAME)]))
-    assert len(manager.reading_updates) == 7
+    assert len(manager.reading_updates) == 26
 
 
 def test_a_truncated_inner_protobuf_field_is_rejected(tmp_path):

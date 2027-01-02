@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -15,11 +14,10 @@ from custom_components.tibber_pulse_mqtt import entity as entity_module
 from custom_components.tibber_pulse_mqtt import switch as switch_platform
 from custom_components.tibber_pulse_mqtt.const import DOMAIN, StatusReply
 from tests.cloud_helpers import PULSE_ID, TOPIC, FakeIssues, run
-from tests.test_compressed_dlms import FRAME, sync_flush
+from tests.test_compressed_dlms import PACKED
 from tests.test_dispatcher import make_dispatcher
 from tests.test_pulse_commands import RECEIVE, FakeBridge, _replay, make_hub
-from tests.test_pulse_envelope import chunked
-from tests.test_raw_fixtures import RAW_FIXTURES, _load_fixture_records
+from tests.test_raw_fixtures import RAW_FIXTURE_DIR, RAW_FIXTURES, _load_fixture_records
 
 TIMEOUT = 0.05
 ON, OFF = {"mdb": 1, "mdb_zlib": 1}, {"mdb": 1, "mdb_zlib": 0}
@@ -130,13 +128,11 @@ def test_every_pulse_p1_and_no_pulse_han_reports_the_setting(raw_file, tmp_path)
 
 def test_a_pulse_p1_that_sends_dlms_gets_the_switch(tmp_path):
     dispatcher, manager = make_dispatcher(tmp_path)
-    status = json.dumps({"status": {"ID": PULSE_ID, "hwmodel": "TLC01", **ON}}).encode()
-    dispatcher._process_payload_sync("abc", TOPIC, status)
-    dispatcher._process_payload_sync("abc", TOPIC, chunked([sync_flush(FRAME)]))
-    assert manager.reading_updates
+    _replay(dispatcher, _load_fixture_records(RAW_FIXTURE_DIR / PACKED))
+    (pulse_id,) = manager.readings
     hub = make_hub()
     hub.dispatcher = dispatcher
-    hub._receive_replies[PULSE_ID] = StatusReply.ANSWERED
+    hub._receive_replies[pulse_id] = StatusReply.ANSWERED
     assert len(set_up(hub)) == 1
 
 

@@ -5,10 +5,7 @@
 ### Added
 - The blueprint for EV charger load balancing can now set a number helper (`input_number`), for chargers without a number entity for the maximum current. Choose **Re-import blueprint** to get the new version. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md#use-a-number-helper)
 - The same blueprint has a new optional setting, **Maximum charge current**, for a charger whose circuit is made for less than the main fuse. Nothing changes until you set it. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md#maximum-charge-current)
-
-### Fixed
-- Electricity sensors now appear when a Pulse P1 sends compressed binary meter readings, as seen with the Aidon 6534.
-- The **Compression (restarts Pulse)** switch is now also available for such a Pulse P1. It is disabled by default. [Read more](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-functions.md#compression)
+- Support for the Aidon 6534 meter with a Pulse P1, with compression on or off. Other meters that send DLMS/COSEM data through a Pulse P1 may now work too. [Supported devices](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/supported-devices.md)
 
 ## [0.7.0]
 

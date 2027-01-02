@@ -33,7 +33,7 @@ More documentation:
 - [Blueprint](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/blob/main/docs/ev-charger-load-balancing.md) for EV charger load balancing against the main fuse
 - Robust binary parsers:
   - Protobuf + zlib (P1 / DSMR)
-  - DLMS/COSEM DataNotification (HAN meters)
+  - DLMS/COSEM DataNotification (HAN meters, and some P1 meters)
 
 ## Installation via Home Assistant Marketplace
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=mrhedstrom&repository=ha-tibber-pulse-mqtt)
@@ -486,6 +486,7 @@ The integration supports multiple data formats used by different Tibber Pulse va
 
 - Devices such as Pulse P1 typically emit protobuf-encapsulated data with zlib-compressed OBIS payloads.
 - Sometimes sensors such as Pulse P1 emits raw OBIS payloads.
+- A Pulse P1 on a meter that sends DLMS/COSEM, such as the Aidon 6534, passes it on in the same ways.
 - HAN devices (e.g. Aidon V2) use DLMS/COSEM and provide OBIS values directly in binary DataNotification messages.
 
 All formats are automatically detected and decoded.
