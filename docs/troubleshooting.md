@@ -25,6 +25,18 @@ With [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud), **Ena
 
 Tibber does not document these messages, so read them before you share a log. The line contains your Pulse ID, and a message may contain an address or ID that belongs to your Pulse, such as a firmware address. See [Pulse commands](pulse-commands.md) for the commands that are known.
 
+## Pulse setup page
+
+Seen with a Pulse HAN (TLC01, firmware 1.0.8, hardware C).
+
+| Symptom | Likely cause and fix |
+| --- | --- |
+| No Pulse Wi‑Fi access point after a 5 second press | Pull the Pulse out of the meter port, hold the side button, and put it back while you hold it. The light blinks white and the access point appears. |
+| The fields are empty and **mqtt_port** is back to 8883 after **Apply** | The settings were not stored. Before you click **Apply**, reload the page and check that **ssid**, **mqtt_url**, **mqtt_port** and **mqtt_topic** show your values. |
+| The topic gets no messages although the Pulse is online | The topic uses the `ChipID` from the page header. Use the device id from the cloud `mqtt_topic` you saved, in `tibber-pulse-<your device id>/publish`. |
+| The Pulse joins your Wi‑Fi, sends nothing and leaves after about 5 minutes | It cannot reach the broker. Check host, port and the firewall between the Wi‑Fi and the broker; the broker log shows no connection attempt. For a local broker without TLS, leave **ca_cert**, **certificate** and **private_key** empty. The status line of the page can show `WiFiErr` until the next successful setup. |
+| The setup page closes while you work | Your computer or phone may leave the Pulse access point and rejoin a known network. Connect again and finish the page in one go. |
+
 ## Common problems
 
 | Symptom | Likely cause and fix |
