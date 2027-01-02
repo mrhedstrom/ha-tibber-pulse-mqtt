@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
-import base64
 from types import SimpleNamespace
 
 import pytest
@@ -16,9 +14,10 @@ from custom_components.tibber_pulse_mqtt import entity as entity_module
 from custom_components.tibber_pulse_mqtt import switch as switch_platform
 from custom_components.tibber_pulse_mqtt.const import DOMAIN, StatusReply
 from tests.cloud_helpers import PULSE_ID, TOPIC, FakeIssues, run
+from tests.test_compressed_dlms import PACKED
 from tests.test_dispatcher import make_dispatcher
 from tests.test_pulse_commands import RECEIVE, FakeBridge, _replay, make_hub
-from tests.test_raw_fixtures import RAW_FIXTURES, _is_status_record, _load_fixture_records
+from tests.test_raw_fixtures import RAW_FIXTURE_DIR, RAW_FIXTURES, _load_fixture_records
 
 TIMEOUT = 0.05
 ON, OFF = {"mdb": 1, "mdb_zlib": 1}, {"mdb": 1, "mdb_zlib": 0}
@@ -41,12 +40,11 @@ class FakePulse:
     """
 
     def __init__(self, status=None, *, answer="Debug: Data compression:{value} (rebooting ...)",
-                 reply=StatusReply.ANSWERED, dlms=False, sends_status=False, fail=None):
+                 reply=StatusReply.ANSWERED, sends_status=False, fail=None):
         self.status = dict(ON if status is None else status)
         self.answer, self.sends_status = answer, sends_status
         self.hub = make_hub(bridge=FakeBridge(answer=self._receive, fail=fail))
         self.hub._receive_replies[PULSE_ID] = reply
-        self.hub.dispatcher.sends_dlms = lambda pulse_id: dlms
         self._store()
 
     def _store(self):
@@ -94,67 +92,48 @@ def turn(pulse, on: bool) -> None:
 
 
 @pytest.mark.parametrize(
-    ("status", "reply", "dlms", "count"),
+    ("status", "reply", "count"),
     [
-        (ON, StatusReply.ANSWERED, False, 1),
-        (OFF, StatusReply.ANSWERED, False, 1),
-        (ON, StatusReply.UNKNOWN_COMMAND, False, 1),
-        (ON, StatusReply.NO_ANSWER, False, 0),
-        (ON, None, False, 0),
-        ({"mdb": 1}, StatusReply.ANSWERED, False, 0),
-        (ON, StatusReply.ANSWERED, True, 0),
-        (ON, StatusReply.ANSWERED, None, 0),
+        (ON, StatusReply.ANSWERED, 1),
+        (OFF, StatusReply.ANSWERED, 1),
+        (ON, StatusReply.UNKNOWN_COMMAND, 1),
+        (ON, StatusReply.NO_ANSWER, 0),
+        (ON, None, 0),
+        ({"mdb": 1}, StatusReply.ANSWERED, 0),
     ],
 )
-def test_the_switch_needs_the_setting_and_obis_text(status, reply, dlms, count):
-    added = set_up(FakePulse(status, reply=reply, dlms=dlms).hub)
+def test_the_switch_needs_the_setting_and_a_pulse_that_answers(status, reply, count):
+    added = set_up(FakePulse(status, reply=reply).hub)
     assert [entity.unique_id for entity in added] == [f"tibber_{PULSE_ID}_compression"] * count
 
 
-def test_the_switch_appears_once_the_data_format_is_known():
-    pulse = FakePulse(dlms=None)
+def test_the_switch_appears_once_when_status_has_the_setting():
+    pulse = FakePulse({"mdb": 1})
     added = set_up(pulse.hub)
     assert added == []
-    pulse.hub.dispatcher.sends_dlms = lambda pulse_id: False
+    pulse.status = dict(ON)
     pulse.send_status()
     pulse.send_status()
     assert len(added) == 1
 
 
 @pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
-def test_only_a_pulse_han_sends_dlms(raw_file, tmp_path):
+def test_every_pulse_p1_and_no_pulse_han_reports_the_setting(raw_file, tmp_path):
+    """The field in STATUS decides, not the data format: a Pulse P1 can send DLMS too."""
     dispatcher, _manager = make_dispatcher(tmp_path)
-    records = _load_fixture_records(raw_file)
-    _replay(dispatcher, [record for record in records if _is_status_record(record)][:1])
-    (pulse_id,) = dispatcher.discovered_pulses
-    assert dispatcher.sends_dlms(pulse_id) is None, "not known before the first data"
-
-    _replay(dispatcher, records)
-    assert dispatcher.sends_dlms(pulse_id) is raw_file.name.startswith(("HAN-", "F-"))
-    assert dispatcher.sends_dlms("another-pulse") is None
-    dispatcher.forget_pulse(pulse_id)
-    assert dispatcher._dlms_by_topic == {}
+    _replay(dispatcher, _load_fixture_records(raw_file))
+    (known,) = dispatcher.discovered_pulses.values()
+    assert ("mdb_zlib" in known["status"]) is raw_file.name.startswith("TLC01-")
 
 
-@pytest.mark.parametrize(
-    "raw_file", [path for path in RAW_FIXTURES if path.name.startswith(("HAN-", "F-"))], ids=lambda path: path.name
-)
-def test_a_pulse_han_gets_no_switch_even_if_it_reports_the_setting(raw_file, tmp_path):
-    """No capture shows compressed data of a Pulse HAN, so it could not be read."""
-    dispatcher, _manager = make_dispatcher(tmp_path)
-    records = _load_fixture_records(raw_file)
-    for record in records:
-        if _is_status_record(record):
-            message = json.loads(base64.b64decode(record["payload"]))
-            message["status"]["mdb_zlib"] = 0
-            record["payload"] = base64.b64encode(json.dumps(message).encode()).decode()
-    _replay(dispatcher, records)
-    (pulse_id,) = dispatcher.discovered_pulses
+def test_a_pulse_p1_that_sends_dlms_gets_the_switch(tmp_path):
+    dispatcher, manager = make_dispatcher(tmp_path)
+    _replay(dispatcher, _load_fixture_records(RAW_FIXTURE_DIR / PACKED))
+    (pulse_id,) = manager.readings
     hub = make_hub()
     hub.dispatcher = dispatcher
     hub._receive_replies[pulse_id] = StatusReply.ANSWERED
-    assert hub.compression(pulse_id) is False
-    assert set_up(hub) == []
+    assert len(set_up(hub)) == 1
 
 
 # -------------------------------- the switch ----------------------------------

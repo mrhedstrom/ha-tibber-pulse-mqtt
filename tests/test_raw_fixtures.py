@@ -10,6 +10,7 @@ import pytest
 from custom_components.tibber_pulse_mqtt.const import CONF_SAVE_RAW_DATA
 from custom_components.tibber_pulse_mqtt.dispatcher import TibberDispatcher, _latest_readings
 from custom_components.tibber_pulse_mqtt.parsers.dlms_cosem import iter_dlms_frames_in_blob
+from custom_components.tibber_pulse_mqtt.parsers.pulse_debug import parse_batching_answer, parse_pulse_debug_text
 from custom_components.tibber_pulse_mqtt.parsers.pulse_envelope import iter_len_delimited
 from custom_components.tibber_pulse_mqtt.raw_capture import MIN_DATA_MESSAGES
 from custom_components.tibber_pulse_mqtt.sensor import TibberCloudConnectionSensor, TibberSensor, _unique_id_for_obis
@@ -68,7 +69,13 @@ def _load_fixture_records(raw_file):
         if line.strip()
     ]
     assert records, f"{raw_file.name} contains no MQTT messages"
-    return records
+    return [record for record in records if not _is_pulse_answer(record)]
+
+
+def _is_pulse_answer(record):
+    """Whether the Pulse answers a command or sends a Debug text, which carry no readings."""
+    payload = base64.b64decode(record["payload"])
+    return parse_pulse_debug_text(payload) is not None or parse_batching_answer(payload) is not None
 
 
 def _is_status_record(record):
@@ -232,10 +239,10 @@ def _spy_on_telegrams(monkeypatch, before=None) -> list:
     messages: list = []
     decoded = TibberDispatcher._decoded
 
-    def spy(self, dev_id, telegrams, *, dlms):
+    def spy(self, dev_id, telegrams):
         messages.append(telegrams)
         for part in before(telegrams) if before else [telegrams]:
-            decoded(self, dev_id, part, dlms=dlms)
+            decoded(self, dev_id, part)
 
     monkeypatch.setattr(TibberDispatcher, "_decoded", spy)
     return messages
@@ -272,6 +279,10 @@ def _stamped_telegrams(payload):
     ]
 
 
+# The clock is redacted in the first one; the others send DLMS, whose clock is not read
+P1_WITHOUT_CLOCK = {"TLC01-3ac2ccfb54", "TLC01-eb6e66df22", "TLC01-1e5451f5b9", "TLC01-2942cf3ea6"}
+
+
 @pytest.mark.parametrize("raw_file", RAW_FIXTURES, ids=lambda path: path.name)
 def test_the_latest_reading_is_the_one_measured_last(raw_file, tmp_path, monkeypatch):
     """The telegrams come in the order the Pulse got them, in a message and between messages."""
@@ -292,7 +303,7 @@ def test_the_latest_reading_is_the_one_measured_last(raw_file, tmp_path, monkeyp
     clocks = [telegram.get("0-0:1.0.0") for telegrams in messages for telegram in telegrams]
     clocks = [clock for clock in clocks if clock not in (None, "[redacted]")]
     assert clocks == sorted(set(clocks))
-    assert bool(clocks) == (raw_file.name.startswith("TLC01") and "3ac2ccfb54" not in raw_file.name)
+    assert bool(clocks) == (raw_file.name.startswith("TLC01") and raw_file.stem not in P1_WITHOUT_CLOCK)
 
 
 def test_units_and_buffers_of_all_telegrams_in_a_message_are_kept():

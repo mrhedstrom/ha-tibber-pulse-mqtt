@@ -36,12 +36,7 @@ async def async_setup_entry(
         async_add_entities([TibberCloudForwardingSwitch(hub, subentry)])
 
     def _supported(pulse_id: str) -> list[TibberCompressionSwitch]:
-        # How the compressed data of a Pulse HAN (DLMS) looks is not known, so it could not be read
-        if (
-            hub.receive_topic_reply(pulse_id) not in TOPIC_CONFIRMED
-            or hub.compression(pulse_id) is None
-            or hub.dispatcher.sends_dlms(pulse_id) is not False
-        ):
+        if hub.receive_topic_reply(pulse_id) not in TOPIC_CONFIRMED or hub.compression(pulse_id) is None:
             return []
         return [TibberCompressionSwitch(hub, pulse_id)]
 

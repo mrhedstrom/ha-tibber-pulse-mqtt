@@ -109,7 +109,7 @@ The list shows what the Pulse reports in its STATUS message. A change shows afte
 
 The blueprint [EV charger load balancing](ev-charger-load-balancing.md#faster-readings-while-charging) can turn batching off while the car is charging and on again afterwards.
 
-**We recommend not having batching off for a long time while Tibber Cloud forwarding is on.** Every telegram then becomes a message to Tibber Cloud, see [Batching](pulse-commands.md#batching). When batching has been **Off** for 24 hours while the forwarding is switched on, Repairs shows a notice that can turn it on, also if the list is disabled. If you want to keep it off, choose **Ignore** and the notice does not come back for that Pulse. A pause gives no notice.
+**We recommend not having batching off for a long time while Tibber Cloud forwarding is on.** Every telegram then becomes a message to Tibber Cloud, see [Batching](pulse-commands.md#batching) and [Load on Tibber Cloud](#load-on-tibber-cloud). When batching has been **Off** for 24 hours while the forwarding is switched on, Repairs shows a notice that can turn it on, also if the list is disabled. If you want to keep it off, choose **Ignore** and the notice does not come back for that Pulse. A pause gives no notice.
 
 Batching is tested on a Pulse P1 (firmware 1.0.8), but not yet on a Pulse HAN. Please [tell us](https://github.com/mrhedstrom/ha-tibber-pulse-mqtt/issues) how it works on yours.
 
@@ -121,11 +121,17 @@ A Pulse can compress the data it sends while batching is on. The integration rea
 | --- | --- | --- |
 | Compression (restarts Pulse) | Configuration switch, disabled by default | Turns compression of batched data on or off. **Every change restarts the Pulse.** |
 
-- Only a Pulse that answers commands, whose STATUS message has the field `mdb_zlib` and that sends its data as OBIS text (Pulse P1) gets the switch. A Pulse HAN does not get it, since it is not known how its compressed data would look.
+- Only a Pulse that answers commands and whose STATUS message has the field `mdb_zlib` gets the switch. Every tested Pulse P1 has the field, whatever data the meter sends. No tested Pulse HAN has it.
 - The switch shows what the Pulse reports in its STATUS message. After a change it shows the old setting until the Pulse has restarted and sent its next STATUS. Until then, choosing the same setting again does nothing, so the Pulse is not restarted twice.
 - Choosing the setting the Pulse already has sends nothing.
 - The Pulse keeps the setting after a restart and when the integration is removed.
-- For a Pulse with Tibber Cloud forwarding, leave it as it is: the data is forwarded as the Pulse sends it, and how Tibber handles a change is not known.
+- **For a Pulse with Tibber Cloud forwarding, we recommend leaving compression on.** The data is forwarded as the Pulse sends it. One user reports that the Tibber app worked with compression off, but how Tibber handles it in general is not known. See [Load on Tibber Cloud](#load-on-tibber-cloud).
+
+## Load on Tibber Cloud
+
+This only matters for a Pulse with [Tibber Cloud forwarding](../README.md#forward-data-to-tibber-cloud). Without it, nothing is sent to Tibber.
+
+With batching off, the Pulse sends more messages, and with compression off it sends more data. All of it is forwarded, which probably increases what the cloud service costs Tibber. If this integration made those costs grow, we do not know how Tibber would react, and it could affect forwarding for everyone. Please keep both on unless you need something else, and pause batching rather than turning it off when you only need faster readings for a while.
 
 ## Tibber Cloud forwarding entities
 

@@ -261,6 +261,7 @@ def test_a_failing_frame_search_falls_through_too(tmp_path, monkeypatch):
 
     def broken(blob):
         raise ValueError("bad blob")
+        yield  # a generator, like the real one
 
     monkeypatch.setattr(module, "iter_dlms_frames_in_blob", broken)
     dispatcher, manager = make_dispatcher(tmp_path)

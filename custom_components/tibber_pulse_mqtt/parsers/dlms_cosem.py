@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import struct
 from typing import Dict, Any, Iterable, Optional
 
@@ -384,6 +385,8 @@ def parse_dlms_cosem(blob: bytes) -> Optional[Dict[str, Any]]:
             numeric = _read_numeric(blob, pos)
             if numeric is not None:
                 raw_val, pos = numeric
+                if not math.isfinite(raw_val):
+                    continue
                 result[obis_code] = raw_val
                 unit = _obis_metadata(obis_code).get("unit")
                 if unit:
@@ -433,6 +436,8 @@ def parse_dlms_cosem(blob: bytes) -> Optional[Dict[str, Any]]:
         pos += 1
 
         actual = raw_val * (10.0 ** scaler) if scaler != 0 else raw_val
+        if not math.isfinite(actual):
+            continue
         result[obis_code] = actual
         unit_str = _DLMS_UNITS.get(unit_code)
         if unit_str:
@@ -456,3 +461,22 @@ def iter_dlms_frames_in_blob(blob: bytes) -> Iterable[bytes]:
             frames.pop(field_bytes, None)
             frames[field_bytes] = None
     yield from frames
+
+
+def split_hdlc_frames(data: bytes) -> Iterable[bytes]:
+    """Yield every whole HDLC frame of a decompressed batch, oldest first.
+
+    The frames follow each other without a length of their own in the envelope, so the
+    length in the frame header is used. What comes after data that is not a whole frame
+    cannot be found. Checksums are not verified, as for the other formats.
+    """
+    pos = 0
+    while pos + 3 <= len(data) and data[pos] == _HDLC_FLAG and data[pos + 1] >> 4 == 0xA:
+        length = int.from_bytes(data[pos + 1:pos + 3], "big") & 0x07FF  # without the two flags
+        end = pos + length + 2
+        frame = data[pos:end]
+        if len(frame) != length + 2 or frame[-1] != _HDLC_FLAG:
+            return
+        yield frame
+        # Two frames may share one flag
+        pos = end if data[end:end + 1] == bytes([_HDLC_FLAG]) else end - 1

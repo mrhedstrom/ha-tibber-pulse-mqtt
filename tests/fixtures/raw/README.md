@@ -54,6 +54,33 @@ File: TLC01-ba93d786d1.jsonl
 - What behavior or unsupported data the capture demonstrates: Batched data with compression turned off (`mdb: 1`, `mdb_zlib: 0`, `bdtl: 0`): plain-text telegrams inside the protobuf envelope. The meter sends a telegram every ten seconds, so most messages hold one telegram and three of the seventeen hold two (issue #108).
 - Confirmation that the capture was reviewed and is safe to share: Yes (no meter identifier in the telegrams; MQTT topic and STATUS fields redacted)
 
+File: TLC01-eb6e66df22.jsonl
+
+- Device type/model (Pulse P1, HAN, or KM): P1 (TLC01, Hw: C)
+- Meter manufacturer and model, if known: Aidon 6534
+- Firmware/build version, if known: 1.0.8
+- Home Assistant and integration versions: Integration 0.7.1 (development version, PR #131)
+- What behavior or unsupported data the capture demonstrates: Batching and compression on (`mdb: 1`, `mdb_zlib: 1`): DLMS/COSEM inside a zlib stream in an envelope labelled P1, one telegram per message. Some telegrams are raw DLMS, from when batching was paused. The capture passes a full hour, and the meter sends the same 26 values then. It also has an answer to `batching_disable` and to `mdb:0`.
+- Confirmation that the capture was reviewed and is safe to share: Yes, the owner has agreed. The meter clock and the energy totals in every telegram were replaced with made-up values and the frame checksums recalculated; MQTT topic and STATUS fields redacted. The compressed data was therefore packed again, with the same zlib header and ending but not the exact bytes of the Pulse. The telegrams have no meter identifier.
+
+File: TLC01-1e5451f5b9.jsonl
+
+- Device type/model (Pulse P1, HAN, or KM): P1 (TLC01, Hw: C)
+- Meter manufacturer and model, if known: Aidon 6534
+- Firmware/build version, if known: 1.0.8
+- Home Assistant and integration versions: Integration 0.7.1 (development version, PR #131)
+- What behavior or unsupported data the capture demonstrates: Batching off (`mdb: 0`, `mdb_zlib: 1`): every message is one raw DLMS telegram without an envelope.
+- Confirmation that the capture was reviewed and is safe to share: Yes, the owner has agreed. The meter clock and the energy totals in every telegram were replaced with made-up values and the frame checksums recalculated; MQTT topic and STATUS fields redacted. The telegrams have no meter identifier.
+
+File: TLC01-2942cf3ea6.jsonl
+
+- Device type/model (Pulse P1, HAN, or KM): P1 (TLC01, Hw: C)
+- Meter manufacturer and model, if known: Aidon 6534
+- Firmware/build version, if known: 1.0.8
+- Home Assistant and integration versions: Integration 0.7.1 (development version, PR #131)
+- What behavior or unsupported data the capture demonstrates: Batching on with compression off (`mdb: 1`, `mdb_zlib: 0`): uncompressed DLMS in an envelope labelled P1, and raw DLMS while batching was paused. It also has the answers to `batching_disable`.
+- Confirmation that the capture was reviewed and is safe to share: Yes, the owner has agreed. The meter clock and the energy totals in every telegram were replaced with made-up values and the frame checksums recalculated; MQTT topic and STATUS fields redacted. The telegrams have no meter identifier.
+
 File: TLC01-7ebae9b8f5.jsonl
 
 - Device type/model (Pulse P1, HAN, or KM): P1

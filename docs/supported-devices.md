@@ -14,6 +14,9 @@ The devices below have a raw capture in the automated tests. Every release repla
 | Pulse P1 (TLC01) | Landis+Gyr E360 | Uncompressed protobuf with OBIS text | 1.0.8 |
 | Pulse P1 (TLC01) | Landis+Gyr E360 | Plain OBIS text | 1.0.8 |
 | Pulse P1 (TLC01) | Unknown DSMR meter, Netherlands | Compressed protobuf with OBIS text | 1.0.8 |
+| Pulse P1 (TLC01) | Aidon 6534 | Compressed protobuf with DLMS/COSEM | 1.0.8 |
+| Pulse P1 (TLC01) | Aidon 6534 | Uncompressed protobuf with DLMS/COSEM | 1.0.8 |
+| Pulse P1 (TLC01) | Aidon 6534 | Raw DLMS/COSEM | 1.0.8 |
 | Pulse HAN (Hw F) | Aidon 6534 | DLMS/COSEM | 1.2.5 |
 | Pulse HAN (Hw F) | Kaifa MA105H2E, single-phase, Norway | DLMS/COSEM, Kaifa lists | 1.2.5 |
 | Pulse HAN (Hw F) | Kaifa MA304H3E, three-phase, Norway | DLMS/COSEM, Kaifa lists | 1.2.5 |
